@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.net.VpnService;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
@@ -16,11 +18,14 @@ import android.widget.Toast;
 
 import com.wireguard.android.backend.GoBackend;
 import com.wireguard.android.backend.Tunnel;
+import com.wireguard.android.backend.Statistics;
 import com.wireguard.config.Config;
 
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.text.DateFormat;
+import java.util.Date;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://naghivpn.floot.app";
@@ -34,6 +39,14 @@ public class MainActivity extends Activity {
 
     private TextView statusView;
     private WebView webView;
+    private final Handler diagnosticHandler = new Handler(Looper.getMainLooper());
+    private final Runnable diagnosticRunnable = new Runnable() {
+        @Override public void run() {
+            if (backend == null || importedConfig == null || activeActivity != MainActivity.this) return;
+            executor.execute(() -> refreshDiagnostics());
+            diagnosticHandler.postDelayed(this, 5000);
+        }
+    };
 
     private static final Tunnel tunnel = new Tunnel() {
         @Override
@@ -149,8 +162,10 @@ public class MainActivity extends Activity {
         showStatus("در حال اتصال...");
         executor.execute(() -> {
             try {
-                backend.setState(tunnel, Tunnel.State.UP, importedConfig);
-                runOnUiThread(() -> showStatus("درخواست اتصال انجام شد."));
+                Tunnel.State actualState = backend.setState(tunnel, Tunnel.State.UP, importedConfig);
+                runOnUiThread(() -> showStatus(actualState == Tunnel.State.UP ? "تونل روشن شد؛ در حال بررسی ارتباط با سرور..." : "تونل روشن نشد: " + actualState));
+                diagnosticHandler.removeCallbacks(diagnosticRunnable);
+                diagnosticHandler.postDelayed(diagnosticRunnable, 2500);
             } catch (Exception e) {
                 runOnUiThread(() -> showStatus("اتصال انجام نشد: " +
                     (e.getMessage() == null ? "خطای نامشخص" : e.getMessage())));
@@ -158,7 +173,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void disconnectVpn() {
+    private void refreshDiagnostics() {\n        try {\n            Tunnel.State state = backend.getState(tunnel);\n            if (state != Tunnel.State.UP) {\n                runOnUiThread(() -> showStatus("وضعیت تونل: " + state));\n                return;\n            }\n            Statistics stats = backend.getStatistics(tunnel);\n            long rx = stats.totalRx();\n            long tx = stats.totalTx();\n            long handshake = 0L;\n            for (com.wireguard.crypto.Key peerKey : stats.peers()) {\n                Statistics.PeerStats peerStats = stats.peer(peerKey);\n                if (peerStats != null) handshake = Math.max(handshake, peerStats.latestHandshakeEpochMillis());\n            }\n            final long lastHandshake = handshake;\n            final String details = "تونل روشن است\\nدریافت: " + formatBytes(rx) + " | ارسال: " + formatBytes(tx) +\n                (lastHandshake > 0 ? "\\nآخرین ارتباط با سرور: " + DateFormat.getDateTimeInstance().format(new Date(lastHandshake)) : "\\nهنوز ارتباط (Handshake) با سرور ثبت نشده است.");\n            runOnUiThread(() -> showStatus(details));\n        } catch (Exception e) {\n            String error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();\n            runOnUiThread(() -> showStatus("خطا در بررسی VPN: " + error));\n        }\n    }\n\n    private String formatBytes(long bytes) {\n        if (bytes < 1024) return bytes + " بایت";\n        if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);\n        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));\n    }\n\n    private void disconnectVpn() {
         if (backend == null) return;
         showStatus("در حال قطع اتصال...");
         executor.execute(() -> {
