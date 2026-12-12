@@ -9,12 +9,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewClientCompat;
 
 import com.wireguard.android.backend.GoBackend;
 import com.wireguard.android.backend.Tunnel;
@@ -28,7 +31,7 @@ import java.text.DateFormat;
 import java.util.Date;
 
 public class MainActivity extends Activity {
-    private static final String APP_URL = "https://naghivpn.floot.app";
+    private static final String APP_URL = "https://appassets.androidplatform.net/assets/index.html";
     private static final int PICK_CONFIG = 1001;
     private static final int VPN_PERMISSION = 1002;
 
@@ -39,6 +42,7 @@ public class MainActivity extends Activity {
 
     private TextView statusView;
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
     private final Handler diagnosticHandler = new Handler(Looper.getMainLooper());
     private final Runnable diagnosticRunnable = new Runnable() {
         @Override public void run() {
@@ -113,8 +117,18 @@ public class MainActivity extends Activity {
         controls.addView(buttons);
         root.addView(controls);
 
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
+
         webView = new WebView(this);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClientCompat() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
