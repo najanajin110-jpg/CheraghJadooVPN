@@ -28,7 +28,7 @@ import java.text.DateFormat;
 import java.util.Date;
 
 public class MainActivity extends Activity {
-    private static final String APP_URL = "https://naghivpn.floot.app";
+    private static final String APP_URL = "file:///android_asset/index.html";
     private static final int PICK_CONFIG = 1001;
     private static final int VPN_PERMISSION = 1002;
 
