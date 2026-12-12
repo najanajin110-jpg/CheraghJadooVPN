@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="چراغ جادو VPN"
+        android:label="شکارچی فرصت"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
