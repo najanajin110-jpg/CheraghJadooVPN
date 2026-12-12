@@ -84,39 +84,6 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.VERTICAL);
-        controls.setPadding(16, 12, 16, 12);
-
-        statusView = new TextView(this);
-        statusView.setText("ابتدا فایل تنظیمات WireGuard را وارد کنید.");
-        statusView.setTextSize(16);
-        controls.addView(statusView);
-
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button importButton = new Button(this);
-        importButton.setText("وارد کردن فایل");
-        importButton.setOnClickListener(v -> chooseConfig());
-        buttons.addView(importButton, new LinearLayout.LayoutParams(0,
-            ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        Button connectButton = new Button(this);
-        connectButton.setText("اتصال");
-        connectButton.setOnClickListener(v -> requestVpnPermission());
-        buttons.addView(connectButton, new LinearLayout.LayoutParams(0,
-            ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        Button disconnectButton = new Button(this);
-        disconnectButton.setText("قطع");
-        disconnectButton.setOnClickListener(v -> disconnectVpn());
-        buttons.addView(disconnectButton, new LinearLayout.LayoutParams(0,
-            ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        controls.addView(buttons);
-        root.addView(controls);
-
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
@@ -137,6 +104,7 @@ public class MainActivity extends Activity {
         root.addView(webView, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
+        root.setBackgroundColor(android.graphics.Color.rgb(6, 11, 24));
         setContentView(root);
 
         if (savedInstanceState == null) {
@@ -145,7 +113,6 @@ public class MainActivity extends Activity {
             webView.restoreState(savedInstanceState);
         }
 
-        if (importedConfig != null) showStatus("فایل تنظیمات آماده است؛ برای اتصال بزنید.");
     }
 
     private void chooseConfig() {
