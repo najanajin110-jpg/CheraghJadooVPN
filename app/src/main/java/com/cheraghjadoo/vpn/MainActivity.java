@@ -173,7 +173,43 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void refreshDiagnostics() {\n        try {\n            Tunnel.State state = backend.getState(tunnel);\n            if (state != Tunnel.State.UP) {\n                runOnUiThread(() -> showStatus("وضعیت تونل: " + state));\n                return;\n            }\n            Statistics stats = backend.getStatistics(tunnel);\n            long rx = stats.totalRx();\n            long tx = stats.totalTx();\n            long handshake = 0L;\n            for (com.wireguard.crypto.Key peerKey : stats.peers()) {\n                Statistics.PeerStats peerStats = stats.peer(peerKey);\n                if (peerStats != null) handshake = Math.max(handshake, peerStats.latestHandshakeEpochMillis());\n            }\n            final long lastHandshake = handshake;\n            final String details = "تونل روشن است\\nدریافت: " + formatBytes(rx) + " | ارسال: " + formatBytes(tx) +\n                (lastHandshake > 0 ? "\\nآخرین ارتباط با سرور: " + DateFormat.getDateTimeInstance().format(new Date(lastHandshake)) : "\\nهنوز ارتباط (Handshake) با سرور ثبت نشده است.");\n            runOnUiThread(() -> showStatus(details));\n        } catch (Exception e) {\n            String error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();\n            runOnUiThread(() -> showStatus("خطا در بررسی VPN: " + error));\n        }\n    }\n\n    private String formatBytes(long bytes) {\n        if (bytes < 1024) return bytes + " بایت";\n        if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);\n        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));\n    }\n\n    private void disconnectVpn() {
+    private void refreshDiagnostics() {
+        try {
+            Tunnel.State state = backend.getState(tunnel);
+            if (state != Tunnel.State.UP) {
+                runOnUiThread(() -> showStatus("وضعیت تونل: " + state));
+                return;
+            }
+            Statistics stats = backend.getStatistics(tunnel);
+            long rx = stats.totalRx();
+            long tx = stats.totalTx();
+            long handshake = 0L;
+            for (com.wireguard.crypto.Key peerKey : stats.peers()) {
+                Statistics.PeerStats peerStats = stats.peer(peerKey);
+                if (peerStats != null) {
+                    handshake = Math.max(handshake, peerStats.latestHandshakeEpochMillis());
+                }
+            }
+            final long lastHandshake = handshake;
+            final String details = "تونل روشن است\nدریافت: " + formatBytes(rx) + " | ارسال: " + formatBytes(tx)
+                + (lastHandshake > 0
+                    ? "\nآخرین ارتباط با سرور: " + DateFormat.getDateTimeInstance().format(new Date(lastHandshake))
+                    : "\nهنوز ارتباط (Handshake) با سرور ثبت نشده است.");
+            runOnUiThread(() -> showStatus(details));
+        } catch (Exception e) {
+            String error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            runOnUiThread(() -> showStatus("خطا در بررسی VPN: " + error));
+        }
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " بایت";
+        if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private void disconnectVpn() {
+        diagnosticHandler.removeCallbacks(diagnosticRunnable);
         if (backend == null) return;
         showStatus("در حال قطع اتصال...");
         executor.execute(() -> {
@@ -231,6 +267,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        diagnosticHandler.removeCallbacks(diagnosticRunnable);
         if (activeActivity == this) activeActivity = null;
         if (webView != null) {
             webView.destroy();
