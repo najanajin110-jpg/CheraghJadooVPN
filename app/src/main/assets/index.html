@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<title>شکارچی فرصت | پایش بازار</title>
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#0e1625;--panel2:#111d30;--line:#22314a;--muted:#8fa2bc;--text:#eaf1fb;--cyan:#53d8e8;--green:#42d6a0;--yellow:#f4c96b;--red:#ff7185;--purple:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15324b 0,transparent 38%),var(--bg);color:var(--text);font-family:Tahoma,"Vazirmatn",Arial,sans-serif;font-size:14px;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer}.shell{max-width:1500px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border:1px solid var(--line);background:#0b1321eF;border-radius:18px;position:sticky;top:6px;z-index:5;backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#38d5df,#6874f5);display:grid;place-items:center;color:#07111b;font-weight:900;font-size:21px}.brand h1{font-size:18px;margin:0}.brand p{margin:4px 0 0;color:var(--muted);font-size:11px}.topright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.live{display:flex;align-items:center;gap:7px;color:var(--green);font-size:12px}.dot{width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 12px var(--green)}.btn{border:1px solid var(--line);background:#142238;color:var(--text);padding:9px 13px;border-radius:10px}.btn.primary{background:#164354;border-color:#237487;color:#b8f7ff}.btn:disabled{opacity:.5;cursor:wait}
+.notice{margin:14px 0;padding:11px 14px;border:1px solid #6b552b;background:#211b11;border-radius:12px;color:#e9d29a;font-size:12px;line-height:1.8}
+.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0}.panel,.kpi{background:linear-gradient(145deg,#101a2b,#0b1320);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}.kpi .label{color:var(--muted);font-size:11px}.kpi strong{display:block;font-size:24px;margin-top:8px;letter-spacing:.2px}.kpi small{display:block;color:var(--muted);margin-top:5px;font-size:10px}
+.layout{grid-template-columns:minmax(0,1.65fr) minmax(270px,.85fr);align-items:start}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}.sectionhead h2{font-size:15px;margin:0}.sectionhead small{color:var(--muted)}
+.marketstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.coinmini{background:#0a1220;border:1px solid var(--line);border-radius:12px;padding:12px}.coinmini span{color:var(--muted);font-size:11px}.coinmini b{display:block;font-size:17px;margin:8px 0 3px}.up{color:var(--green)!important}.down{color:var(--red)!important}.flat{color:var(--yellow)!important}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{border:1px solid var(--line);background:#0a1220;color:var(--muted);border-radius:9px;padding:8px 11px;font-size:11px}.tab.active{color:#baf8ff;border-color:#28758b;background:#123140}.search{min-width:180px;flex:1;border:1px solid var(--line);border-radius:9px;background:#09111e;color:var(--text);padding:9px 11px;outline:none}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:720px}th,td{padding:12px 10px;text-align:right;border-bottom:1px solid #1b2940;font-size:11px}th{background:#101b2c;color:var(--muted);font-weight:500;position:sticky;top:0}tbody tr:hover{background:#142239}td b{font-size:12px}.asset{display:flex;align-items:center;gap:9px}.coinicon{width:28px;height:28px;border-radius:50%;background:#1c2c44;display:grid;place-items:center;font-size:11px;font-weight:bold;color:var(--cyan)}.sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}.pill{display:inline-block;border-radius:20px;padding:5px 8px;font-size:10px;white-space:nowrap}.p-green{background:#10372d;color:#62e3b4}.p-yellow{background:#3b3018;color:#f3d17b}.p-red{background:#3b1c28;color:#ff8c9d}.p-blue{background:#172e45;color:#8dd7ff}.p-gray{background:#202b3b;color:#b1bfd0}
+.side{display:grid;gap:14px}.statusrow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #1b2940}.statusrow:last-child{border:0}.statusrow span{color:var(--muted);font-size:11px}.statusrow b{font-size:11px;text-align:left}.event{padding:11px 0;border-bottom:1px solid #1b2940}.event:last-child{border:0}.event b{font-size:12px}.event p{color:var(--muted);font-size:11px;line-height:1.7;margin:6px 0}.event time{color:#657b98;font-size:10px}
+.reason{color:var(--muted);font-size:11px;line-height:1.8;margin-top:12px}.meter{height:6px;background:#1c2a40;border-radius:10px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:10px}.empty{padding:28px;text-align:center;color:var(--muted)}
+.footer{color:#657b98;font-size:10px;line-height:1.8;text-align:center;padding:20px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:600px){.shell{padding:9px}.top{padding:11px}.brand h1{font-size:15px}.brand p{font-size:9px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi strong{font-size:20px}.marketstrip{grid-template-columns:1fr}.topright .btn{padding:8px;font-size:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="logo">ش</div><div><h1>شکارچی فرصت</h1><p>ترمینال پایش و غربالگری بازار رمزارز</p></div></div>
+ <div class="topright"><span class="live"><i class="dot"></i><span id="connection">در انتظار دریافت داده</span></span><button class="btn primary" id="refresh">به‌روزرسانی بازار</button></div>
+</header>
+<div class="notice">این سامانه ابزار آموزشیِ پایش بازار است، نه صادرکننده دستور خرید یا فروش. هیچ وضعیت یا امتیازی قطعی نیست. دادهٔ ناقص، قدیمی یا نامعتبر با برچسب مشخص می‌شود؛ قبل از هر تصمیم مالی باید منابع مستقل بررسی شوند.</div>
+<section class="grid kpis">
+ <div class="kpi"><span class="label">دارایی‌های بررسی‌شده</span><strong id="kTotal">—</strong><small>از منبع عمومی بازار</small></div>
+ <div class="kpi"><span class="label">مومنتوم مثبت برای بررسی</span><strong id="kPositive" class="up">—</strong><small>فقط وضعیت غربالگری</small></div>
+ <div class="kpi"><span class="label">در فهرست زیرنظر</span><strong id="kWatch" class="flat">—</strong><small>نیازمند تأیید بیشتر</small></div>
+ <div class="kpi"><span class="label">هشدار نوسان / ریسک</span><strong id="kRisk" class="down">—</strong><small>تغییرات غیرعادی یا ریسک بالا</small></div>
+ <div class="kpi"><span class="label">آخرین به‌روزرسانی</span><strong id="kUpdated" style="font-size:15px">—</strong><small id="sourceState">CoinGecko public API</small></div>
+</section>
+<div class="grid layout">
+ <main class="panel">
+  <div class="sectionhead"><h2>نقشه زنده بازار</h2><small id="marketSummary">در حال بارگذاری…</small></div>
+  <div class="marketstrip">
+   <div class="coinmini"><span>Bitcoin · BTC</span><b id="btcPrice">—</b><small id="btcChange">در انتظار داده</small></div>
+   <div class="coinmini"><span>Ethereum · ETH</span><b id="ethPrice">—</b><small id="ethChange">در انتظار داده</small></div>
+   <div class="coinmini"><span>حالت کلی بازار</span><b id="marketMood">نامشخص</b><small id="marketMoodNote">پس از دریافت داده تعیین می‌شود</small></div>
+  </div>
+  <div class="sectionhead"><h2>رادار دارایی‌ها</h2><small>رتبه‌بندی بر اساس شاخص‌های عمومی</small></div>
+  <div class="controls">
+   <div class="tabs" id="tabs">
+    <button class="tab active" data-filter="all">همه</button><button class="tab" data-filter="positive">مومنتوم مثبت</button><button class="tab" data-filter="watch">زیرنظر</button><button class="tab" data-filter="alert">هشدار اولیه</button><button class="tab" data-filter="risk">ریسک بالا</button>
+   </div>
+   <input class="search" id="search" placeholder="جست‌وجوی نام یا نماد…">
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>دارایی</th><th>قیمت</th><th>۱ ساعت</th><th>۲۴ ساعت</th><th>۷ روز</th><th>حجم / ارزش بازار</th><th>امتیاز غربالگری</th><th>وضعیت</th></tr></thead><tbody id="assetRows"><tr><td colspan="8" class="empty">در حال دریافت داده‌های بازار…</td></tr></tbody></table></div>
+  <p class="reason">امتیاز غربالگری یک معیار سادهٔ مقایسه‌ای از مومنتوم، تغییرات قیمت و نسبت حجم به ارزش بازار است؛ شاخص پیش‌بینی قیمت یا احتمال موفقیت معامله نیست.</p>
+ </main>
+ <aside class="side">
+  <section class="panel"><div class="sectionhead"><h2>تحلیل وضعیت بازار</h2><small>خلاصه خودکار داده‌ها</small></div>
+   <div class="statusrow"><span>جهت غالب ۲۴ ساعته</span><b id="trendState">—</b></div>
+   <div class="statusrow"><span>پهنای مومنتوم مثبت</span><b id="breadthState">—</b></div>
+   <div class="statusrow"><span>سطح نوسان بازار</span><b id="volState">—</b></div>
+   <div class="statusrow"><span>کیفیت داده دریافتی</span><b id="qualityState">—</b></div>
+   <p class="reason" id="marketReason">پس از دریافت داده‌ها، خلاصه بازار اینجا نمایش داده می‌شود.</p>
+  </section>
+  <section class="panel"><div class="sectionhead"><h2>مرکز هشدار اولیه</h2><small id="alertCount">۰ رویداد</small></div><div id="alerts"><div class="empty">هنوز هشداری ثبت نشده است.</div></div></section>
+  <section class="panel"><div class="sectionhead"><h2>وضعیت منبع داده</h2><small>اتصال عمومی</small></div>
+   <div class="statusrow"><span>CoinGecko</span><b id="cgStatus" class="flat">در انتظار</b></div>
+   <div class="statusrow"><span>زمان چرخه بعدی</span><b id="nextRefresh">—</b></div>
+   <div class="statusrow"><span>اعلان تغییر وضعیت</span><b id="alertMode">فعال درون‌برنامه‌ای</b></div>
+   <p class="reason">این نسخه دادهٔ عمومی بازار را می‌خواند. اتصال مستقیم حساب صرافی، ثبت سفارش و دسترسی به کیف پول در آن وجود ندارد.</p>
+  </section>
+ </aside>
+</div>
+<div class="footer">نسخهٔ آزمایشی پایش بازار · داده‌ها ممکن است با تأخیر یا محدودیت API همراه باشند · هیچ سفارش یا معامله‌ای اجرا نمی‌شود.</div>
+</div>
+<script>
+const API='https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=60&page=1&sparkline=true&price_change_percentage=1h%2C24h%2C7d';
+let assets=[],filter='all',lastStates={},alerts=[],refreshSeconds=60,timer=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?'—':n>=1000?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):n>=1?'$'+n.toLocaleString('en-US',{maximumFractionDigits:2}):'$'+n.toPrecision(4);
+const pct=n=>n==null?'—':(n>0?'+':'')+n.toFixed(2)+'%';
+const cls=n=>n>0.15?'up':n<-.15?'down':'flat';
+function score(a){
+ const h=a.price_change_percentage_1h_in_currency??0,d=a.price_change_percentage_24h??0,w=a.price_change_percentage_7d_in_currency??0;
+ const ratio=a.total_volume&&a.market_cap?a.total_volume/a.market_cap:0;
+ let s=50+Math.max(-18,Math.min(18,d*1.25))+Math.max(-10,Math.min(10,h*2))+Math.max(-8,Math.min(8,w*.45));
+ if(ratio>.04)s+=5;else if(ratio<.008)s-=8;
+ if(Math.abs(d)>18)s-=14;if(Math.abs(h)>5)s-=8;
+ return Math.max(0,Math.min(100,Math.round(s)));
+}
+function state(a){
+ const h=a.price_change_percentage_1h_in_currency??0,d=a.price_change_percentage_24h??0,w=a.price_change_percentage_7d_in_currency??0,s=score(a);
+ if(a.current_price==null||a.market_cap==null)return {key:'risk',label:'داده ناکافی',pill:'p-gray',why:'داده کافی برای ارزیابی موجود نیست.'};
+ if(Math.abs(h)>5||Math.abs(d)>20)return {key:'alert',label:'هشدار نوسان',pill:'p-red',why:'تغییر قیمت کوتاه‌مدت یا روزانه بزرگ است؛ نوسان و ریسک افزایش یافته.'};
+ if(s>=68&&d>0&&w>0)return {key:'positive',label:'مومنتوم مثبت برای بررسی',pill:'p-green',why:'تغییرات کوتاه‌مدت و هفتگی هم‌جهت‌اند؛ این فقط یک وضعیت غربالگری است.'};
+ if(s<38||d< -10)return {key:'risk',label:'ریسک بالا',pill:'p-red',why:'مومنتوم ضعیف یا افت قابل‌توجه مشاهده شده است.'};
+ return {key:'watch',label:'زیرنظر',pill:'p-yellow',why:'نشانه‌ها هنوز هم‌جهت یا کافی نیستند؛ داده بیشتر لازم است.'};
+}
+function logAlert(a,st){
+ const old=lastStates[a.id];if(old&&old!==st.key){
+  const item={name:a.name,symbol:a.symbol.toUpperCase(),from:old,to:st.key,at:new Date()};
+  alerts.unshift(item);alerts=alerts.slice(0,12);
+ }
+ lastStates[a.id]=st.key;
+}
+function renderAlerts(){
+ $('alertCount').textContent=alerts.length+' رویداد';
+ $('alerts').innerHTML=alerts.length?alerts.map(x=>'<div class="event"><b>'+x.symbol+' · تغییر وضعیت</b><p>'+x.name+' از «'+x.from+'» به «'+x.to+'» تغییر کرد.</p><time>'+x.at.toLocaleTimeString('fa-IR')+'</time></div>').join(''):'<div class="empty">تغییر وضعیت تازه‌ای ثبت نشده است.</div>';
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const list=assets.filter(a=>(filter==='all'||state(a).key===filter)&&(a.name.toLowerCase().includes(q)||a.symbol.toLowerCase().includes(q))).sort((a,b)=>score(b)-score(a));
+ $('assetRows').innerHTML=list.length?list.map(a=>{
+  const st=state(a),s=score(a),h=a.price_change_percentage_1h_in_currency,d=a.price_change_percentage_24h,w=a.price_change_percentage_7d_in_currency;
+  return '<tr><td><div class="asset"><div class="coinicon">'+a.symbol.slice(0,3).toUpperCase()+'</div><div><b>'+a.name+'</b><span class="sub">'+a.symbol.toUpperCase()+' · رتبه '+(a.market_cap_rank??'—')+'</span></div></div></td><td><b>'+fmt(a.current_price)+'</b></td><td class="'+cls(h)+'">'+pct(h)+'</td><td class="'+cls(d)+'">'+pct(d)+'</td><td class="'+cls(w)+'">'+pct(w)+'</td><td>'+((a.total_volume&&a.market_cap)?(a.total_volume/a.market_cap*100).toFixed(2)+'%':'—')+'</td><td><b>'+s+'/100</b><div class="meter"><i style="width:'+s+'%"></i></div></td><td><span class="pill '+st.pill+'">'+st.label+'</span><span class="sub">'+st.why+'</span></td></tr>';
+ }).join(''):'<tr><td colspan="8" class="empty">موردی با این فیلتر پیدا نشد.</td></tr>';
+}
+function updateSummary(){
+ const positive=assets.filter(a=>state(a).key==='positive').length,watch=assets.filter(a=>state(a).key==='watch').length,risk=assets.filter(a=>['risk','alert'].includes(state(a).key)).length;
+ $('kTotal').textContent=assets.length;$('kPositive').textContent=positive;$('kWatch').textContent=watch;$('kRisk').textContent=risk;
+ const btc=assets.find(a=>a.symbol==='btc'),eth=assets.find(a=>a.symbol==='eth');
+ if(btc){$('btcPrice').textContent=fmt(btc.current_price);$('btcChange').textContent=pct(btc.price_change_percentage_24h)+' در ۲۴ ساعت';$('btcChange').className=cls(btc.price_change_percentage_24h)}
+ if(eth){$('ethPrice').textContent=fmt(eth.current_price);$('ethChange').textContent=pct(eth.price_change_percentage_24h)+' در ۲۴ ساعت';$('ethChange').className=cls(eth.price_change_percentage_24h)}
+ const avg=assets.reduce((v,a)=>v+(a.price_change_percentage_24h||0),0)/Math.max(1,assets.length),breadth=positive+watch;
+ $('marketMood').textContent=avg>2?'مثبت':avg< -2?'منفی':'ترکیبی';$('marketMood').className=cls(avg);
+ $('marketMoodNote').textContent='میانگین تغییر ۲۴ساعته: '+pct(avg);
+ $('trendState').textContent=avg>2?'غلبه رشد':avg< -2?'غلبه افت':'حرکت ترکیبی';
+ $('breadthState').textContent=Math.round(breadth/Math.max(1,assets.length)*100)+'٪ در وضعیت مثبت/زیرنظر';
+ $('volState').textContent=assets.filter(a=>Math.abs(a.price_change_percentage_24h||0)>8).length>8?'بالا':'معمولی تا متوسط';
+ $('qualityState').textContent=assets.length>=40?'قابل قبول':assets.length?'محدود':'نامشخص';
+ $('marketReason').textContent='از '+assets.length+' دارایی بررسی‌شده، '+positive+' مورد مومنتوم مثبت و '+watch+' مورد زیرنظر هستند. این آمار صرفاً توصیف داده‌های دریافتی است و سیگنال معامله محسوب نمی‌شود.';
+ $('marketSummary').textContent='میانگین تغییر ۲۴ساعته '+pct(avg);
+}
+async function load(){
+ $('refresh').disabled=true;$('connection').textContent='در حال دریافت…';
+ try{
+  const res=await fetch(API,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();if(!Array.isArray(data)||!data.length)throw new Error('پاسخ خالی');
+  assets=data;
+  assets.forEach(a=>{const st=state(a);logAlert(a,st)});
+  $('connection').textContent='داده دریافت شد';$('cgStatus').textContent='متصل';$('cgStatus').className='up';$('sourceState').textContent='CoinGecko · داده عمومی';
+  $('kUpdated').textContent=new Date().toLocaleTimeString('fa-IR');$('marketSummary').textContent=assets.length+' دارایی';
+  updateSummary();render();renderAlerts();
+ }catch(e){
+  $('connection').textContent='خطا در دریافت داده';$('cgStatus').textContent='خطا / محدودیت';$('cgStatus').className='down';$('sourceState').textContent='داده تازه در دسترس نیست';
+  $('assetRows').innerHTML='<tr><td colspan="8" class="empty">دریافت داده ناموفق بود ('+String(e.message)+'). اتصال اینترنت یا محدودیت API را بررسی و دوباره تلاش کنید. داده ساختگی جایگزین نمی‌شود.</td></tr>';
+ }finally{$('refresh').disabled=false}
+}
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()});
+load();setInterval(load,refreshSeconds*1000);
+</script>
+</body></html>
