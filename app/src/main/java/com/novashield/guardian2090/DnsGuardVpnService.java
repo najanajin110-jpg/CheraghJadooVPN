@@ -47,7 +47,8 @@ public final class DnsGuardVpnService extends VpnService {
     private void startTunnel() {
         try {
             Builder b=new Builder().setSession("NovaShield DNS Guard").setMtu(1500)
-                .addAddress("10.77.0.1",32).addDnsServer("10.77.0.2").addRoute("10.77.0.2",32)\n                .addAddress("fd77:77::1",128).addDnsServer("fd77:77::2").addRoute("fd77:77::2",128);
+                .addAddress("10.77.0.1",32).addDnsServer("10.77.0.2").addRoute("10.77.0.2",32)
+                .addAddress("fd77:77::1",128).addDnsServer("fd77:77::2").addRoute("fd77:77::2",128);
             if (Build.VERSION.SDK_INT>=29) b.setMetered(false);
             tunnel=b.establish();
             if (tunnel==null) throw new IllegalStateException("VPN tunnel could not be established");
