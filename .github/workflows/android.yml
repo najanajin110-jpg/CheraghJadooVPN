@@ -29,13 +29,24 @@ jobs:
       - name: Prepare release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.NOVASHIELD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NOVASHIELD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NOVASHIELD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOVASHIELD_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/novashield-release.jks"
-            echo "NOVASHIELD_KEYSTORE_FILE=$RUNNER_TEMP/novashield-release.jks" >> "$GITHUB_ENV"
-            echo "NOVASHIELD_SIGNED=true" >> "$GITHUB_ENV"
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            if [ -z "${STORE_PASSWORD}" ] || [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASSWORD}" ]; then
+              echo "::error::Signing keystore exists but one or more signing secrets are missing."
+              exit 1
+            fi
+            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/novashield-release.jks"
+            test -s "${RUNNER_TEMP}/novashield-release.jks"
+            keytool -list -keystore "${RUNNER_TEMP}/novashield-release.jks" -storepass "${STORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null
+            echo "NOVASHIELD_KEYSTORE_FILE=${RUNNER_TEMP}/novashield-release.jks" >> "${GITHUB_ENV}"
+            echo "NOVASHIELD_SIGNED=true" >> "${GITHUB_ENV}"
           else
-            echo "NOVASHIELD_SIGNED=false" >> "$GITHUB_ENV"
+            echo "NOVASHIELD_SIGNED=false" >> "${GITHUB_ENV}"
+            echo "::notice::No release keystore configured; building with the temporary debug signing key."
           fi
 
       - name: Build release APK
@@ -44,6 +55,14 @@ jobs:
           NOVASHIELD_KEY_ALIAS: ${{ secrets.NOVASHIELD_KEY_ALIAS }}
           NOVASHIELD_KEY_PASSWORD: ${{ secrets.NOVASHIELD_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
+
+      - name: Verify release APK
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose "$APK"
 
       - name: Set artifact label
         run: |
