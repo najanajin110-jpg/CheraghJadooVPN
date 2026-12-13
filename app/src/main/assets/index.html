@@ -58,20 +58,20 @@ function audit(kind,level,detail){let items=[];try{items=JSON.parse(localStorage
 function inspectUrl(raw){
  let flags=[],u;
  const value=String(raw||'').trim();
- if(!value||/[\\u0000-\\u001f\\u007f]/.test(value))return {level:'نامعتبر',score:100,flags:['ورودی خالی یا دارای نویسه کنترلی است']};
- try{u=new URL(/^https?:\\/\\//i.test(value)?value:'https://'+value)}catch(e){return {level:'نامعتبر',score:100,flags:['ساختار URL قابل‌خواندن نیست']}}
+ if(!value||/[\u0000-\u001f\u007f]/.test(value))return {level:'نامعتبر',score:100,flags:['ورودی خالی یا دارای نویسه کنترلی است']};
+ try{u=new URL(/^https?:\/\//i.test(value)?value:'https://'+value)}catch(e){return {level:'نامعتبر',score:100,flags:['ساختار URL قابل‌خواندن نیست']}}
  if(!['http:','https:'].includes(u.protocol))flags.push('پروتکل غیرمعمول یا ناامن');
  const host=u.hostname.toLowerCase(),labels=host.split('.');
  if(u.protocol!=='https:')flags.push('اتصال HTTPS نیست');
  if(u.username||u.password)flags.push('اطلاعات ورود در خود نشانی پنهان شده است');
  if(labels.some(x=>x.startsWith('xn--')))flags.push('دامنه از نویسه‌های بین‌المللی کدگذاری‌شده استفاده می‌کند؛ احتمال شباهت بصری وجود دارد');
- if(/[\\u0400-\\u04FF]/.test(host)&&/[a-z]/i.test(host))flags.push('ترکیب الفبای سیریلیک و لاتین در دامنه دیده می‌شود');
- if(/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host))flags.push('نشانی IP به‌جای نام دامنه استفاده شده است');
+ if(/[\u0400-\u04FF]/.test(host)&&/[a-z]/i.test(host))flags.push('ترکیب الفبای سیریلیک و لاتین در دامنه دیده می‌شود');
+ if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host))flags.push('نشانی IP به‌جای نام دامنه استفاده شده است');
  if(labels.length>=5)flags.push('تعداد زیردامنه‌ها زیاد است');
  if(labels.some(x=>x.length>35)||host.length>90)flags.push('نام دامنه غیرعادی طولانی است');
  if(labels.some(x=>!x||x.startsWith('-')||x.endsWith('-')))flags.push('ساختار نام دامنه غیرمعمول است');
- if(u.port && !['80','443'].includes(u.port))flags.push('درگاه غیرمعمول در نشانی مشخص شده است');
- if(/(^|\\.)(bit\\.ly|tinyurl\\.com|t\\.co|goo\\.gl|is\\.gd|cutt\\.ly|rb\\.gy|shorturl\\.at)$/i.test(host))flags.push('از سرویس کوتاه‌کننده لینک استفاده شده و مقصد نهایی پنهان است');
+ if(u.port&&!['80','443'].includes(u.port))flags.push('درگاه غیرمعمول در نشانی مشخص شده است');
+ if(/(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|cutt\.ly|rb\.gy|shorturl\.at)$/i.test(host))flags.push('از سرویس کوتاه‌کننده لینک استفاده شده و مقصد نهایی پنهان است');
  if(/login|signin|verify|wallet|password|account|secure|update|payment|claim|bonus|bank|support/i.test(u.pathname+' '+u.search))flags.push('واژه‌های رایج در لینک‌های فیشینگ در مسیر یا پارامترها وجود دارد');
  if(/%[0-9a-f]{2}/i.test(u.pathname+u.search))flags.push('بخشی از مسیر یا پارامترها کدگذاری شده است');
  if(u.href.length>180)flags.push('نشانی بسیار طولانی است');
@@ -83,7 +83,9 @@ function inspectUrl(raw){
 function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:\n• '+a.flags.join('\n• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='\nسطح غربالگری: '+a.level+'\nاین تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
 function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:\n• '+hits.join('\n• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'\nسطح غربالگری: '+level+'\nاین ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
 
-function cloakText(){let el=document.getElementById('cloakInput'),s=el.value;if(!s){s=prompt('متن را وارد کن:')||''}if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;msg('پوشاندن متن در همین دستگاه انجام شد')}
+
+function cloakText(){let el=document.getElementById('cloakInput'),s=el.value;if(!s){s=prompt('متن را وارد کن:')||''}if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;audit('پوشاندن اطلاعات','انجام شد','متن فقط در همین دستگاه پردازش شد.');msg('پوشاندن متن در همین دستگاه انجام شد')}
+if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;msg('پوشاندن متن در همین دستگاه انجام شد')}
 document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
 function onNativeStatus(s){result(s)}
 window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});
