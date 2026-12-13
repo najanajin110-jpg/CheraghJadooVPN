@@ -272,25 +272,25 @@ public class MainActivity extends Activity {
                                 else if (result.score >= 20) suspicious++;
                                 if ((knownMalware || result.score >= 20) && scanned <= 120) {
                                     if (!packageReported) {
-                                        report.append("\\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                            .append(" (").append(pi.packageName).append(")\\n");
+                                        report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
+                                            .append(" (").append(pi.packageName).append(")\n");
                                         packageReported = true;
                                     }
-                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("\\n");
-                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\\n");
-                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\\n");
-                                    for (String finding : result.findings) report.append("• ").append(finding).append("\\n");
+                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("\n");
+                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
+                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
+                                    for (String finding : result.findings) report.append("• ").append(finding).append("\n");
                                 }
                             } catch (Exception e) { errors++; }
                         }
                         scanned++;
                     }
                     report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
-                            + "\\nتطابق با هش‌های MalwareBazaar: " + knownMatches
-                            + "\\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
-                            + "\\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\\n\\n");
+                            + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
+                            + "\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
+                            + "\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\n\n");
                     if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
-                    report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا، split APKها و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
+                    report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
                 } catch (Exception e) {
                     report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
