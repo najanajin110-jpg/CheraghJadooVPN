@@ -128,7 +128,7 @@ public final class ThreatScanner {
                         bytes = readLimited(in, MAX_DEX_BYTES - scannedBytes);
                     }
                     scannedBytes += bytes.length;
-                    if (entry.getSize() >= 0 && bytes.length < entry.getSize()) {
+                    if ((entry.getSize() >= 0 && bytes.length < entry.getSize()) || scannedBytes >= MAX_DEX_BYTES) {
                         score += add(findings, 3, "خواندن DEX به سقف اندازه رسید؛ بخشی از محتوای فایل بررسی نشد.");
                         scanComplete = false;
                     }
