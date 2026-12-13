@@ -86,8 +86,7 @@ public final class ThreatScanner {
             for (android.content.pm.ActivityInfo receiver : info.receivers) {
                 if (receiver == null || receiver.name == null) continue;
                 String name = receiver.name.toLowerCase(Locale.ROOT);
-                if (name.contains("boot") && (has(info, "android.permission.RECEIVE_BOOT_COMPLETED")
-                        || has(info, "android.permission.RECEIVE_BOOT_COMPLETED"))) {
+                if (name.contains("boot") && has(info, "android.permission.RECEIVE_BOOT_COMPLETED")) {
                     score += add(findings, 4, "گیرنده‌ای با نام مرتبط با راه‌اندازی دستگاه همراه با مجوز Boot وجود دارد.");
                 }
             }
@@ -149,7 +148,8 @@ public final class ThreatScanner {
         return false;
     }
     private static int add(List<String> list, int points, String finding) {
-        if (list.size() < MAX_FINDINGS && !list.contains(finding)) list.add(finding);
+        if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;
+        list.add(finding);
         return points;
     }
     private static boolean containsAny(String s, String... values) {
