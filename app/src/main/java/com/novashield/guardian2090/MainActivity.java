@@ -9,7 +9,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
+import android.provider.Settings;\nimport android.content.pm.PackageInfo;\nimport android.content.pm.ApplicationInfo;\nimport org.json.JSONArray;\nimport org.json.JSONObject;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "وضعیت شبکه در دسترس نیست."; }
         }
 
-        @JavascriptInterface public void openAppSettings() {
+        @JavascriptInterface public void openNotificationAccessSettings() {\n            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); } });\n        }\n\n        @JavascriptInterface public String listInstalledApps() {\n            JSONArray out = new JSONArray();\n            String[] sensitive = new String[]{ "android.permission.READ_CONTACTS", "android.permission.READ_SMS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION", "android.permission.READ_CALL_LOG", "android.permission.READ_PHONE_STATE", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO" };\n            try {\n                java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(PackageManager.GET_PERMISSIONS);\n                for (PackageInfo pi : packages) {\n                    if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;\n                    JSONObject item = new JSONObject();\n                    item.put("package", pi.packageName);\n                    item.put("name", getPackageManager().getApplicationLabel(pi.applicationInfo).toString());\n                    JSONArray granted = new JSONArray();\n                    if (pi.requestedPermissions != null) for (int j=0;j<pi.requestedPermissions.length;j++) {\n                        String p=pi.requestedPermissions[j];\n                        if (pi.requestedPermissionsFlags != null && j<pi.requestedPermissionsFlags.length && (pi.requestedPermissionsFlags[j] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {\n                            for (String sensitivePermission : sensitive) if (sensitivePermission.equals(p)) granted.put(p);\n                        }\n                    }\n                    item.put("sensitivePermissionsGranted", granted);\n                    out.put(item);\n                }\n            } catch (Exception ignored) {}\n            return out.toString();\n        }\n\n        @JavascriptInterface public void openAppSettings() {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName()))));
         }
