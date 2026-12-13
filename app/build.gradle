@@ -16,8 +16,8 @@ android {
         applicationId 'com.novashield.guardian2090'
         minSdk 24
         targetSdk 33
-        versionCode 21
-        versionName '2.7.0'
+        versionCode 22
+        versionName '2.8.0'
     }
 
     signingConfigs {
