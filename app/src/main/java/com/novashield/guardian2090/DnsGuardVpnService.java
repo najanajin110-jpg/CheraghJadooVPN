@@ -11,6 +11,7 @@ import java.util.*;
 public final class DnsGuardVpnService extends VpnService {
     private static final String CHANNEL="novashield_dns_guard";
     private static final int NOTIFICATION_ID=2092;
+    private static final String ACTION_DNS_STATE="com.novashield.guardian2090.DNS_STATE";
     private ParcelFileDescriptor tunnel;
     private Thread worker;
     private volatile boolean running=false;
@@ -30,6 +31,14 @@ public final class DnsGuardVpnService extends VpnService {
         return START_NOT_STICKY;
     }
 
+    private void reportState(boolean active,String detail) {
+        Intent state=new Intent(ACTION_DNS_STATE);
+        state.setPackage(getPackageName());
+        state.putExtra("active",active);
+        state.putExtra("detail",detail);
+        sendBroadcast(state);
+    }
+
     private Notification buildNotification(String text) {
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("NovaShield 2090").setContentText(text).setOngoing(true).build();
@@ -43,10 +52,12 @@ public final class DnsGuardVpnService extends VpnService {
             tunnel=b.establish();
             if (tunnel==null) throw new IllegalStateException("VPN tunnel could not be established");
             running=true;
+            reportState(true,"محافظ DNS فعال است؛ تونل محلی برقرار شد. فقط DNSهای IPv4 روی UDP/53 و دامنه‌های فهرست‌شده را بررسی می‌کند.");
             worker=new Thread(this::packetLoop,"NovaShield-DNS");
             worker.start();
         } catch(Exception e) {
             running=false;
+            reportState(false,"راه‌اندازی تونل DNS ناموفق بود؛ VPN یا تنظیمات شبکه را بررسی کن.");
             stopForeground(true);
             stopSelf();
         }
@@ -65,6 +76,7 @@ public final class DnsGuardVpnService extends VpnService {
         } catch(Exception ignored) {
         } finally {
             running=false;
+            reportState(false,"تونل DNS متوقف شد یا ارتباط آن قطع شد.");
             stopSelf();
         }
     }
@@ -170,9 +182,11 @@ public final class DnsGuardVpnService extends VpnService {
 
     @Override public void onRevoke(){stopTunnel();super.onRevoke();}
     private void stopTunnel() {
+        boolean wasRunning=running;
         running=false;
         try{if(tunnel!=null)tunnel.close();}catch(Exception ignored){}
         tunnel=null;
+        if(wasRunning) reportState(false,"محافظ DNS متوقف شد.");
         stopForeground(true);
     }
     @Override public void onDestroy(){stopTunnel();super.onDestroy();}
