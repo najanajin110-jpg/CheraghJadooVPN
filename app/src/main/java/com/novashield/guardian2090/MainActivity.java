@@ -1,6 +1,8 @@
 package com.novashield.guardian2090;
 
 import android.app.Activity;
+import android.os.Build;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -39,6 +41,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 5, 17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 5, 17));
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2090);
         webView = new WebView(this);
         webView.setBackgroundColor(android.graphics.Color.rgb(3, 5, 17));
         webView.setWebChromeClient(new WebChromeClient());
@@ -62,6 +65,8 @@ public class MainActivity extends Activity {
     }
 
     private final class NativeTools {
+        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
+        @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
