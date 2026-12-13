@@ -54,6 +54,12 @@ public final class ApkAnalyzer {
                     .append("نسخه: ").append(pi.versionName == null ? "نامشخص" : pi.versionName).append("\n")
                     .append("اندازه: ").append(size).append(" بایت\n")
                     .append("SHA-256 فایل: ").append(fileHash).append("\n");
+            if (ThreatIntel.isKnownMalwareHash(context, fileHash)) {
+                report.append("هشدار پایگاه تهدید: تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar پیدا شد.\n");
+            } else {
+                report.append("پایگاه هش: ").append(ThreatIntel.getHashCount(context))
+                        .append(" هش شناخته‌شده در حافظه محلی موجود است؛ نبود تطابق، سالم‌بودن فایل را ثابت نمی‌کند.\n");
+            }
 
             String[] sensitive = {
                     "android.permission.READ_SMS", "android.permission.RECEIVE_SMS",
