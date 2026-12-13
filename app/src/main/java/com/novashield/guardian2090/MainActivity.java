@@ -249,15 +249,9 @@ public class MainActivity extends Activity {
         if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             executor.execute(() -> {
-                try (InputStream in = getContentResolver().openInputStream(uri)) {
-                    if (in == null) throw new IllegalStateException("empty");
-                    MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                    byte[] buffer = new byte[8192]; long size = 0; int count;
-                    while ((count = in.read(buffer)) != -1) { digest.update(buffer, 0, count); size += count; }
-                    StringBuilder hex = new StringBuilder();
-                    for (byte b : digest.digest()) hex.append(String.format("%02x", b));
-                    String result = "اندازه: " + size + " بایت | SHA-256: " + hex;
-                    String encoded = Base64.encodeToString(result.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                try {
+                    String report = ApkAnalyzer.analyze(MainActivity.this, uri);
+                    String encoded = Base64.encodeToString(report.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
                     sendJs("onFileInspection(atob('" + encoded + "'));");
                 } catch (Exception e) { sendJs("onFileInspection('خواندن یا بررسی فایل ناموفق بود.');"); }
             });
