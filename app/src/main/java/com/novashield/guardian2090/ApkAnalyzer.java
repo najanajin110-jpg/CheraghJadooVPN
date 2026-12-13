@@ -96,7 +96,7 @@ public final class ApkAnalyzer {
             if (sensitiveCount >= 6) report.append("مجوزهای حساس متعدد؛ بررسی منبع و ضرورت آن‌ها توصیه می‌شود.");
             else if (sensitiveCount > 0) report.append("برخی مجوزهای حساس درخواست شده‌اند؛ این موضوع به‌تنهایی نشانه بدافزار نیست.");
             else report.append("از نظر فهرست مجوزهای حساس، مورد برجسته‌ای دیده نشد.");
-            report.append("\n\nاین تحلیل ایستا است؛ رفتار برنامه را اجرا نمی‌کند و بدافزار بودن یا سالم بودن APK را قطعی تعیین نمی‌کند.");
+            report.append("\n\n").append(ThreatScanner.scan(temp, pi).summary());
             return report.toString();
         } finally {
             //noinspection ResultOfMethodCallIgnored
