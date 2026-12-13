@@ -65,8 +65,10 @@ public final class ThreatIntel {
         }
         if (hashes.isEmpty()) throw new IllegalStateException("فهرست هش معتبر دریافت نشد.");
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Set<String> merged = new HashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
+        // Bound the persistent cache so repeated feed refreshes cannot grow it indefinitely.
+        Set<String> merged = new java.util.LinkedHashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
         merged.addAll(hashes);
+        while (merged.size() > 50000) merged.remove(merged.iterator().next());
         prefs.edit().putStringSet(HASHES, merged).putLong("hashes_updated", System.currentTimeMillis())
                 .putInt("hashes_last_batch", hashes.size()).putInt("hashes_labelled_batch", labelled).apply();
         return new UpdateResult(hashes.size(), "فهرست ترکیبی شامل " + labelled + " تشخیص برچسب‌خورده در بازه ۷ روزه و آخرین افزوده‌ها دریافت شد.");
@@ -121,12 +123,19 @@ public final class ThreatIntel {
         JSONArray data = root.optJSONArray("data");
         JSONObject item = data == null || data.length() == 0 ? null : data.optJSONObject(0);
         if (item == null) throw new IllegalStateException("گزارش معتبر برای هش دریافت نشد.");
+        String returnedHash = item.optString("sha256_hash", "").toLowerCase(Locale.ROOT);
+        if (!sha256.equalsIgnoreCase(returnedHash)) throw new IllegalStateException("هش پاسخ سرور با فایل درخواستی مطابقت ندارد؛ نتیجه رد شد.");
         String family = item.optString("signature", "نامشخص");
         String fileType = item.optString("file_type", "نامشخص");
         String firstSeen = item.optString("first_seen", "نامشخص");
         String tags = item.optJSONArray("tags") == null ? "" : item.optJSONArray("tags").toString();
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen).apply();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Set<String> known = new java.util.LinkedHashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
+        known.add(sha256.toLowerCase(Locale.ROOT));
+        while (known.size() > 50000) known.remove(known.iterator().next());
+        prefs.edit().putStringSet(HASHES, known)
+                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen)
+                .putLong("hashes_updated", System.currentTimeMillis()).apply();
         return "هش دقیق در MalwareBazaar پیدا شد.\nخانواده/امضا: " + family + "\nنوع فایل: " + fileType
                 + "\nاولین مشاهده: " + firstSeen + (tags.isEmpty() ? "" : "\nبرچسب‌ها: " + tags)
                 + "\nاین تطبیق دقیق، هشدار قوی درباره فایل است؛ فایل را اجرا نکن.";
