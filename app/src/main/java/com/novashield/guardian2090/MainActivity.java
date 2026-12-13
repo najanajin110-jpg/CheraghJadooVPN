@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Build;
 import android.content.pm.PackageManager;
 import android.content.Intent;
+import android.content.ComponentName;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -45,11 +46,15 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 5, 17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 5, 17));
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2090);
         webView = new WebView(this);
         webView.setBackgroundColor(android.graphics.Color.rgb(3, 5, 17));
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                promptNotificationPermissionOnce();
+                refreshPermissionStatus();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 return !("file".equals(uri.getScheme()) && uri.getPath() != null
@@ -66,6 +71,39 @@ public class MainActivity extends Activity {
         setContentView(webView);
         boolean restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null;
         if (!restored) webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void promptNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+                && !getPreferences(MODE_PRIVATE).getBoolean("notification_prompted", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("notification_prompted", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2090);
+        }
+    }
+
+    private boolean hasNotificationAccess() {
+        String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        if (enabled == null) return false;
+        ComponentName component = new ComponentName(this, ThreatNotificationListener.class);
+        return enabled.contains(component.flattenToString());
+    }
+
+    private void refreshPermissionStatus() {
+        boolean notifications = Build.VERSION.SDK_INT < 33
+                || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+        boolean listener = hasNotificationAccess();
+        sendJs("onPermissionStatus(" + notifications + "," + listener + ");");
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.postDelayed(() -> refreshPermissionStatus(), 250);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 2090) refreshPermissionStatus();
     }
 
     private final class NativeTools {
@@ -91,6 +129,17 @@ public class MainActivity extends Activity {
                 return "شبکه فعال است؛ نوع اتصال در دسترس نیست.";
             } catch (Exception e) { return "وضعیت شبکه در دسترس نیست."; }
         }
+
+        @JavascriptInterface public void requestNotificationPermission() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2090);
+                } else refreshPermissionStatus();
+            });
+        }
+
+        @JavascriptInterface public boolean hasNotificationAccess() { return MainActivity.this.hasNotificationAccess(); }
 
         @JavascriptInterface public void openNotificationAccessSettings() {
             runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); } });
