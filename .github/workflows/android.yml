@@ -62,7 +62,24 @@ jobs:
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose "$APK"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "package: name='com.novashield.guardian2090'" /tmp/apk-badging.txt
+          grep -q "sdkVersion:'24'" /tmp/apk-badging.txt
+          grep -q "targetSdkVersion:'33'" /tmp/apk-badging.txt
+          mkdir -p dist
+          cp "$APK" dist/NovaShield2090-v2.0.3.apk
+          cat > dist/INSTALL.txt <<'EOF'
+          NovaShield 2090 v2.0.3
+          Package: com.novashield.guardian2090
+          Minimum Android: 7.0 (API 24)
+          Target Android: 13 (API 33)
+          Install the APK file on the phone. Do not try to install the ZIP itself.
+          If Android still reports "App not installed", keep this file and send the exact install error/log.
+          EOF
+          (cd dist && sha256sum NovaShield2090-v2.0.3.apk > SHA256SUMS.txt)
+          (cd dist && zip -9 -j ../NovaShield2090-v2.0.3.zip NovaShield2090-v2.0.3.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Set artifact label
         run: |
@@ -72,10 +89,12 @@ jobs:
             echo "APK_NAME=NovaShield2090-release-installable-debug-key" >> "$GITHUB_ENV"
           fi
 
-      - name: Upload release APK
+      - name: Upload install files
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APK_NAME }}
-          path: app/build/outputs/apk/release/*.apk
+          name: NovaShield2090-v2.0.3-install-files
+          path: |
+            dist/NovaShield2090-v2.0.3.apk
+            NovaShield2090-v2.0.3.zip
           if-no-files-found: error
           retention-days: 30
