@@ -47,12 +47,12 @@ public final class DnsGuardVpnService extends VpnService {
     private void startTunnel() {
         try {
             Builder b=new Builder().setSession("NovaShield DNS Guard").setMtu(1500)
-                .addAddress("10.77.0.1",32).addDnsServer("10.77.0.2").addRoute("10.77.0.2",32);
+                .addAddress("10.77.0.1",32).addDnsServer("10.77.0.2").addRoute("10.77.0.2",32)\n                .addAddress("fd77:77::1",128).addDnsServer("fd77:77::2").addRoute("fd77:77::2",128);
             if (Build.VERSION.SDK_INT>=29) b.setMetered(false);
             tunnel=b.establish();
             if (tunnel==null) throw new IllegalStateException("VPN tunnel could not be established");
             running=true;
-            reportState(true,"محافظ DNS فعال است؛ تونل محلی برقرار شد. فقط DNSهای IPv4 روی UDP/53 و دامنه‌های فهرست‌شده را بررسی می‌کند.");
+            reportState(true,"محافظ DNS فعال است؛ تونل محلی برقرار شد. درخواست‌های DNS روی UDP/53 در IPv4 و IPv6 و دامنه‌های فهرست‌شده را بررسی می‌کند؛ ترافیک عادی و DNS رمزگذاری‌شده را نمی‌خواند.");
             worker=new Thread(this::packetLoop,"NovaShield-DNS");
             worker.start();
         } catch(Exception e) {
@@ -83,23 +83,45 @@ public final class DnsGuardVpnService extends VpnService {
 
     private byte[] handle(byte[] p,int length) {
         try {
-            if(length<28 || (p[0]>>4)!=4 || (p[9]&255)!=17) return null;
-            int ihl=(p[0]&15)*4;
-            if(ihl<20 || length<ihl+8+12) return null;
-            int total=((p[2]&255)<<8)|(p[3]&255);
-            if(total>length || total<ihl+8+12) return null;
-            int srcPort=u16(p,ihl), dstPort=u16(p,ihl+2);
-            if(dstPort!=53) return null;
-            int udpLen=u16(p,ihl+4);
-            if(udpLen<20 || ihl+udpLen>total) return null;
-            int dnsStart=ihl+8, dnsLen=udpLen-8;
-            byte[] query=Arrays.copyOfRange(p,dnsStart,dnsStart+dnsLen);
-            String domain=readDomain(query);
-            if(domain==null) return null;
-            byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
-            if(dnsResponse==null) return null;
-            return makeIpv4UdpResponse(p,srcPort,dnsResponse);
+            if(length<1) return null;
+            int version=(p[0]>>4)&15;
+            if(version==4) return handleIpv4(p,length);
+            if(version==6) return handleIpv6(p,length);
+            return null;
         } catch(Exception e) { return null; }
+    }
+
+    private byte[] handleIpv4(byte[] p,int length) {
+        if(length<28 || (p[9]&255)!=17) return null;
+        int ihl=(p[0]&15)*4;
+        if(ihl<20 || length<ihl+8+12) return null;
+        int total=u16(p,2);
+        if(total>length || total<ihl+8+12) return null;
+        int srcPort=u16(p,ihl), dstPort=u16(p,ihl+2);
+        if(dstPort!=53) return null;
+        int udpLen=u16(p,ihl+4);
+        if(udpLen<20 || ihl+udpLen>total) return null;
+        byte[] query=Arrays.copyOfRange(p,ihl+8,ihl+udpLen);
+        String domain=readDomain(query);
+        if(domain==null) return null;
+        byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
+        if(dnsResponse==null) return null;
+        return makeIpv4UdpResponse(p,srcPort,dnsResponse);
+    }
+
+    // IPv6 DNS packets without extension headers; ordinary IPv6 traffic is not intercepted.
+    private byte[] handleIpv6(byte[] p,int length) {
+        if(length<48 || (p[6]&255)!=17) return null;
+        int payloadLen=u16(p,4);
+        if(payloadLen<20 || 40+payloadLen>length) return null;
+        int srcPort=u16(p,40), dstPort=u16(p,42), udpLen=u16(p,44);
+        if(dstPort!=53 || udpLen<20 || udpLen>payloadLen) return null;
+        byte[] query=Arrays.copyOfRange(p,48,40+udpLen);
+        String domain=readDomain(query);
+        if(domain==null) return null;
+        byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
+        if(dnsResponse==null) return null;
+        return makeIpv6UdpResponse(p,srcPort,dnsResponse);
     }
 
     private String readDomain(byte[] dns) {
@@ -172,6 +194,33 @@ public final class DnsGuardVpnService extends VpnService {
         put16(r,20,53); put16(r,22,originalSrcPort); put16(r,24,udpLen); put16(r,26,0);
         System.arraycopy(dns,0,r,28,dns.length);
         return r;
+    }
+
+    private byte[] makeIpv6UdpResponse(byte[] original,int originalSrcPort,byte[] dns) {
+        int udpLen=8+dns.length;
+        byte[] r=new byte[40+udpLen];
+        r[0]=0x60; r[1]=0; r[2]=0; r[3]=0;
+        put16(r,4,udpLen); r[6]=17; r[7]=64;
+        System.arraycopy(original,24,r,8,16);
+        System.arraycopy(original,8,r,24,16);
+        put16(r,40,53); put16(r,42,originalSrcPort); put16(r,44,udpLen); put16(r,46,0);
+        System.arraycopy(dns,0,r,48,dns.length);
+        put16(r,46,ipv6UdpChecksum(r,40,udpLen));
+        return r;
+    }
+
+    private int ipv6UdpChecksum(byte[] packet,int udpOffset,int udpLen) {
+        long sum=0;
+        for(int i=8;i<40;i+=2) sum+=u16(packet,i);
+        sum+=((udpLen>>>16)&0xffff)+(udpLen&0xffff)+17;
+        for(int i=udpOffset;i<udpOffset+udpLen;i+=2) {
+            int value=(packet[i]&255)<<8;
+            if(i+1<udpOffset+udpLen) value|=packet[i+1]&255;
+            sum+=value;
+        }
+        while((sum>>>16)!=0) sum=(sum&0xffff)+(sum>>>16);
+        int result=(int)(~sum)&0xffff;
+        return result==0?0xffff:result;
     }
 
     private static int u16(byte[] b,int i){return ((b[i]&255)<<8)|(b[i+1]&255);}
