@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
  */
 public final class ThreatScanner {
     private static final int MAX_DEX_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_ZIP_ENTRIES = 10000;
     private static final int MAX_FINDINGS = 24;
     private ThreatScanner() {}
 
@@ -98,9 +99,16 @@ public final class ThreatScanner {
 
         int dexFiles = 0;
         int scannedBytes = 0;
+        int entryCount = 0;
+        boolean scanComplete = true;
         try (ZipFile zip = new ZipFile(apk)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
+                if (++entryCount > MAX_ZIP_ENTRIES) {
+                    score += add(findings, 5, "تعداد ورودی‌های APK از سقف بررسی ایمن بیشتر است؛ اسکن ناقص ماند.");
+                    scanComplete = false;
+                    break;
+                }
                 ZipEntry entry = entries.nextElement();
                 if (entry.isDirectory()) continue;
                 String name = entry.getName().toLowerCase(Locale.ROOT);
@@ -110,12 +118,20 @@ public final class ThreatScanner {
                 }
                 if (name.matches("classes([0-9]+)?\\.dex")) {
                     dexFiles++;
-                    if (scannedBytes >= MAX_DEX_BYTES) continue;
+                    if (entry.getSize() > MAX_DEX_BYTES || scannedBytes >= MAX_DEX_BYTES) {
+                        score += add(findings, 3, "بخشی از DEX به‌دلیل عبور از سقف اندازه بررسی نشد؛ نتیجه ناقص است.");
+                        scanComplete = false;
+                        continue;
+                    }
                     byte[] bytes;
                     try (java.io.InputStream in = zip.getInputStream(entry)) {
                         bytes = readLimited(in, MAX_DEX_BYTES - scannedBytes);
                     }
                     scannedBytes += bytes.length;
+                    if (entry.getSize() >= 0 && bytes.length < entry.getSize()) {
+                        score += add(findings, 3, "خواندن DEX به سقف اندازه رسید؛ بخشی از محتوای فایل بررسی نشد.");
+                        scanComplete = false;
+                    }
                     String strings = new String(bytes, StandardCharsets.ISO_8859_1);
                     String lower = strings.toLowerCase(Locale.ROOT);
                     if (containsAny(lower, "dalvik.system.dexclassloader", "dalvik.system.pathclassloader", "dalvik.system.inmemorydexclassloader")) score += add(findings, 10, "نشانه بارگذاری پویای DEX در حافظه یا از مسیر خارجی پیدا شد.");
@@ -135,10 +151,12 @@ public final class ThreatScanner {
         }
         if (dexFiles == 0) score += add(findings, 4, "فایل DEX استاندارد در APK پیدا نشد؛ قالب فایل باید بررسی شود.");
         score = Math.min(100, score);
+        if (!scanComplete) score = Math.min(100, score + 5);
         String verdict = score >= 40 ? "ریسک بالا — نیازمند بررسی تخصصی"
                 : score >= 20 ? "مشکوک — بررسی بیشتر توصیه می‌شود"
                 : score > 0 ? "چند نشانه محدود — نتیجه قطعی نیست"
                 : "نشانه شناخته‌شده‌ای پیدا نشد — سالم‌بودن تضمین نمی‌شود";
+        if (!scanComplete) verdict += " (اسکن ناقص)";
         return new Result(score, verdict, findings, hash);
     }
 
