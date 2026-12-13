@@ -92,8 +92,8 @@ jobs:
           Install the APK file on the phone. Do not try to install the ZIP itself.
           If Android still reports "App not installed", keep this file and send the exact install error/log.
           EOF
-          (cd dist && sha256sum NovaShield2090-v2.4.0.apk > SHA256SUMS.txt)
-          (cd dist && zip -9 -j ../NovaShield2090-v2.4.1.zip NovaShield2090-v2.4.0.apk INSTALL.txt SHA256SUMS.txt)
+          (cd dist && sha256sum NovaShield2090-v2.4.1.apk > SHA256SUMS.txt)
+          (cd dist && zip -9 -j ../NovaShield2090-v2.4.1.zip NovaShield2090-v2.4.1.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Set artifact label
         run: |
@@ -108,7 +108,7 @@ jobs:
         with:
           name: NovaShield2090-v2.4.1-install-files
           path: |
-            dist/NovaShield2090-v2.4.0.apk
-            NovaShield2090-v2.4.0.zip
+            dist/NovaShield2090-v2.4.1.apk
+            NovaShield2090-v2.4.1.zip
           if-no-files-found: error
           retention-days: 30
