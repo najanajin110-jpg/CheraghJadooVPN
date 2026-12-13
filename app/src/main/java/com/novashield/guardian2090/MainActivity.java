@@ -2,55 +2,43 @@ package com.novashield.guardian2090;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.net.VpnService;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
 
-import com.wireguard.android.backend.GoBackend;
-import com.wireguard.android.backend.Tunnel;
-import com.wireguard.config.Config;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
 
 import java.io.InputStream;
+import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
-    private static final int PICK_CONFIG = 1001;
-    private static final int VPN_PERMISSION = 1002;
-    private static GoBackend backend;
-    private static Config importedConfig;
+    private static final int PICK_FILE = 1001;
+    private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
+    private static final String PREFS = "novashield_local";
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private static MainActivity activeActivity;
     private WebView webView;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
-    private static final Tunnel tunnel = new Tunnel() {
-        @Override public String getName() { return "NovaShieldWireGuard"; }
-        @Override public void onStateChange(State state) {
-            MainActivity a = activeActivity;
-            if (a != null) a.runOnUiThread(() ->
-                a.showStatus(state == State.UP ? "VPN تونل روشن است" : "VPN قطع است"));
-        }
-    };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        activeActivity = this;
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 5, 17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 5, 17));
-        if (backend == null) {
-            try { backend = new GoBackend(getApplicationContext()); }
-            catch (Exception e) { Toast.makeText(this, "راه‌اندازی WireGuard ناموفق بود.", Toast.LENGTH_LONG).show(); }
-        }
-
         webView = new WebView(this);
         webView.setBackgroundColor(android.graphics.Color.rgb(3, 5, 17));
         webView.setWebChromeClient(new WebChromeClient());
@@ -67,88 +55,125 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(false);
         webView.getSettings().setAllowFileAccessFromFileURLs(false);
         webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+        webView.addJavascriptInterface(new NativeTools(), "NovaNative");
         setContentView(webView);
-        boolean restored = false;
-        if (savedInstanceState != null) restored = webView.restoreState(savedInstanceState) != null;
+        boolean restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null;
         if (!restored) webView.loadUrl("file:///android_asset/index.html");
     }
 
-    private final class AndroidBridge {
-        @JavascriptInterface public void importConfig() {
+    private final class NativeTools {
+        @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                startActivityForResult(i, PICK_CONFIG);
+                startActivityForResult(i, PICK_FILE);
             });
         }
-        @JavascriptInterface public void connectVpn() { runOnUiThread(() -> requestVpnPermission()); }
-        @JavascriptInterface public void disconnectVpn() { runOnUiThread(() -> stopVpn()); }
-    }
 
-    private void requestVpnPermission() {
-        if (backend == null) { showStatus("موتور WireGuard در دسترس نیست."); return; }
-        if (importedConfig == null) { showStatus("ابتدا فایل کانفیگ معتبر WireGuard را وارد کنید."); return; }
-        Intent permission = VpnService.prepare(this);
-        if (permission != null) startActivityForResult(permission, VPN_PERMISSION);
-        else connectVpn();
-    }
-
-    private void connectVpn() {
-        showStatus("در حال برقراری تونل WireGuard...");
-        executor.execute(() -> {
+        @JavascriptInterface public String networkStatus() {
             try {
-                Tunnel.State state = backend.setState(tunnel, Tunnel.State.UP, importedConfig);
-                runOnUiThread(() -> showStatus(state == Tunnel.State.UP
-                    ? "تونل WireGuard روشن شد؛ منتظر handshake سرور..." : "اتصال برقرار نشد: " + state));
-            } catch (Exception e) {
-                String message = e.getMessage() == null ? "خطای نامشخص" : e.getMessage();
-                runOnUiThread(() -> showStatus("خطای اتصال VPN: " + message));
-            }
-        });
-    }
-
-    private void stopVpn() {
-        if (backend == null) return;
-        showStatus("در حال قطع تونل...");
-        executor.execute(() -> {
-            try {
-                backend.setState(tunnel, Tunnel.State.DOWN, null);
-                runOnUiThread(() -> showStatus("VPN قطع شد."));
-            } catch (Exception e) {
-                runOnUiThread(() -> showStatus("قطع VPN ناموفق بود."));
-            }
-        });
-    }
-
-    private void showStatus(String message) {
-        if (webView != null) {
-            String safe = message.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
-            webView.post(() -> webView.evaluateJavascript("onNativeStatus('" + safe + "')", null));
+                ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                Network n = cm.getActiveNetwork();
+                NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+                if (c == null) return "اتصال شبکه فعال شناسایی نشد.";
+                if (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "اتصال Wi-Fi فعال است؛ این برنامه ترافیک دستگاه را فیلتر نمی‌کند.";
+                if (c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "اتصال داده همراه فعال است؛ این برنامه ترافیک دستگاه را فیلتر نمی‌کند.";
+                return "شبکه فعال است؛ نوع اتصال در دسترس نیست.";
+            } catch (Exception e) { return "وضعیت شبکه در دسترس نیست."; }
         }
+
+        @JavascriptInterface public void openAppSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName()))));
+        }
+
+        @JavascriptInterface public void clearAppCache() {
+            executor.execute(() -> {
+                try {
+                    java.io.File dir = getCacheDir();
+                    deleteChildren(dir);
+                    sendJs("onNativeResult('پاک‌سازی حافظه موقت برنامه انجام شد.');");
+                } catch (Exception e) { sendJs("onNativeResult('پاک‌سازی انجام نشد.');"); }
+            });
+        }
+
+        @JavascriptInterface public void resetLocalSettings() {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply();
+            sendJs("onNativeResult('تنظیمات محلی برنامه بازنشانی شد؛ یادداشت رمزگذاری‌شده نیز پاک شد.');");
+        }
+
+        @JavascriptInterface public void saveSecureNote(String note) {
+            executor.execute(() -> {
+                try {
+                    SecretKey key = getOrCreateKey();
+                    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                    cipher.init(Cipher.ENCRYPT_MODE, key);
+                    byte[] encrypted = cipher.doFinal(note.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    String iv = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP);
+                    String data = Base64.encodeToString(encrypted, Base64.NO_WRAP);
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("vault_iv", iv).putString("vault_data", data).apply();
+                    sendJs("onNativeResult('یادداشت با AES-GCM و کلید Android Keystore ذخیره شد.');");
+                } catch (Exception e) { sendJs("onNativeResult('ذخیره امن یادداشت ناموفق بود.');"); }
+            });
+        }
+
+        @JavascriptInterface public void loadSecureNote() {
+            executor.execute(() -> {
+                try {
+                    android.content.SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+                    String iv = p.getString("vault_iv", null), data = p.getString("vault_data", null);
+                    if (iv == null || data == null) { sendJs("onVaultLoaded('');"); return; }
+                    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                    cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
+                        new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
+                    String note = new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
+                    String encoded = Base64.encodeToString(note.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onVaultLoaded(atob('" + encoded + "'));");
+                } catch (Exception e) { sendJs("onNativeResult('خواندن گاوصندوق ممکن نشد؛ ممکن است کلید دستگاه تغییر کرده باشد.');"); }
+            });
+        }
+    }
+
+    private SecretKey getOrCreateKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(KEY_ALIAS)) return (SecretKey)ks.getKey(KEY_ALIAS, null);
+        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        kg.init(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build());
+        return kg.generateKey();
+    }
+
+    private void deleteChildren(java.io.File dir) {
+        java.io.File[] files = dir.listFiles();
+        if (files != null) for (java.io.File f : files) {
+            if (f.isDirectory()) deleteChildren(f);
+            f.delete();
+        }
+    }
+
+    private void sendJs(String script) {
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(script, null); });
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_PERMISSION) {
-            if (resultCode == RESULT_OK) connectVpn();
-            else showStatus("مجوز VPN داده نشد.");
-            return;
-        }
-        if (requestCode == PICK_CONFIG && resultCode == RESULT_OK && data != null) {
+        if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
-            if (uri == null) return;
-            showStatus("در حال بررسی فایل کانفیگ...");
             executor.execute(() -> {
                 try (InputStream in = getContentResolver().openInputStream(uri)) {
-                    if (in == null) throw new IllegalStateException("empty file");
-                    Config parsed = Config.parse(in);
-                    importedConfig = parsed;
-                    runOnUiThread(() -> showStatus("کانفیگ WireGuard با موفقیت وارد شد. اکنون اتصال VPN را بزنید."));
-                } catch (Exception e) {
-                    runOnUiThread(() -> showStatus("فایل انتخابی کانفیگ معتبر WireGuard نیست."));
-                }
+                    if (in == null) throw new IllegalStateException("empty");
+                    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                    byte[] buffer = new byte[8192]; long size = 0; int count;
+                    while ((count = in.read(buffer)) != -1) { digest.update(buffer, 0, count); size += count; }
+                    StringBuilder hex = new StringBuilder();
+                    for (byte b : digest.digest()) hex.append(String.format("%02x", b));
+                    String result = "اندازه: " + size + " بایت | SHA-256: " + hex;
+                    String encoded = Base64.encodeToString(result.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onFileInspection(atob('" + encoded + "'));");
+                } catch (Exception e) { sendJs("onFileInspection('خواندن یا بررسی فایل ناموفق بود.');"); }
             });
         }
     }
@@ -164,8 +189,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (activeActivity == this) activeActivity = null;
-        if (webView != null) { webView.removeJavascriptInterface("AndroidBridge"); webView.destroy(); webView = null; }
+        if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
