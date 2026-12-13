@@ -41,10 +41,10 @@ public final class ApkAnalyzer {
             PackageInfo pi;
             if (Build.VERSION.SDK_INT >= 28) {
                 pi = pm.getPackageArchiveInfo(temp.getAbsolutePath(),
-                        PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES);
+                        PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
             } else {
                 pi = pm.getPackageArchiveInfo(temp.getAbsolutePath(),
-                        PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES);
+                        PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
             }
             if (pi == null) return "فایل انتخاب‌شده ساختار APK قابل‌خواندن ندارد.\nSHA-256: " + fileHash;
             List<String> findings = new ArrayList<>();
