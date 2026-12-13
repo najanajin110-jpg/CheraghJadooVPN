@@ -69,11 +69,9 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         setContentView(webView);
-        if (savedInstanceState != null) {
-            if (!webView.restoreState(savedInstanceState).equals(null)) { /* restored */ }
-        }
-        if (savedInstanceState == null || webView.getUrl() == null)
-            webView.loadUrl("file:///android_asset/index.html");
+        boolean restored = false;
+        if (savedInstanceState != null) restored = webView.restoreState(savedInstanceState) != null;
+        if (!restored) webView.loadUrl("file:///android_asset/index.html");
     }
 
     private final class AndroidBridge {
