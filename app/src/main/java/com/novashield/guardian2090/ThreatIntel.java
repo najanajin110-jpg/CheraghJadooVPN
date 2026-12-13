@@ -1,0 +1,149 @@
+package com.novashield.guardian2090;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/** Authenticated abuse.ch threat-intelligence feed client. Keys are supplied by the user and never hard-coded. */
+public final class ThreatIntel {
+    private static final String PREFS = "novashield_intel";
+    private static final String HASHES = "malware_sha256";
+    private static final String DOMAINS = "urlhaus_domains";
+    private static final int CONNECT_TIMEOUT_MS = 12000;
+    private static final int READ_TIMEOUT_MS = 20000;
+    private ThreatIntel() {}
+
+    public static final class UpdateResult {
+        public final int count;
+        public final String message;
+        UpdateResult(int count, String message) { this.count = count; this.message = message; }
+    }
+
+    public static UpdateResult refreshMalwareBazaar(Context context, String authKey) throws Exception {
+        if (authKey == null || authKey.trim().isEmpty()) throw new IllegalArgumentException("کلید MalwareBazaar وارد نشده است.");
+        byte[] response = postForm("https://mb-api.abuse.ch/api/v1/", "query=get_recent&selector=100", authKey.trim());
+        JSONObject root = new JSONObject(new String(response, StandardCharsets.UTF_8));
+        String status = root.optString("query_status", "");
+        if (!"ok".equalsIgnoreCase(status)) throw new IllegalStateException("پاسخ MalwareBazaar: " + status);
+        JSONArray data = root.optJSONArray("data");
+        if (data == null) throw new IllegalStateException("فهرست هش از MalwareBazaar دریافت نشد.");
+        Set<String> hashes = new HashSet<>();
+        for (int i = 0; i < data.length(); i++) {
+            String hash = data.optJSONObject(i) == null ? "" : data.optJSONObject(i).optString("sha256_hash", "");
+            if (hash.matches("(?i)[0-9a-f]{64}")) hashes.add(hash.toLowerCase(Locale.ROOT));
+        }
+        if (hashes.isEmpty()) throw new IllegalStateException("پاسخ معتبر فاقد SHA-256 بود.");
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putStringSet(HASHES, hashes).putLong("hashes_updated", System.currentTimeMillis()).apply();
+        return new UpdateResult(hashes.size(), "فهرست SHA-256 بدافزارهای اخیر از MalwareBazaar به‌روزرسانی شد.");
+    }
+
+    public static UpdateResult refreshUrlhaus(Context context, String authKey) throws Exception {
+        if (authKey == null || authKey.trim().isEmpty()) throw new IllegalArgumentException("کلید URLhaus وارد نشده است.");
+        String key = URLEncoder.encode(authKey.trim(), "UTF-8");
+        URL url = new URL("https://urlhaus-api.abuse.ch/v2/files/exports/" + key + "/hostfile.txt");
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        c.setReadTimeout(READ_TIMEOUT_MS);
+        c.setRequestMethod("GET");
+        c.setRequestProperty("Accept", "text/plain");
+        c.setRequestProperty("User-Agent", "NovaShield2090/2.6");
+        try {
+            int code = c.getResponseCode();
+            InputStream stream = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+            String body = readText(stream, 6 * 1024 * 1024);
+            if (code < 200 || code >= 300) throw new IllegalStateException("URLhaus HTTP " + code + ": " + safeError(body));
+            Set<String> domains = new HashSet<>();
+            for (String line : body.split("\\r?\\n")) {
+                String s = line.trim();
+                if (s.isEmpty() || s.startsWith("#") || s.startsWith("!")) continue;
+                String[] parts = s.split("\\s+");
+                String candidate = parts.length > 1 && (parts[0].equals("0.0.0.0") || parts[0].equals("127.0.0.1") || parts[0].equals("::1")) ? parts[1] : parts[0];
+                candidate = candidate.toLowerCase(Locale.ROOT);
+                if (candidate.startsWith("www.")) candidate = candidate.substring(4);
+                if (candidate.length() <= 253 && candidate.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}")) {
+                    domains.add(candidate);
+                    if (domains.size() >= 100000) break;
+                }
+            }
+            if (domains.isEmpty()) throw new IllegalStateException("فهرست دامنه معتبر از URLhaus دریافت نشد.");
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putStringSet(DOMAINS, domains).putLong("domains_updated", System.currentTimeMillis()).apply();
+            return new UpdateResult(domains.size(), "فهرست دامنه‌های توزیع بدافزار URLhaus به‌روزرسانی شد.");
+        } finally { c.disconnect(); }
+    }
+
+    public static boolean isKnownMalwareHash(Context context, String sha256) {
+        if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) return false;
+        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(HASHES, java.util.Collections.emptySet());
+        return hashes != null && hashes.contains(sha256.toLowerCase(Locale.ROOT));
+    }
+
+    public static Set<String> getThreatDomains(Context context) {
+        Set<String> domains = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(DOMAINS, java.util.Collections.emptySet());
+        return domains == null ? new HashSet<>() : new HashSet<>(domains);
+    }
+
+    public static int getHashCount(Context context) {
+        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(HASHES, java.util.Collections.emptySet());
+        return hashes == null ? 0 : hashes.size();
+    }
+
+    public static int getDomainCount(Context context) { return getThreatDomains(context).size(); }
+
+    private static byte[] postForm(String endpoint, String form, String authKey) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
+        c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        c.setReadTimeout(READ_TIMEOUT_MS);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        c.setRequestProperty("Auth-Key", authKey);
+        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("User-Agent", "NovaShield2090/2.6");
+        try {
+            try (OutputStream out = c.getOutputStream()) { out.write(form.getBytes(StandardCharsets.UTF_8)); }
+            int code = c.getResponseCode();
+            InputStream stream = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+            String body = readText(stream, 2 * 1024 * 1024);
+            if (code < 200 || code >= 300) throw new IllegalStateException("MalwareBazaar HTTP " + code + ": " + safeError(body));
+            return body.getBytes(StandardCharsets.UTF_8);
+        } finally { c.disconnect(); }
+    }
+
+    private static String readText(InputStream in, int maxBytes) throws Exception {
+        if (in == null) return "";
+        try (InputStream stream = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int n, total = 0;
+            while ((n = stream.read(buffer)) != -1) {
+                total += n;
+                if (total > maxBytes) throw new IllegalStateException("پاسخ سرور بیش از حد بزرگ است.");
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String safeError(String body) {
+        if (body == null || body.isEmpty()) return "پاسخ خطای خالی";
+        return body.length() > 180 ? body.substring(0, 180) : body;
+    }
+}
