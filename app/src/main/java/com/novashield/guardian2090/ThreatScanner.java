@@ -1,0 +1,149 @@
+package com.novashield.guardian2090;
+
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.Enumeration;
+import java.util.regex.Pattern;
+
+/**
+ * Local static APK screening. This is a heuristic scanner, not a certified
+ * antivirus engine and it cannot prove that an APK is safe or malicious.
+ */
+public final class ThreatScanner {
+    private static final int MAX_DEX_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_FINDINGS = 24;
+    private ThreatScanner() {}
+
+    public static final class Result {
+        public final int score;
+        public final String verdict;
+        public final List<String> findings;
+        public final String sha256;
+        Result(int score, String verdict, List<String> findings, String sha256) {
+            this.score = score; this.verdict = verdict; this.findings = findings; this.sha256 = sha256;
+        }
+        public String summary() {
+            StringBuilder b = new StringBuilder();
+            b.append("نتیجه غربالگری ایستای NovaShield\n")
+             .append("وضعیت: ").append(verdict).append("\n")
+             .append("امتیاز ریسک: ").append(score).append("/100\n")
+             .append("SHA-256: ").append(sha256).append("\n\n");
+            if (findings.isEmpty()) b.append("قاعده مشکوک شناخته‌شده‌ای در محدوده بررسی‌شده پیدا نشد. این به معنی تضمین سالم‌بودن نیست.\n");
+            else {
+                b.append("نشانه‌های پیدا‌شده:\n");
+                for (String f : findings) b.append("• ").append(f).append("\n");
+            }
+            b.append("\nمحدوده: فراداده قابل‌خواندن APK، مجوزها، نام اجزای بسته و رشته‌های قابل‌استخراج از فایل‌های DEX بررسی شدند. این تحلیل ایستا است؛ کد را اجرا نمی‌کند، همه رفتارها را نمی‌بیند و برای تأیید قطعی به موتور امضای معتبر و تحلیل پویا نیاز است.");
+            return b.toString();
+        }
+    }
+
+    public static Result scan(File apk, PackageInfo info) throws Exception {
+        if (apk == null || !apk.isFile() || !apk.canRead()) throw new IllegalArgumentException("APK is not readable");
+        String hash = sha256(apk);
+        List<String> findings = new ArrayList<>();
+        int score = 0;
+
+        if (info != null && info.requestedPermissions != null) {
+            boolean smsRead = has(info, "android.permission.READ_SMS");
+            boolean smsReceive = has(info, "android.permission.RECEIVE_SMS");
+            boolean smsSend = has(info, "android.permission.SEND_SMS");
+            if (smsRead && smsReceive && smsSend) score += add(findings, 14, "برنامه هم‌زمان مجوز خواندن، دریافت و ارسال SMS را درخواست کرده است.");
+            if (has(info, "android.permission.REQUEST_INSTALL_PACKAGES")) score += add(findings, 8, "مجوز درخواست نصب بسته‌های دیگر وجود دارد.");
+            if (has(info, "android.permission.SYSTEM_ALERT_WINDOW")) score += add(findings, 7, "مجوز نمایش پنجره روی برنامه‌های دیگر وجود دارد.");
+            if (has(info, "android.permission.RECEIVE_BOOT_COMPLETED")) score += add(findings, 3, "امکان دریافت رویداد راه‌اندازی دستگاه درخواست شده است.");
+            if (has(info, "android.permission.READ_CALL_LOG") && has(info, "android.permission.READ_CONTACTS")) score += add(findings, 5, "دسترسی هم‌زمان به گزارش تماس و مخاطبان درخواست شده است.");
+            if (has(info, "android.permission.BIND_ACCESSIBILITY_SERVICE")) score += add(findings, 8, "مجوز مرتبط با سرویس دسترس‌پذیری در فهرست مجوزها دیده می‌شود؛ کاربرد آن باید بررسی شود.");
+            if (has(info, "android.permission.BIND_DEVICE_ADMIN")) score += add(findings, 7, "مجوز مدیریت دستگاه در فراداده دیده می‌شود.");
+        }
+
+        int dexFiles = 0;
+        int scannedBytes = 0;
+        try (ZipFile zip = new ZipFile(apk)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String name = entry.getName().toLowerCase(Locale.ROOT);
+                if ((name.startsWith("assets/") || name.startsWith("res/raw/"))
+                        && (name.endsWith(".apk") || name.endsWith(".dex") || name.endsWith(".jar"))) {
+                    score += add(findings, 8, "فایل اجرایی ثانویه در مسیر منابع/دارایی‌ها جاسازی شده است: " + safeName(entry.getName()));
+                }
+                if (name.matches("classes([0-9]+)?\\.dex")) {
+                    dexFiles++;
+                    if (scannedBytes >= MAX_DEX_BYTES) continue;
+                    byte[] bytes;
+                    try (java.io.InputStream in = zip.getInputStream(entry)) {
+                        bytes = readLimited(in, MAX_DEX_BYTES - scannedBytes);
+                    }
+                    scannedBytes += bytes.length;
+                    String strings = new String(bytes, StandardCharsets.ISO_8859_1);
+                    String lower = strings.toLowerCase(Locale.ROOT);
+                    if (containsAny(lower, "dalvik.system.dexclassloader", "dalvik.system.pathclassloader")) score += add(findings, 10, "نشانه بارگذاری پویای کد (DexClassLoader/PathClassLoader) در DEX پیدا شد.");
+                    if (containsAny(lower, "java.lang.runtime", "java.lang.processbuilder", "execve")) score += add(findings, 9, "نشانه اجرای فرمان یا فرایند سیستمی در DEX پیدا شد.");
+                    if (containsAny(lower, "smsmanager", "sendtextmessage") && containsAny(lower, "getmessagesfromintent", "content://sms")) score += add(findings, 9, "نشانه‌های مرتبط با ارسال و دسترسی برنامه‌ای به SMS هم‌زمان دیده شد.");
+                    if (containsAny(lower, "devicepolicymanager", "locknow") && containsAny(lower, "boot_completed", "bootreceiver")) score += add(findings, 8, "نشانه ترکیب مدیریت دستگاه و ماندگاری پس از راه‌اندازی پیدا شد.");
+                    if (containsAny(lower, "su -c", "busybox", "/system/bin/sh", "chmod 777")) score += add(findings, 7, "رشته‌های مرتبط با اجرای فرمان‌های سطح سیستم پیدا شد.");
+                    if (containsAny(lower, "http://") && containsAny(lower, "password", "passwd", "token", "authorization")) score += add(findings, 4, "رشته‌های HTTP همراه با واژه‌های حساس احراز هویت دیده شد؛ زمینه استفاده نیازمند بررسی است.");
+                    if (containsAny(lower, "com.android.vending.billing", "google.android.finsky")) {
+                        // Common legitimate billing strings; intentionally not a finding.
+                    }
+                }
+            }
+        }
+        if (dexFiles == 0) score += add(findings, 4, "فایل DEX استاندارد در APK پیدا نشد؛ قالب فایل باید بررسی شود.");
+        score = Math.min(100, score);
+        String verdict = score >= 40 ? "ریسک بالا — نیازمند بررسی تخصصی"
+                : score >= 20 ? "مشکوک — بررسی بیشتر توصیه می‌شود"
+                : score > 0 ? "چند نشانه محدود — نتیجه قطعی نیست"
+                : "نشانه شناخته‌شده‌ای پیدا نشد — سالم‌بودن تضمین نمی‌شود";
+        return new Result(score, verdict, findings, hash);
+    }
+
+    private static boolean has(PackageInfo p, String permission) {
+        if (p.requestedPermissions == null) return false;
+        for (String x : p.requestedPermissions) if (permission.equals(x)) return true;
+        return false;
+    }
+    private static int add(List<String> list, int points, String finding) {
+        if (list.size() < MAX_FINDINGS && !list.contains(finding)) list.add(finding);
+        return points;
+    }
+    private static boolean containsAny(String s, String... values) {
+        for (String v : values) if (s.contains(v)) return true;
+        return false;
+    }
+    private static String safeName(String s) { return s.length() > 90 ? s.substring(0, 87) + "..." : s; }
+    private static byte[] readLimited(java.io.InputStream in, int limit) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int n;
+        while ((n = in.read(buffer)) != -1 && out.size() < limit) {
+            int keep = Math.min(n, limit - out.size());
+            out.write(buffer, 0, keep);
+        }
+        return out.toByteArray();
+    }
+    private static String sha256(File f) throws Exception {
+        MessageDigest d = MessageDigest.getInstance("SHA-256");
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[32768]; int n;
+            while ((n = in.read(b)) != -1) d.update(b, 0, n);
+        }
+        StringBuilder out = new StringBuilder();
+        for (byte b : d.digest()) out.append(String.format(Locale.US, "%02x", b & 255));
+        return out.toString();
+    }
+}
