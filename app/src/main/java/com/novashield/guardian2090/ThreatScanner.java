@@ -69,6 +69,34 @@ public final class ThreatScanner {
             if (has(info, "android.permission.BIND_DEVICE_ADMIN")) score += add(findings, 7, "مجوز مدیریت دستگاه در فراداده دیده می‌شود.");
         }
 
+        if (info != null && info.services != null) {
+            for (android.content.pm.ServiceInfo service : info.services) {
+                if (service == null) continue;
+                String permission = service.permission == null ? "" : service.permission;
+                String name = service.name == null ? "" : service.name.toLowerCase(Locale.ROOT);
+                if ("android.permission.BIND_ACCESSIBILITY_SERVICE".equals(permission)) {
+                    score += add(findings, 12, "سرویس Accessibility با مجوز سیستمی در Manifest تعریف شده است؛ کاربرد و رضایت کاربر باید بررسی شود.");
+                }
+                if ("android.permission.BIND_DEVICE_ADMIN".equals(permission) || name.contains("deviceadmin")) {
+                    score += add(findings, 10, "سرویس یا جزء مرتبط با مدیریت دستگاه در Manifest تعریف شده است.");
+                }
+            }
+        }
+        if (info != null && info.receivers != null) {
+            for (android.content.pm.ActivityInfo receiver : info.receivers) {
+                if (receiver == null || receiver.name == null) continue;
+                String name = receiver.name.toLowerCase(Locale.ROOT);
+                if (name.contains("boot") && (has(info, "android.permission.RECEIVE_BOOT_COMPLETED")
+                        || has(info, "android.permission.RECEIVE_BOOT_COMPLETED"))) {
+                    score += add(findings, 4, "گیرنده‌ای با نام مرتبط با راه‌اندازی دستگاه همراه با مجوز Boot وجود دارد.");
+                }
+            }
+        }
+        if (info != null && info.applicationInfo != null
+                && (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            score += add(findings, 3, "نسخه نصب‌شده با پرچم debuggable ساخته شده است؛ این مورد به‌تنهایی بدافزار نیست.");
+        }
+
         int dexFiles = 0;
         int scannedBytes = 0;
         try (ZipFile zip = new ZipFile(apk)) {
@@ -91,11 +119,14 @@ public final class ThreatScanner {
                     scannedBytes += bytes.length;
                     String strings = new String(bytes, StandardCharsets.ISO_8859_1);
                     String lower = strings.toLowerCase(Locale.ROOT);
-                    if (containsAny(lower, "dalvik.system.dexclassloader", "dalvik.system.pathclassloader")) score += add(findings, 10, "نشانه بارگذاری پویای کد (DexClassLoader/PathClassLoader) در DEX پیدا شد.");
-                    if (containsAny(lower, "java.lang.runtime", "java.lang.processbuilder", "execve")) score += add(findings, 9, "نشانه اجرای فرمان یا فرایند سیستمی در DEX پیدا شد.");
+                    if (containsAny(lower, "dalvik.system.dexclassloader", "dalvik.system.pathclassloader", "dalvik.system.inmemorydexclassloader")) score += add(findings, 10, "نشانه بارگذاری پویای DEX در حافظه یا از مسیر خارجی پیدا شد.");
+                    if (containsAny(lower, "java.lang.runtime", "java.lang.processbuilder", "execve", "libcore.io.posix")) score += add(findings, 9, "نشانه اجرای فرمان یا دسترسی سطح پایین به فرایندهای سیستم در DEX پیدا شد.");
                     if (containsAny(lower, "smsmanager", "sendtextmessage") && containsAny(lower, "getmessagesfromintent", "content://sms")) score += add(findings, 9, "نشانه‌های مرتبط با ارسال و دسترسی برنامه‌ای به SMS هم‌زمان دیده شد.");
                     if (containsAny(lower, "devicepolicymanager", "locknow") && containsAny(lower, "boot_completed", "bootreceiver")) score += add(findings, 8, "نشانه ترکیب مدیریت دستگاه و ماندگاری پس از راه‌اندازی پیدا شد.");
-                    if (containsAny(lower, "su -c", "busybox", "/system/bin/sh", "chmod 777")) score += add(findings, 7, "رشته‌های مرتبط با اجرای فرمان‌های سطح سیستم پیدا شد.");
+                    if (containsAny(lower, "su -c", "busybox", "/system/bin/sh", "chmod 777", "mount -o rw")) score += add(findings, 7, "رشته‌های مرتبط با اجرای فرمان‌های سطح سیستم پیدا شد.");
+                    if (containsAny(lower, "accessibilityservice", "onaccessibilityevent") && containsAny(lower, "getrootinactivewindow", "getsource", "performglobalaction")) score += add(findings, 9, "ترکیب APIهای Accessibility برای مشاهده یا تعامل با رابط برنامه‌ها پیدا شد.");
+                    if (containsAny(lower, "android.telephony.telephonymanager", "getimei", "getdeviceid") && containsAny(lower, "http://", "https://", "socket")) score += add(findings, 6, "نشانه دسترسی به شناسه‌های تلفن همراه همراه با قابلیت ارتباط شبکه‌ای دیده شد.");
+                    if (containsAny(lower, "android.content.clipboardmanager", "getprimaryclip") && containsAny(lower, "http://", "https://", "okhttp", "java.net.socket")) score += add(findings, 5, "نشانه خواندن Clipboard همراه با قابلیت ارسال داده از شبکه دیده شد.");
                     if (containsAny(lower, "http://") && containsAny(lower, "password", "passwd", "token", "authorization")) score += add(findings, 4, "رشته‌های HTTP همراه با واژه‌های حساس احراز هویت دیده شد؛ زمینه استفاده نیازمند بررسی است.");
                     if (containsAny(lower, "com.android.vending.billing", "google.android.finsky")) {
                         // Common legitimate billing strings; intentionally not a finding.
