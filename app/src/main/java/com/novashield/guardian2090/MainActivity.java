@@ -37,6 +37,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
+    private static final int VPN_REQUEST = 1002;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -73,6 +74,12 @@ public class MainActivity extends Activity {
         if (!restored) webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private void startDnsGuardService() {
+        Intent i = new Intent(this, DnsGuardVpnService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        sendJs("onDnsGuardState(true,'محافظ DNS فعال شد؛ فقط دامنه‌های فهرست‌شده را در درخواست‌های DNS مسدود می‌کند.');");
+    }
+
     private void promptNotificationPermissionOnce() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
@@ -107,6 +114,35 @@ public class MainActivity extends Activity {
     }
 
     private final class NativeTools {
+        @JavascriptInterface public void startDnsGuard() {
+            runOnUiThread(() -> {
+                Intent consent = android.net.VpnService.prepare(MainActivity.this);
+                if (consent != null) startActivityForResult(consent, VPN_REQUEST);
+                else startDnsGuardService();
+            });
+        }
+        @JavascriptInterface public void stopDnsGuard() {
+            runOnUiThread(() -> { stopService(new Intent(MainActivity.this, DnsGuardVpnService.class)); sendJs("onDnsGuardState(false,'محافظ DNS متوقف شد.');"); });
+        }
+        @JavascriptInterface public void addBlockedDomain(String domain) {
+            try {
+                String d = java.net.IDN.toASCII(domain == null ? "" : domain.trim().toLowerCase(java.util.Locale.ROOT));
+                if (d.isEmpty() || d.length() > 253 || !d.matches("(?i)[a-z0-9.-]+") || d.startsWith(".") || d.endsWith(".") || d.contains("..")) {
+                    sendJs("onDnsBlocklist('دامنه معتبر نیست.');"); return;
+                }
+                android.content.SharedPreferences p = getSharedPreferences("novashield_dns", MODE_PRIVATE);
+                java.util.Set<String> set = new java.util.HashSet<>(p.getStringSet("blocked_domains", java.util.Collections.emptySet()));
+                set.add(d); p.edit().putStringSet("blocked_domains", set).apply();
+                sendJs("onDnsBlocklist('دامنه به فهرست مسدودسازی محلی اضافه شد: " + d + "');");
+            } catch (Exception e) { sendJs("onDnsBlocklist('ثبت دامنه ناموفق بود.');"); }
+        }
+        @JavascriptInterface public String getBlockedDomains() {
+            android.content.SharedPreferences p = getSharedPreferences("novashield_dns", MODE_PRIVATE);
+            JSONArray arr = new JSONArray();
+            for (String d : p.getStringSet("blocked_domains", java.util.Collections.emptySet())) arr.put(d);
+            return arr.toString();
+        }
+
         @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
         @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
@@ -246,6 +282,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == VPN_REQUEST) {
+            if (resultCode == RESULT_OK) startDnsGuardService();
+            else sendJs("onDnsGuardState(false,'اجازه VPN داده نشد؛ محافظ DNS فعال نیست.');");
+            return;
+        }
         if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             executor.execute(() -> {
