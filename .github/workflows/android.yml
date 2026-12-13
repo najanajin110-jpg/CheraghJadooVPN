@@ -1,4 +1,4 @@
-name: Android APK
+name: NovaShield 2090 Release
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,13 +26,37 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOVASHIELD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/novashield-release.jks"
+            echo "NOVASHIELD_KEYSTORE_FILE=$RUNNER_TEMP/novashield-release.jks" >> "$GITHUB_ENV"
+            echo "NOVASHIELD_SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "NOVASHIELD_SIGNED=false" >> "$GITHUB_ENV"
+          fi
 
-      - name: Upload APK
+      - name: Build release APK
+        env:
+          NOVASHIELD_KEYSTORE_PASSWORD: ${{ secrets.NOVASHIELD_KEYSTORE_PASSWORD }}
+          NOVASHIELD_KEY_ALIAS: ${{ secrets.NOVASHIELD_KEY_ALIAS }}
+          NOVASHIELD_KEY_PASSWORD: ${{ secrets.NOVASHIELD_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Set artifact label
+        run: |
+          if [ "$NOVASHIELD_SIGNED" = "true" ]; then
+            echo "APK_NAME=NovaShield2090-release-signed" >> "$GITHUB_ENV"
+          else
+            echo "APK_NAME=NovaShield2090-release-unsigned" >> "$GITHUB_ENV"
+          fi
+
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: CheraghJadooVPN-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ env.APK_NAME }}
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
