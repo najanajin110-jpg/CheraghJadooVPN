@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void scanInstalledThreats() {
             executor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
-                int scanned = 0, high = 0, suspicious = 0, errors = 0;
+                int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 try {
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(PackageManager.GET_PERMISSIONS);
                     for (PackageInfo pi : packages) {
@@ -258,18 +258,22 @@ public class MainActivity extends Activity {
                         try {
                             ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
                             scanned++;
-                            if (result.score >= 40) high++;
+                            boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
+                            if (knownMalware) knownMatches++;
+                            if (knownMalware || result.score >= 40) high++;
                             else if (result.score >= 20) suspicious++;
-                            if (result.score >= 20 && scanned <= 80) {
+                            if ((knownMalware || result.score >= 20) && scanned <= 120) {
                                 report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                    .append(" (").append(pi.packageName).append(")\n")
-                                    .append(result.verdict).append(" | امتیاز ").append(result.score).append("/100\n");
+                                    .append(" (").append(pi.packageName).append(")\n");
+                                if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
+                                report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
                                 for (String finding : result.findings) report.append("• ").append(finding).append("\n");
                             }
                         } catch (Exception e) { errors++; }
                     }
-                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\nریسک بالا: " + high
-                            + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors + "\n\n");
+                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
+                            + "\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
+                            + "\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\n\n");
                     if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
                     report.append("\n\nاین غربالگری ایستا و مبتنی بر قواعد محلی است. رفتار زمان اجرا، تمام فایل‌های خصوصی، split APKها و تهدیدهای ناشناخته را پوشش نمی‌دهد و جایگزین موتور تجاری امضا/ابر یا Google Play Protect نیست.");
                 } catch (Exception e) {
@@ -277,6 +281,52 @@ public class MainActivity extends Activity {
                 }
                 String encoded = Base64.encodeToString(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
                 sendJs("onInstalledThreatScan(atob('" + encoded + "'));");
+            });
+        }
+
+        @JavascriptInterface public String saveThreatIntelKey(String key) {
+            try {
+                String value = key == null ? "" : key.trim();
+                if (value.length() < 12 || value.length() > 256 || !value.matches("[A-Za-z0-9._-]+")) return "کلید واردشده معتبر به نظر نمی‌رسد.";
+                javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, getOrCreateKey());
+                byte[] encrypted = cipher.doFinal(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                getSharedPreferences("novashield_intel_credentials", MODE_PRIVATE).edit()
+                    .putString("key_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                    .putString("key_data", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply();
+                return "کلید به‌صورت رمزگذاری‌شده در Android Keystore ذخیره شد.";
+            } catch (Exception e) { return "ذخیره امن کلید ناموفق بود."; }
+        }
+
+        private String loadThreatIntelKey() throws Exception {
+            android.content.SharedPreferences p = getSharedPreferences("novashield_intel_credentials", MODE_PRIVATE);
+            String iv = p.getString("key_iv", null), data = p.getString("key_data", null);
+            if (iv == null || data == null) return "";
+            javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, getOrCreateKey(),
+                new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
+            return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
+        }
+
+        @JavascriptInterface public void refreshThreatIntel() {
+            executor.execute(() -> {
+                StringBuilder status = new StringBuilder();
+                try {
+                    String key = loadThreatIntelKey();
+                    if (key.isEmpty()) throw new IllegalStateException("ابتدا کلید رایگان abuse.ch را در همین صفحه ذخیره کن.");
+                    try {
+                        ThreatIntel.UpdateResult r = ThreatIntel.refreshMalwareBazaar(MainActivity.this, key);
+                        status.append("MalwareBazaar: ").append(r.count).append(" هش SHA-256 دریافت شد.\n");
+                    } catch (Exception e) { status.append("MalwareBazaar: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("\n"); }
+                    try {
+                        ThreatIntel.UpdateResult r = ThreatIntel.refreshUrlhaus(MainActivity.this, key);
+                        status.append("URLhaus: ").append(r.count).append(" دامنه دریافت شد.\n");
+                    } catch (Exception e) { status.append("URLhaus: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("\n"); }
+                    status.append("\nهش‌های محلی: ").append(ThreatIntel.getHashCount(MainActivity.this))
+                        .append(" | دامنه‌های تهدید: ").append(ThreatIntel.getDomainCount(MainActivity.this));
+                } catch (Exception e) { status.append("به‌روزرسانی اطلاعات تهدید انجام نشد: ").append(e.getMessage()); }
+                String encoded = Base64.encodeToString(status.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                sendJs("onThreatIntelUpdate(atob('" + encoded + "'));");
             });
         }
 
