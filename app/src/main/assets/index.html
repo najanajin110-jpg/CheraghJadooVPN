@@ -84,8 +84,17 @@ function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return
 function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:\n• '+hits.join('\n• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'\nسطح غربالگری: '+level+'\nاین ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
 
 
-function cloakText(){let el=document.getElementById('cloakInput'),s=el.value;if(!s){s=prompt('متن را وارد کن:')||''}if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;audit('پوشاندن اطلاعات','انجام شد','متن فقط در همین دستگاه پردازش شد.');msg('پوشاندن متن در همین دستگاه انجام شد')}
-if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;msg('پوشاندن متن در همین دستگاه انجام شد')}
+function cloakText(){
+ let el=document.getElementById('cloakInput'),s=el.value;
+ if(!s)s=prompt('متن را وارد کن:')||'';
+ if(!s)return;
+ let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]')
+          .replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');
+ document.getElementById('cloakResult').textContent=out;
+ audit('پوشاندن اطلاعات','انجام شد','متن فقط در همین دستگاه پردازش شد.');
+ msg('پوشاندن متن در همین دستگاه انجام شد');
+}
+
 document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
 function onNativeStatus(s){result(s)}
 window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});
