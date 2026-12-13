@@ -308,6 +308,19 @@ public class MainActivity extends Activity {
             return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
         }
 
+        @JavascriptInterface public void lookupMalwareHash(String sha256) {
+            executor.execute(() -> {
+                String result;
+                try {
+                    String key = loadThreatIntelKey();
+                    if (key.isEmpty()) throw new IllegalStateException("ابتدا کلید abuse.ch را در بخش پایگاه تهدید ذخیره کن.");
+                    result = ThreatIntel.lookupMalwareHash(MainActivity.this, key, sha256);
+                } catch (Exception e) { result = "جست‌وجوی آنلاین انجام نشد: " + e.getMessage(); }
+                String encoded = Base64.encodeToString(result.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                sendJs("onMalwareHashLookup(atob('" + encoded + "'));");
+            });
+        }
+
         @JavascriptInterface public void refreshThreatIntel() {
             executor.execute(() -> {
                 StringBuilder status = new StringBuilder();
