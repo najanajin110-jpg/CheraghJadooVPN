@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void scanInstalledThreats() {
             executor.execute(() -> {
-                StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\\n");
+                StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0;
                 try {
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(PackageManager.GET_PERMISSIONS);
@@ -261,19 +261,19 @@ public class MainActivity extends Activity {
                             if (result.score >= 40) high++;
                             else if (result.score >= 20) suspicious++;
                             if (result.score >= 20 && scanned <= 80) {
-                                report.append("\\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                    .append(" (").append(pi.packageName).append(")\\n")
-                                    .append(result.verdict).append(" | امتیاز ").append(result.score).append("/100\\n");
-                                for (String finding : result.findings) report.append("• ").append(finding).append("\\n");
+                                report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
+                                    .append(" (").append(pi.packageName).append(")\n")
+                                    .append(result.verdict).append(" | امتیاز ").append(result.score).append("/100\n");
+                                for (String finding : result.findings) report.append("• ").append(finding).append("\n");
                             }
                         } catch (Exception e) { errors++; }
                     }
-                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\\nریسک بالا: " + high
-                            + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors + "\\n\\n");
-                    if (high == 0 && suspicious == 0) report.append("\\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
-                    report.append("\\n\\nاین غربالگری ایستا و مبتنی بر قواعد محلی است. رفتار زمان اجرا، تمام فایل‌های خصوصی، split APKها و تهدیدهای ناشناخته را پوشش نمی‌دهد و جایگزین موتور تجاری امضا/ابر یا Google Play Protect نیست.");
+                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\nریسک بالا: " + high
+                            + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors + "\n\n");
+                    if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
+                    report.append("\n\nاین غربالگری ایستا و مبتنی بر قواعد محلی است. رفتار زمان اجرا، تمام فایل‌های خصوصی، split APKها و تهدیدهای ناشناخته را پوشش نمی‌دهد و جایگزین موتور تجاری امضا/ابر یا Google Play Protect نیست.");
                 } catch (Exception e) {
-                    report.append("\\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
+                    report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
                 String encoded = Base64.encodeToString(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
                 sendJs("onInstalledThreatScan(atob('" + encoded + "'));");
