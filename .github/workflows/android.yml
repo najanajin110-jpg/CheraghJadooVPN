@@ -69,17 +69,17 @@ jobs:
           grep -q "sdkVersion:'24'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'33'" /tmp/apk-badging.txt
           mkdir -p dist
-          cp "$APK" dist/NovaShield2090-v2.3.2.apk
+          cp "$APK" dist/NovaShield2090-v2.4.0.apk
           cat > dist/INSTALL.txt <<'EOF'
-          NovaShield 2090 v2.3.2
+          NovaShield 2090 v2.4.0
           Package: com.novashield.guardian2090
           Minimum Android: 7.0 (API 24)
           Target Android: 13 (API 33)
           Install the APK file on the phone. Do not try to install the ZIP itself.
           If Android still reports "App not installed", keep this file and send the exact install error/log.
           EOF
-          (cd dist && sha256sum NovaShield2090-v2.3.2.apk > SHA256SUMS.txt)
-          (cd dist && zip -9 -j ../NovaShield2090-v2.3.2.zip NovaShield2090-v2.3.2.apk INSTALL.txt SHA256SUMS.txt)
+          (cd dist && sha256sum NovaShield2090-v2.4.0.apk > SHA256SUMS.txt)
+          (cd dist && zip -9 -j ../NovaShield2090-v2.4.0.zip NovaShield2090-v2.4.0.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Set artifact label
         run: |
@@ -92,9 +92,9 @@ jobs:
       - name: Upload install files
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v2.3.2-install-files
+          name: NovaShield2090-v2.4.0-install-files
           path: |
-            dist/NovaShield2090-v2.3.2.apk
-            NovaShield2090-v2.3.2.zip
+            dist/NovaShield2090-v2.4.0.apk
+            NovaShield2090-v2.4.0.zip
           if-no-files-found: error
           retention-days: 30
