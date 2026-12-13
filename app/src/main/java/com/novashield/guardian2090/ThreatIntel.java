@@ -88,6 +88,31 @@ public final class ThreatIntel {
         } finally { c.disconnect(); }
     }
 
+    /** Query the full MalwareBazaar hash index for one exact file hash (not only the cached recent feed). */
+    public static String lookupMalwareHash(Context context, String authKey, String sha256) throws Exception {
+        if (authKey == null || authKey.trim().isEmpty()) throw new IllegalArgumentException("کلید MalwareBazaar تنظیم نشده است.");
+        if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) throw new IllegalArgumentException("SHA-256 معتبر نیست.");
+        byte[] response = postForm("https://mb-api.abuse.ch/api/v1/", "query=get_info&hash=" + sha256.toLowerCase(Locale.ROOT), authKey.trim());
+        JSONObject root = new JSONObject(new String(response, StandardCharsets.UTF_8));
+        String status = root.optString("query_status", "");
+        if ("hash_not_found".equalsIgnoreCase(status) || "no_result".equalsIgnoreCase(status)) {
+            return "در جست‌وجوی مستقیم MalwareBazaar تطابقی برای این SHA-256 ثبت نشده است؛ این نتیجه سالم‌بودن فایل را ثابت نمی‌کند.";
+        }
+        if (!"ok".equalsIgnoreCase(status)) throw new IllegalStateException("پاسخ MalwareBazaar: " + status);
+        JSONArray data = root.optJSONArray("data");
+        JSONObject item = data == null || data.length() == 0 ? null : data.optJSONObject(0);
+        if (item == null) throw new IllegalStateException("گزارش معتبر برای هش دریافت نشد.");
+        String family = item.optString("signature", "نامشخص");
+        String fileType = item.optString("file_type", "نامشخص");
+        String firstSeen = item.optString("first_seen", "نامشخص");
+        String tags = item.optJSONArray("tags") == null ? "" : item.optJSONArray("tags").toString();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen).apply();
+        return "هش دقیق در MalwareBazaar پیدا شد.\nخانواده/امضا: " + family + "\nنوع فایل: " + fileType
+                + "\nاولین مشاهده: " + firstSeen + (tags.isEmpty() ? "" : "\nبرچسب‌ها: " + tags)
+                + "\nاین تطبیق دقیق، هشدار قوی درباره فایل است؛ فایل را اجرا نکن.";
+    }
+
     public static boolean isKnownMalwareHash(Context context, String sha256) {
         if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) return false;
         Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
