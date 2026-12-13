@@ -14,9 +14,10 @@ checks = {
     "direct threat lookup validates exact returned SHA-256": "sha256.equalsIgnoreCase(returnedHash)" in intel,
     "persistent malware hash cache is bounded": "while (merged.size() > 50000)" in intel and "while (known.size() > 50000)" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 2.8.0": "versionName '2.8.0'" in gradle,
+    "release version is 2.8.0": "versionName '2.8.1'" in gradle,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in (root / "app/src/main/java/com/novashield/guardian2090/MainActivity.java").read_text(),
     "installed scan iterates split APKs": "splitSourceDirs" in (root / "app/src/main/java/com/novashield/guardian2090/MainActivity.java").read_text(),
+    "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
