@@ -2,7 +2,7 @@ name: NovaShield 2090 Release
 
 on:
   push:
-    branches: [ "main", "security-hardening-2.8.1" ]
+    branches: [ "main", "security-hardening-2.8.0" ]
   workflow_dispatch:
 
 permissions:
