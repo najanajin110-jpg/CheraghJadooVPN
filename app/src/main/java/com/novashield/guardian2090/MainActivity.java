@@ -5,6 +5,8 @@ import android.os.Build;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.ComponentName;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -40,11 +42,26 @@ public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 1002;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
+    private static final String ACTION_DNS_STATE = "com.novashield.guardian2090.DNS_STATE";
+    private final BroadcastReceiver dnsStateReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context context, Intent intent) {
+            boolean active = intent.getBooleanExtra("active", false);
+            String detail = intent.getStringExtra("detail");
+            if (detail == null) detail = active ? "محافظ DNS فعال است." : "محافظ DNS فعال نیست.";
+            String encoded = android.util.Base64.encodeToString(detail.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+            sendJs("onDnsGuardState(" + active + ", atob('" + encoded + "'));");
+        }
+    };
+    private boolean dnsReceiverRegistered = false;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        IntentFilter dnsFilter = new IntentFilter(ACTION_DNS_STATE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(dnsStateReceiver, dnsFilter, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(dnsStateReceiver, dnsFilter);
+        dnsReceiverRegistered = true;
         getWindow().setStatusBarColor(android.graphics.Color.rgb(3, 5, 17));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(3, 5, 17));
         webView = new WebView(this);
@@ -75,9 +92,13 @@ public class MainActivity extends Activity {
     }
 
     private void startDnsGuardService() {
-        Intent i = new Intent(this, DnsGuardVpnService.class);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-        sendJs("onDnsGuardState(true,'محافظ DNS فعال شد؛ فقط دامنه‌های فهرست‌شده را در درخواست‌های DNS مسدود می‌کند.');");
+        try {
+            Intent i = new Intent(this, DnsGuardVpnService.class);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            sendJs("onDnsGuardState(false,'درخواست فعال‌سازی ارسال شد؛ منتظر تأیید تونل محلی بمان.');");
+        } catch (Exception e) {
+            sendJs("onDnsGuardState(false,'راه‌اندازی محافظ DNS ناموفق بود. مجوز VPN و اعلان‌ها را بررسی کن.');");
+        }
     }
 
     private void promptNotificationPermissionOnce() {
@@ -310,6 +331,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
         if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
