@@ -134,6 +134,21 @@ public class MainActivity extends Activity {
         if (requestCode == 2090) refreshPermissionStatus();
     }
 
+    private static String sha256File(String path) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream in = new java.io.FileInputStream(path)) {
+                byte[] buffer = new byte[32768];
+                int n;
+                while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n);
+            }
+            byte[] bytes = digest.digest();
+            StringBuilder hex = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) hex.append(String.format(java.util.Locale.US, "%02x", b & 255));
+            return hex.toString();
+        } catch (Exception e) { return ""; }
+    }
+
     private final class NativeTools {
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
@@ -220,6 +235,10 @@ public class MainActivity extends Activity {
                         }
                     }
                     item.put("sensitivePermissionsGranted", granted);
+                    String apkPath = pi.applicationInfo.sourceDir;
+                    item.put("apkSize", apkPath == null ? 0 : new java.io.File(apkPath).length());
+                    item.put("apkSha256", apkPath == null ? "" : sha256File(apkPath));
+                    item.put("debuggable", (pi.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
                     out.put(item);
                 }
             } catch (Exception ignored) {}
