@@ -36,21 +36,40 @@ public final class ThreatIntel {
 
     public static UpdateResult refreshMalwareBazaar(Context context, String authKey) throws Exception {
         if (authKey == null || authKey.trim().isEmpty()) throw new IllegalArgumentException("کلید MalwareBazaar وارد نشده است.");
+        Set<String> hashes = new HashSet<>();
+        int labelled = 0;
+        // MalwareBazaar's recent_detections endpoint returns labelled malware detections from the recent window.
+        byte[] detections = postForm("https://mb-api.abuse.ch/api/v1/", "query=recent_detections&hours=168", authKey.trim());
+        JSONObject recentRoot = new JSONObject(new String(detections, StandardCharsets.UTF_8));
+        String recentStatus = recentRoot.optString("query_status", "");
+        if ("ok".equalsIgnoreCase(recentStatus)) {
+            JSONArray recentData = recentRoot.optJSONArray("data");
+            if (recentData != null) for (int i = 0; i < recentData.length(); i++) {
+                JSONObject item = recentData.optJSONObject(i);
+                String hash = item == null ? "" : item.optString("sha256_hash", "");
+                if (hash.matches("(?i)[0-9a-f]{64}")) { hashes.add(hash.toLowerCase(Locale.ROOT)); labelled++; }
+            }
+        } else if (!"no_results".equalsIgnoreCase(recentStatus)) {
+            throw new IllegalStateException("پاسخ recent_detections: " + recentStatus);
+        }
+        // Add the latest 100 additions as a second, complementary feed.
         byte[] response = postForm("https://mb-api.abuse.ch/api/v1/", "query=get_recent&selector=100", authKey.trim());
         JSONObject root = new JSONObject(new String(response, StandardCharsets.UTF_8));
         String status = root.optString("query_status", "");
-        if (!"ok".equalsIgnoreCase(status)) throw new IllegalStateException("پاسخ MalwareBazaar: " + status);
+        if (!"ok".equalsIgnoreCase(status) && !"no_results".equalsIgnoreCase(status)) throw new IllegalStateException("پاسخ get_recent: " + status);
         JSONArray data = root.optJSONArray("data");
-        if (data == null) throw new IllegalStateException("فهرست هش از MalwareBazaar دریافت نشد.");
-        Set<String> hashes = new HashSet<>();
-        for (int i = 0; i < data.length(); i++) {
-            String hash = data.optJSONObject(i) == null ? "" : data.optJSONObject(i).optString("sha256_hash", "");
+        if (data != null) for (int i = 0; i < data.length(); i++) {
+            JSONObject item = data.optJSONObject(i);
+            String hash = item == null ? "" : item.optString("sha256_hash", "");
             if (hash.matches("(?i)[0-9a-f]{64}")) hashes.add(hash.toLowerCase(Locale.ROOT));
         }
-        if (hashes.isEmpty()) throw new IllegalStateException("پاسخ معتبر فاقد SHA-256 بود.");
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putStringSet(HASHES, hashes).putLong("hashes_updated", System.currentTimeMillis()).apply();
-        return new UpdateResult(hashes.size(), "فهرست SHA-256 بدافزارهای اخیر از MalwareBazaar به‌روزرسانی شد.");
+        if (hashes.isEmpty()) throw new IllegalStateException("فهرست هش معتبر دریافت نشد.");
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Set<String> merged = new HashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
+        merged.addAll(hashes);
+        prefs.edit().putStringSet(HASHES, merged).putLong("hashes_updated", System.currentTimeMillis())
+                .putInt("hashes_last_batch", hashes.size()).putInt("hashes_labelled_batch", labelled).apply();
+        return new UpdateResult(hashes.size(), "فهرست ترکیبی شامل " + labelled + " تشخیص برچسب‌خورده در بازه ۷ روزه و آخرین افزوده‌ها دریافت شد.");
     }
 
     public static UpdateResult refreshUrlhaus(Context context, String authKey) throws Exception {
