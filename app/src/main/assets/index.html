@@ -28,7 +28,9 @@
 </div></div><div class="toast" id="toast"></div>
 <script>
 const toast=document.getElementById('toast');function msg(t){toast.textContent=t;toast.style.display='block';clearTimeout(window.tm);window.tm=setTimeout(()=>toast.style.display='none',2600)}
-function result(t){document.getElementById('nativeResult').textContent=t}\nfunction goDashboard(){window.scrollTo({top:0,behavior:'smooth'});setActiveNav(0)}\nfunction setActiveNav(i){document.querySelectorAll('.nav').forEach((n,j)=>n.classList.toggle('active',j===i))}\ndocument.querySelectorAll('.nav').forEach((n,i)=>n.addEventListener('click',()=>setActiveNav(i)));
+function result(t){document.getElementById('nativeResult').textContent=t}
+function goDashboard(){window.scrollTo({top:0,behavior:'smooth'});setActiveNav(0)}
+function setActiveNav(i){document.querySelectorAll('.nav').forEach((n,j)=>n.classList.toggle('active',j===i))}\ndocument.querySelectorAll('.nav').forEach((n,i)=>n.addEventListener('click',()=>setActiveNav(i)));
 function startMonitor(){if(window.NovaNative)NovaNative.startMonitoring();else msg('فقط در نسخه اندروید');} function stopMonitor(){if(window.NovaNative)NovaNative.stopMonitoring();else msg('فقط در نسخه اندروید');} function onMonitorState(on){document.getElementById('monitorStatus').textContent=on?'پایش پس‌زمینه فعال است؛ وضعیت اتصال شبکه هر ۳۰ ثانیه بررسی می‌شود. بررسی اعلان‌ها مستقل است و باید دسترسی آن را جداگانه فعال کنی.':'پایش پس‌زمینه متوقف است.';msg(on?'پایش فعال شد':'پایش متوقف شد');}
 function startDnsGuard(){if(window.NovaNative)NovaNative.startDnsGuard();else msg("فقط در نسخه اندروید");}
 function stopDnsGuard(){if(window.NovaNative)NovaNative.stopDnsGuard();else msg("فقط در نسخه اندروید");}
@@ -83,5 +85,6 @@ function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد 
 function cloakText(){let el=document.getElementById('cloakInput'),s=el.value;if(!s){s=prompt('متن را وارد کن:')||''}if(!s)return;let out=s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[ایمیل پوشانده شد]').replace(/\b(?:\+?\d[\d\s()-]{7,}\d)\b/g,'[شماره پوشانده شد]');document.getElementById('cloakResult').textContent=out;msg('پوشاندن متن در همین دستگاه انجام شد')}
 document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
 function onNativeStatus(s){result(s)}
-window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});\nfunction loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
+window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});
+function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
 </script></body></html>
