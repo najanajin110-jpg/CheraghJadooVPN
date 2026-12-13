@@ -124,6 +124,8 @@ public final class DnsGuardVpnService extends VpnService {
         Set<String> blocked=getSharedPreferences("novashield_dns",MODE_PRIVATE)
             .getStringSet("blocked_domains",Collections.emptySet());
         for(String d:blocked) if(domain.equals(d)||domain.endsWith("."+d)) return true;
+        Set<String> threatDomains = ThreatIntel.getThreatDomains(this);
+        for(String d:threatDomains) if(domain.equals(d)||domain.endsWith("."+d)) return true;
         return false;
     }
 
