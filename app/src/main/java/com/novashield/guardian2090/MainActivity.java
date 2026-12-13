@@ -250,30 +250,45 @@ public class MainActivity extends Activity {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 try {
-                    java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(PackageManager.GET_PERMISSIONS);
+                    int scannedApks = 0;
+                    java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
+                            PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
                     for (PackageInfo pi : packages) {
                         if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-                        String apkPath = pi.applicationInfo.sourceDir;
-                        if (apkPath == null) { errors++; continue; }
-                        try {
-                            ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
-                            scanned++;
-                            boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
-                            if (knownMalware) knownMatches++;
-                            if (knownMalware || result.score >= 40) high++;
-                            else if (result.score >= 20) suspicious++;
-                            if ((knownMalware || result.score >= 20) && scanned <= 120) {
-                                report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                    .append(" (").append(pi.packageName).append(")\n");
-                                if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
-                                report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
-                                for (String finding : result.findings) report.append("• ").append(finding).append("\n");
-                            }
-                        } catch (Exception e) { errors++; }
+                        java.util.List<String> apkPaths = new java.util.ArrayList<>();
+                        if (pi.applicationInfo.sourceDir != null) apkPaths.add(pi.applicationInfo.sourceDir);
+                        if (pi.applicationInfo.splitSourceDirs != null) {
+                            java.util.Collections.addAll(apkPaths, pi.applicationInfo.splitSourceDirs);
+                        }
+                        if (apkPaths.isEmpty()) { errors++; continue; }
+                        boolean packageReported = false;
+                        for (String apkPath : apkPaths) {
+                            try {
+                                ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
+                                scannedApks++;
+                                boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
+                                if (knownMalware) knownMatches++;
+                                if (knownMalware || result.score >= 40) high++;
+                                else if (result.score >= 20) suspicious++;
+                                if ((knownMalware || result.score >= 20) && scanned <= 120) {
+                                    if (!packageReported) {
+                                        report.append("\\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
+                                            .append(" (").append(pi.packageName).append(")\\n");
+                                        packageReported = true;
+                                    }
+                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("\\n");
+                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\\n");
+                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\\n");
+                                    for (String finding : result.findings) report.append("• ").append(finding).append("\\n");
+                                }
+                            } catch (Exception e) { errors++; }
+                        }
+                        scanned++;
                     }
-                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
-                            + "\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
-                            + "\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\n\n");
+                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
+                            + "\\nتطابق با هش‌های MalwareBazaar: " + knownMatches
+                            + "\\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
+                            + "\\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\\n\\n");
                     if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
                     report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا، split APKها و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
                 } catch (Exception e) {
