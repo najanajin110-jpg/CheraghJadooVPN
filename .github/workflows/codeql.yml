@@ -2,7 +2,7 @@ name: NovaShield CodeQL Security Analysis
 
 on:
   push:
-    branches: ["main", "security-hardening-2.8.0", "antivirus-hardening-2.9.0"]
+    branches: ["main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0"]
   pull_request:
   schedule:
     - cron: "23 4 * * 1"
