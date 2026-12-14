@@ -124,7 +124,7 @@ public final class DnsGuardVpnService extends VpnService {
         byte[] query=Arrays.copyOfRange(p,48,40+udpLen);
         String domain=readDomain(query);
         if(domain==null) return null;
-        byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
+        boolean blocked=isBlocked(domain);\n        if(blocked) reportBlockedDomain(domain);\n        byte[] dnsResponse=blocked?makeNxDomain(query):forwardDns(query);
         if(dnsResponse==null) return null;
         return makeIpv6UdpResponse(p,srcPort,dnsResponse);
     }
