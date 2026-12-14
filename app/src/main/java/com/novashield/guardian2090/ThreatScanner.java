@@ -22,6 +22,10 @@ import java.util.regex.Pattern;
  * antivirus engine and it cannot prove that an APK is safe or malicious.
  */
 public final class ThreatScanner {
+    private static final long MAX_APK_BYTES = 256L * 1024L * 1024L;
+    private static final long MAX_ENTRY_BYTES = 128L * 1024L * 1024L;
+    private static final long MAX_TOTAL_UNCOMPRESSED_BYTES = 512L * 1024L * 1024L;
+    private static final long MAX_COMPRESSION_RATIO = 100L;
     private static final int MAX_DEX_BYTES = 32 * 1024 * 1024;
     private static final int MAX_ZIP_ENTRIES = 10000;
     private static final int MAX_FINDINGS = 24;
@@ -53,6 +57,9 @@ public final class ThreatScanner {
 
     public static Result scan(File apk, PackageInfo info) throws Exception {
         if (apk == null || !apk.isFile() || !apk.canRead()) throw new IllegalArgumentException("APK is not readable");
+        if (apk.length() <= 0 || apk.length() > MAX_APK_BYTES) {
+            throw new IllegalArgumentException("APK size is outside the safe scanning limit; no clean verdict can be issued.");
+        }
         String hash = sha256(apk);
         List<String> findings = new ArrayList<>();
         int score = 0;
@@ -100,6 +107,7 @@ public final class ThreatScanner {
         int dexFiles = 0;
         int scannedBytes = 0;
         int entryCount = 0;
+        long totalUncompressedBytes = 0L;
         boolean scanComplete = true;
         try (ZipFile zip = new ZipFile(apk)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -111,6 +119,25 @@ public final class ThreatScanner {
                 }
                 ZipEntry entry = entries.nextElement();
                 if (entry.isDirectory()) continue;
+                long uncompressed = entry.getSize();
+                long compressed = entry.getCompressedSize();
+                if (uncompressed < 0 || compressed < 0) {
+                    score += add(findings, 3, "اندازه یکی از ورودی‌های فشرده‌سازی قابل‌تأیید نبود؛ اسکن ناقص علامت‌گذاری شد.");
+                    scanComplete = false;
+                    continue;
+                }
+                totalUncompressedBytes += uncompressed;
+                if (uncompressed > MAX_ENTRY_BYTES || totalUncompressedBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                    score += add(findings, 8, "محدودیت اندازه محتوای بازشده ZIP رد شد؛ برای جلوگیری از مصرف بیش‌ازحد منابع، ادامه اسکن متوقف شد.");
+                    scanComplete = false;
+                    break;
+                }
+                if (uncompressed > 1024L * 1024L
+                        && (compressed == 0 || uncompressed / Math.max(1L, compressed) > MAX_COMPRESSION_RATIO)) {
+                    score += add(findings, 8, "نسبت فشرده‌سازی غیرعادی در یکی از ورودی‌های ZIP دیده شد؛ احتمال فایل فشرده‌سازی‌شده مخرب یا غیرعادی بررسی شود.");
+                    scanComplete = false;
+                    continue;
+                }
                 String name = entry.getName().toLowerCase(Locale.ROOT);
                 if ((name.startsWith("assets/") || name.startsWith("res/raw/"))
                         && (name.endsWith(".apk") || name.endsWith(".dex") || name.endsWith(".jar"))) {
