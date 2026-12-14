@@ -14,8 +14,11 @@ dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnSe
 install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/PackageInstallReceiver.java").read_text()
 worker = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateWorker.java").read_text()
 scheduler = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateScheduler.java").read_text()
+background_scan = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanWorker.java").read_text()
 
 checks = {
+    "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
+    "periodic scan stores findings without claiming clean results": "periodic_static_scan" in background_scan and "knownMalware" in background_scan and "اسکن ناقص" in background_scan,
     "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12,TimeUnit.HOURS" in scheduler,
     "automatic updater uses encrypted saved credentials and both threat feeds": "AndroidKeyStore" in worker and "novashield_intel_credentials" in worker and "ThreatIntel.refreshMalwareBazaar" in worker and "ThreatIntel.refreshUrlhaus" in worker,
 
