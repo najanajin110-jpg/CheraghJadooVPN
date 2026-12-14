@@ -371,7 +371,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void requestCallScreeningRole() {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT < 29) {
-                    sendJs("onMonitoringPermissionStatus(false,false,hasSmsMonitoring(),false);");
+                    sendJs("msg('برای بررسی تماس به Android 10 یا جدیدتر نیاز است.');");
                     return;
                 }
                 android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
