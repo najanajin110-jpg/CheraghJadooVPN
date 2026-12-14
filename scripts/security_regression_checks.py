@@ -44,6 +44,8 @@ checks = {
     "DNS upstream replies are transaction and question validated": "validDnsResponse(q,response)" in dns_guard and "u16(query,0)!=u16(response,0)" in dns_guard,
     "DNS upstream socket is pinned to the resolver endpoint": "socket.connect(InetAddress.getByName(server),53)" in dns_guard,
     "fragmented IPv4 packets are not misparsed as DNS": "(u16(p,6)&0x3fff)!=0" in dns_guard,
+    "CodeQL analyzes Java and Kotlin on pull requests and a weekly schedule": "github/codeql-action/init@v3" in (root / ".github/workflows/codeql.yml").read_text() and "schedule:" in (root / ".github/workflows/codeql.yml").read_text() and "languages: java-kotlin" in (root / ".github/workflows/codeql.yml").read_text(),
+    "Dependabot tracks Gradle and GitHub Actions dependencies": '"package-ecosystem: \\"gradle\\"' in (root / ".github/dependabot.yml").read_text() and '"package-ecosystem: \\"github-actions\\"' in (root / ".github/dependabot.yml").read_text(),
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
