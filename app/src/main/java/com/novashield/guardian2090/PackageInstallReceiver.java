@@ -23,7 +23,8 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
     private static final int MAX_APK_FILES = 16;
 
     @Override public void onReceive(Context context, Intent intent) {
-        if (intent == null || !(Intent.ACTION_PACKAGE_ADDED.equals(intent.getAction())\n                || Intent.ACTION_PACKAGE_REPLACED.equals(intent.getAction()))) return;
+        if (intent == null || !(Intent.ACTION_PACKAGE_ADDED.equals(intent.getAction())
+                || Intent.ACTION_PACKAGE_REPLACED.equals(intent.getAction()))) return;
         Uri data = intent.getData();
         if (data == null || data.getSchemeSpecificPart() == null) return;
         String packageName = data.getSchemeSpecificPart().trim();
