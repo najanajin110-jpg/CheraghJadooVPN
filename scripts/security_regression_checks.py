@@ -18,7 +18,7 @@ checks = {
     "native Base64 text callbacks decode UTF-8 before passing Persian strings to WebView": "decodeBase64Utf8(atob('" in main and "function decodeBase64Utf8(binary)" in (root / "app/src/main/assets/index.html").read_text(),
     "notification alert detail lines use actual line breaks": "'\\\\\\\\nامتیاز نشانه‌ها:" not in (root / "app/src/main/assets/index.html").read_text(),
     "shared links are routed to NovaShield for pre-open review": 'android.intent.action.SEND' in manifest and 'android.intent.action.PROCESS_TEXT' in manifest and "handleIncomingSharedText" in main,
-    "link review uses fresh threat-domain and local DNS blocklists": "ThreatIntel.getThreatDomains(this)" in main and '"blocked_domains"' in main and "assessSharedLink" in main,
+    "link review uses fresh threat-domain and local DNS blocklists": "ThreatIntel.getThreatDomains(MainActivity.this)" in main and '"blocked_domains"' in main and "assessSharedLink" in main,
     "known malicious links are blocked from approved-open action": '"blocked".equals(assessment.optString("verdict"))' not in main and '!"clear".equals(assessment.optString("verdict"))' in main,
     "clean link status does not claim guaranteed safety": "این نتیجه تضمین سلامت سایت نیست" in main and "تهدید شناخته‌شده پیدا نشد" in (root / "app/src/main/assets/index.html").read_text(),
     "external link opening requires an explicit user button": "بازکردن با تأیید من" in (root / "app/src/main/assets/index.html").read_text() and "NovaNative.openApprovedLink(value)" in (root / "app/src/main/assets/index.html").read_text(),
