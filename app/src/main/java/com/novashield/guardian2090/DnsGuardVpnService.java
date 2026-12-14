@@ -139,7 +139,7 @@ public final class DnsGuardVpnService extends VpnService {
             if(s.length()>0) s.append('.');
             for(int j=0;j<len;j++) {
                 int c=dns[i++]&255;
-                if(c<33 || c>126 || c=='/' || c=='\\\\') return null;
+                if(c<33 || c>126 || c=='/' || c=='\\') return null;
                 s.append((char)c);
             }
         }
