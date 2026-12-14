@@ -15,6 +15,9 @@ install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/Packag
 worker = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateWorker.java").read_text()
 scheduler = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateScheduler.java").read_text()
 background_scan = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanWorker.java").read_text()
+sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatReceiver.java").read_text()
+call_screening = (root / "app/src/main/java/com/novashield/guardian2090/IncomingCallScreeningService.java").read_text()
+event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 
 checks = {
     "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
@@ -30,11 +33,18 @@ checks = {
     "known malicious links are blocked from approved-open action": '"blocked".equals(assessment.optString("verdict"))' not in main and '!"clear".equals(assessment.optString("verdict"))' in main,
     "clean link status does not claim guaranteed safety": "این نتیجه تضمین سلامت سایت نیست" in main and "تهدید شناخته‌شده پیدا نشد" in (root / "app/src/main/assets/index.html").read_text(),
     "external link opening requires an explicit user button": "بازکردن با تأیید من" in (root / "app/src/main/assets/index.html").read_text() and "NovaNative.openApprovedLink(value)" in (root / "app/src/main/assets/index.html").read_text(),
-    "permission onboarding explains notification preview scope and Android-controlled consent": "پیش‌نمایش اعلان‌های برنامه‌های دیگر" in (root / "app/src/main/assets/index.html").read_text() and "بازکردن تنظیمات دسترسی اعلان‌ها" in (root / "app/src/main/assets/index.html").read_text() and "ACTION_NOTIFICATION_LISTENER_SETTINGS" in main,
+    "permission onboarding explains notification preview scope and Android-controlled consent": "پیش‌نمایش اعلان‌های برنامه‌های دیگر" in (root / "app/src/main/assets/index.html").read_text() and "فعال‌سازی بررسی اعلان پیام‌رسان‌ها" in (root / "app/src/main/assets/index.html").read_text() and "ACTION_NOTIFICATION_LISTENER_SETTINGS" in main,
     "permission onboarding avoids unnecessary contacts, microphone, camera, and location access": "به مخاطبین، میکروفون، دوربین یا موقعیت مکانی نیاز ندارد" in (root / "app/src/main/assets/index.html").read_text() and "android.permission.READ_CONTACTS" not in manifest and "android.permission.READ_SMS" not in manifest,
     "notification alerts are persisted for review": 'novashield_alerts' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "getSecurityAlerts" in main,
     "notification alerts open the review screen directly": "open_security_alerts" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "onSecurityAlertFocus" in (root / "app/src/main/assets/index.html").read_text(),
     "notification links receive local threat-feed verdicts": '"linkVerdict"' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "ThreatIntel.getThreatDomains(this)" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
+    "incoming SMS monitoring is opt-in and broadcast-only": "android.permission.RECEIVE_SMS" in manifest and '<receiver android:name=".SmsThreatReceiver"' in manifest and "android.provider.Telephony.SMS_RECEIVED" in manifest and "Telephony.Sms.Intents.getMessagesFromIntent" in sms_receiver,
+    "SMS monitoring does not request historical message access": "android.permission.READ_SMS" not in manifest and "READ_SMS" not in main,
+    "SMS alerting separates known feed matches from heuristic suspicion": "knownThreat ? \"malicious\"" in sms_receiver and "SecurityEventStore.record" in sms_receiver,
+    "incoming call screening uses Android's user-approved role": "ROLE_CALL_SCREENING" in main and "BIND_SCREENING_SERVICE" in manifest and "respondToCall(details, response)" in call_screening,
+    "call screening does not record audio or request call-log access": "READ_CALL_LOG" not in manifest and "RECORD_AUDIO" not in manifest and "صدای مکالمه" in (root / "app/src/main/assets/index.html").read_text(),
+    "SMS and call permissions are controlled from the in-app onboarding": "requestSmsMonitoring()" in (root / "app/src/main/assets/index.html").read_text() and "requestCallScreeningRole()" in (root / "app/src/main/assets/index.html").read_text() and "onMonitoringPermissionStatus" in main,
+    "communication event store persists metadata without message body": "novashield_alerts" in event_store and "message body" in event_store and "item.put(\"reasons\"" in event_store,
     "notification text heuristics never auto-block domains": "if (score >= 3)" not in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
     "known threat domains can be added to DNS denylist": '"blocked_domains"' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and '"malicious".equals(link.verdict)' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
     "Android can route web links to optional pre-open review": 'android.intent.action.VIEW' in manifest and 'android.intent.category.BROWSABLE' in manifest and 'intent.setData(null)' in main,
@@ -50,7 +60,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.1.0": "versionName '3.1.0'" in gradle and "versionCode 26" in gradle,
+    "release version is 3.2.0": "versionName '3.2.0'" in gradle and "versionCode 27" in gradle,
     "release signing is mandatory": "if (!hasReleaseSigning)" in gradle and "signingConfigs.debug" not in gradle,
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
