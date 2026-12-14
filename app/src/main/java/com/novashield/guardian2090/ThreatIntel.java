@@ -26,6 +26,9 @@ public final class ThreatIntel {
     private static final String DOMAINS = "urlhaus_domains";
     private static final int CONNECT_TIMEOUT_MS = 12000;
     private static final int READ_TIMEOUT_MS = 20000;
+    // Recent feeds are time-bounded; expired indicators must never be treated as current.
+    private static final long HASH_FEED_MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L;
+    private static final long DOMAIN_FEED_MAX_AGE_MS = 48L * 60L * 60L * 1000L;
     private ThreatIntel() {}
 
     public static final class UpdateResult {
@@ -134,8 +137,7 @@ public final class ThreatIntel {
         known.add(sha256.toLowerCase(Locale.ROOT));
         while (known.size() > 50000) known.remove(known.iterator().next());
         prefs.edit().putStringSet(HASHES, known)
-                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen)
-                .putLong("hashes_updated", System.currentTimeMillis()).apply();
+                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen).apply();
         return "هش دقیق در MalwareBazaar پیدا شد.\nخانواده/امضا: " + family + "\nنوع فایل: " + fileType
                 + "\nاولین مشاهده: " + firstSeen + (tags.isEmpty() ? "" : "\nبرچسب‌ها: " + tags)
                 + "\nاین تطبیق دقیق، هشدار قوی درباره فایل است؛ فایل را اجرا نکن.";
@@ -143,23 +145,32 @@ public final class ThreatIntel {
 
     public static boolean isKnownMalwareHash(Context context, String sha256) {
         if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) return false;
-        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getStringSet(HASHES, java.util.Collections.emptySet());
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)) return false;
+        Set<String> hashes = prefs.getStringSet(HASHES, java.util.Collections.emptySet());
         return hashes != null && hashes.contains(sha256.toLowerCase(Locale.ROOT));
     }
 
     public static Set<String> getThreatDomains(Context context) {
-        Set<String> domains = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getStringSet(DOMAINS, java.util.Collections.emptySet());
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isFresh(prefs.getLong("domains_updated", 0L), DOMAIN_FEED_MAX_AGE_MS)) return new HashSet<>();
+        Set<String> domains = prefs.getStringSet(DOMAINS, java.util.Collections.emptySet());
         return domains == null ? new HashSet<>() : new HashSet<>(domains);
     }
 
     public static int getHashCount(Context context) {
-        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(HASHES, java.util.Collections.emptySet());
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)) return 0;
+        Set<String> hashes = prefs.getStringSet(HASHES, java.util.Collections.emptySet());
         return hashes == null ? 0 : hashes.size();
     }
 
     public static int getDomainCount(Context context) { return getThreatDomains(context).size(); }
+
+    private static boolean isFresh(long updatedAt, long maxAge) {
+        long now = System.currentTimeMillis();
+        return updatedAt > 0L && updatedAt <= now && now - updatedAt <= maxAge;
+    }
 
     private static byte[] postForm(String endpoint, String form, String authKey) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
