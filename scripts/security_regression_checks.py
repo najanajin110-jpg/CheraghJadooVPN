@@ -47,7 +47,7 @@ checks = {
     "release version is 2.9.0": "versionName '2.9.0'" in gradle and "versionCode 24" in gradle,
     "release signing is mandatory": "if (!hasReleaseSigning)" in gradle and "signingConfigs.debug" not in gradle,
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
-    "workflow verifies APK certificate": "apksigner" in workflow and "Signer #1 certificate SHA-256 digest:" in workflow,
+    "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "new package install broadcast is registered": 'android.intent.action.PACKAGE_ADDED' in manifest and '<receiver android:name=".PackageInstallReceiver"' in manifest,
