@@ -4,6 +4,8 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
+import android.app.PendingIntent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import org.json.JSONArray;
@@ -47,10 +49,16 @@ public final class SecurityEventStore {
         }
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
+        Intent open = new Intent(context, MainActivity.class)
+                .putExtra("open_security_alerts", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent tap = PendingIntent.getActivity(context, (int)(now & 0x7fffffff), open,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentTitle(title == null ? "NovaShield: رویداد ارتباطی" : title)
                 .setContentText(detail == null ? "" : detail)
                 .setStyle(new Notification.BigTextStyle().bigText(detail == null ? "" : detail))
+                .setContentIntent(tap)
                 .setAutoCancel(true);
         nm.notify((int)(now & 0x7fffffff), builder.build());
     }
