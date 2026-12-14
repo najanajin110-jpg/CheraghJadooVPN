@@ -20,6 +20,8 @@ checks = {
     "threat hash indicators expire after 14 days": "HASH_FEED_MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L" in intel and 'isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "URLhaus domains expire after 48 hours": "DOMAIN_FEED_MAX_AGE_MS = 48L * 60L * 60L * 1000L" in intel and 'isFresh(prefs.getLong("domains_updated", 0L), DOMAIN_FEED_MAX_AGE_MS)' in intel,
     "single-hash lookups do not refresh the whole feed timestamp": '.putLong("hashes_updated", System.currentTimeMillis()).apply();' not in intel,
+    "hash feed refresh replaces rather than revives stale indicators": "Replace the previous feed snapshot" in intel and '.putStringSet(HASHES, new java.util.LinkedHashSet<>(hashes))' in intel,
+    "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "persistent malware hash cache is bounded": "while (merged.size() > 50000)" in intel and "while (known.size() > 50000)" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
     "release version is 2.9.0": "versionName '2.9.0'" in gradle and "versionCode 24" in gradle,
