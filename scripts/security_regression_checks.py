@@ -15,6 +15,9 @@ install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/Packag
 
 checks = {
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
+    "WebView blocks mixed-content downgrade requests": "MIXED_CONTENT_NEVER_ALLOW" in main,
+    "WebView cannot open unsolicited JavaScript windows": "setJavaScriptCanOpenWindowsAutomatically(false)" in main and "setSupportMultipleWindows(false)" in main,
+    "WebView Safe Browsing is enabled on supported Android versions": "setSafeBrowsingEnabled(true)" in main and "Build.VERSION_CODES.O" in main,
     "boot receiver permission check is present": 'has(info, "android.permission.RECEIVE_BOOT_COMPLETED")) {' in scanner,
     "direct threat lookup validates exact returned SHA-256": "sha256.equalsIgnoreCase(returnedHash)" in intel,
     "threat hash indicators expire after 14 days": "HASH_FEED_MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L" in intel and 'isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)' in intel,
