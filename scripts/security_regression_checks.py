@@ -12,6 +12,8 @@ main = (root / "app/src/main/java/com/novashield/guardian2090/MainActivity.java"
 apk_analyzer = (root / "app/src/main/java/com/novashield/guardian2090/ApkAnalyzer.java").read_text()
 dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnService.java").read_text()
 install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/PackageInstallReceiver.java").read_text()
+worker = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateWorker.java").read_text()
+scheduler = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateScheduler.java").read_text()
 
 checks = {
     "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12,TimeUnit.HOURS" in scheduler,
