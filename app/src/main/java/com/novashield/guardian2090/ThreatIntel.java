@@ -68,11 +68,10 @@ public final class ThreatIntel {
         }
         if (hashes.isEmpty()) throw new IllegalStateException("فهرست هش معتبر دریافت نشد.");
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        // Bound the persistent cache so repeated feed refreshes cannot grow it indefinitely.
-        Set<String> merged = new java.util.LinkedHashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
-        merged.addAll(hashes);
-        while (merged.size() > 50000) merged.remove(merged.iterator().next());
-        prefs.edit().putStringSet(HASHES, merged).putLong("hashes_updated", System.currentTimeMillis())
+        // Replace the previous feed snapshot: merging would silently refresh expired indicators.
+        // Exact direct lookups are stored separately with their own timestamps below.
+        prefs.edit().putStringSet(HASHES, new java.util.LinkedHashSet<>(hashes))
+                .putLong("hashes_updated", System.currentTimeMillis())
                 .putInt("hashes_last_batch", hashes.size()).putInt("hashes_labelled_batch", labelled).apply();
         return new UpdateResult(hashes.size(), "فهرست ترکیبی شامل " + labelled + " تشخیص برچسب‌خورده در بازه ۷ روزه و آخرین افزوده‌ها دریافت شد.");
     }
@@ -133,11 +132,11 @@ public final class ThreatIntel {
         String firstSeen = item.optString("first_seen", "نامشخص");
         String tags = item.optJSONArray("tags") == null ? "" : item.optJSONArray("tags").toString();
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Set<String> known = new java.util.LinkedHashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
-        known.add(sha256.toLowerCase(Locale.ROOT));
-        while (known.size() > 50000) known.remove(known.iterator().next());
-        prefs.edit().putStringSet(HASHES, known)
-                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen).apply();
+        String normalizedHash = sha256.toLowerCase(Locale.ROOT);
+        prefs.edit()
+                .putString("lookup_" + normalizedHash, family + "|" + fileType + "|" + firstSeen)
+                .putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())
+                .apply();
         return "هش دقیق در MalwareBazaar پیدا شد.\nخانواده/امضا: " + family + "\nنوع فایل: " + fileType
                 + "\nاولین مشاهده: " + firstSeen + (tags.isEmpty() ? "" : "\nبرچسب‌ها: " + tags)
                 + "\nاین تطبیق دقیق، هشدار قوی درباره فایل است؛ فایل را اجرا نکن.";
@@ -146,9 +145,11 @@ public final class ThreatIntel {
     public static boolean isKnownMalwareHash(Context context, String sha256) {
         if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) return false;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String normalizedHash = sha256.toLowerCase(Locale.ROOT);
+        if (isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)) return true;
         if (!isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)) return false;
         Set<String> hashes = prefs.getStringSet(HASHES, java.util.Collections.emptySet());
-        return hashes != null && hashes.contains(sha256.toLowerCase(Locale.ROOT));
+        return hashes != null && hashes.contains(normalizedHash);
     }
 
     public static Set<String> getThreatDomains(Context context) {
