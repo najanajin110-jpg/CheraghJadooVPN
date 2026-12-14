@@ -44,16 +44,17 @@ public class ThreatNotificationListener extends NotificationListenerService {
             if (host.length() > 253 || !host.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) {
                 return new LinkCheck(value, "", "review", "نام دامنه معتبر نیست.");
             }
-            boolean known = containsDomain(ThreatIntel.getThreatDomains(this), host);
+            boolean feedKnown = containsDomain(ThreatIntel.getThreatDomains(this), host);
             Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE)
                     .getStringSet("blocked_domains", Collections.emptySet());
-            known = known || containsDomain(local, host);
-            if (known) {
+            boolean userBlocked = containsDomain(local, host);
+            if (feedKnown) {
                 Set<String> updated = new HashSet<>(local);
                 updated.add(host);
                 getSharedPreferences("novashield_dns", MODE_PRIVATE).edit().putStringSet("blocked_domains", updated).apply();
-                return new LinkCheck(value, host, "blocked", "دامنه با فهرست تهدید URLhaus یا فهرست مسدودسازی محلی تطبیق دارد.");
+                return new LinkCheck(value, host, "malicious", "دامنه با فهرست تازهٔ تهدید URLhaus تطبیق دارد و به فهرست DNS افزوده شد.");
             }
+            if (userBlocked) return new LinkCheck(value, host, "blocked", "دامنه قبلاً در فهرست مسدودسازی محلی قرار گرفته است.");
             boolean ip = host.matches("\\d{1,3}(\\.\\d{1,3}){3}");
             boolean deceptive = ip || host.startsWith("xn--") || host.contains(".xn--");
             return new LinkCheck(value, host, deceptive ? "review" : "unknown",
@@ -99,14 +100,15 @@ public class ThreatNotificationListener extends NotificationListenerService {
             link = checkLink(matcher.group());
             score = Math.max(score, 1);
             reasons.append("پیوند بررسی شد: ").append(link.verdict).append("؛ ");
-            if ("blocked".equals(link.verdict)) { score = Math.max(score, 5); reasons.append("تطبیق با دامنه تهدید شناخته‌شده؛ "); }
+            if ("malicious".equals(link.verdict)) { score = Math.max(score, 5); reasons.append("تطبیق با دامنه تهدید شناخته‌شده؛ "); }
         }
         if (score < 1) return;
 
         String packageName = sbn.getPackageName(), appName = packageName;
         try { appName = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(packageName, 0)).toString(); }
         catch (Exception ignored) {}
-        String level = link != null && "blocked".equals(link.verdict) ? "پیوند مخربِ شناخته‌شده"
+        String level = link != null && "malicious".equals(link.verdict) ? "پیوند مخربِ شناخته‌شده"
+                : link != null && "blocked".equals(link.verdict) ? "پیوند در فهرست مسدودسازی"
                 : link != null && "review".equals(link.verdict) ? "پیوند نیازمند احتیاط"
                 : link != null ? "پیوند بررسی شد؛ سلامت قطعی نیست"
                 : score >= 3 ? "نشانه‌های کلاهبرداری احتمالی" : "نشانه نیازمند بررسی";
