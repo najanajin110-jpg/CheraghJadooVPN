@@ -1,0 +1,57 @@
+package com.novashield.guardian2090;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Stores minimal local security-event metadata; message bodies and call audio are never persisted. */
+public final class SecurityEventStore {
+    private static final String CHANNEL = "novashield_communications";
+    private SecurityEventStore() {}
+
+    public static void record(Context context, String source, String title, String detail,
+                              String level, boolean notify) {
+        long now = System.currentTimeMillis();
+        try {
+            android.content.SharedPreferences prefs = context.getSharedPreferences("novashield_alerts", Context.MODE_PRIVATE);
+            JSONArray old = new JSONArray(prefs.getString("items", "[]"));
+            JSONArray next = new JSONArray();
+            JSONObject item = new JSONObject();
+            item.put("id", now);
+            item.put("source", source);
+            item.put("package", source);
+            item.put("app", source.equals("sms_incoming") ? "پیامک ورودی" : "پایش تماس ورودی");
+            item.put("title", title == null ? "رویداد ارتباطی" : title);
+            item.put("reasons", detail == null ? "" : detail);
+            item.put("score", "malicious".equals(level) ? 100 : "review".equals(level) ? 30 : 0);
+            item.put("level", level);
+            item.put("time", now);
+            next.put(item);
+            for (int i = 0; i < old.length() && i < 49; i++) next.put(old.getJSONObject(i));
+            prefs.edit().putString("items", next.toString()).apply();
+        } catch (Exception ignored) {}
+
+        if (!notify || (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)) return;
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "هشدارهای پیام و تماس NovaShield", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("هشدارهای محلی درباره رویدادهای ارتباطی");
+            nm.createNotificationChannel(channel);
+        }
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
+        builder.setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle(title == null ? "NovaShield: رویداد ارتباطی" : title)
+                .setContentText(detail == null ? "" : detail)
+                .setStyle(new Notification.BigTextStyle().bigText(detail == null ? "" : detail))
+                .setAutoCancel(true);
+        nm.notify((int)(now & 0x7fffffff), builder.build());
+    }
+}
