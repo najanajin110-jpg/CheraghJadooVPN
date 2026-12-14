@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThreatIntelUpdateScheduler.schedule(this);
         IntentFilter dnsFilter = new IntentFilter(ACTION_DNS_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(dnsStateReceiver, dnsFilter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(dnsStateReceiver, dnsFilter);
