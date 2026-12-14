@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
                 promptNotificationPermissionOnce();
                 refreshPermissionStatus();
                 sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP) + "')));");
+                handleIncomingSharedText(getIntent());
                 if (getIntent() != null && getIntent().getBooleanExtra("open_security_alerts", false)) {
                     String focus = getIntent().getStringExtra("alert_package");
                     String encodedFocus = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -149,6 +150,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleIncomingSharedText(intent);
         if (webView != null && intent != null && intent.getBooleanExtra("open_security_alerts", false)) {
             String focus = intent.getStringExtra("alert_package");
             String encoded = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -175,6 +177,18 @@ public class MainActivity extends Activity {
             for (byte b : bytes) hex.append(String.format(java.util.Locale.US, "%02x", b & 255));
             return hex.toString();
         } catch (Exception e) { return ""; }
+    }
+
+    private void handleIncomingSharedText(Intent intent) {
+        if (intent == null) return;
+        String shared = null;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+        else if (Intent.ACTION_PROCESS_TEXT.equals(intent.getAction())) shared = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) == null ? null : intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString();
+        if (shared == null || shared.trim().isEmpty()) return;
+        final String value = shared.trim();
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        intent.removeExtra(Intent.EXTRA_PROCESS_TEXT);
+        sendJs("onSharedLinkReceived(" + JSONObject.quote(value) + ");");
     }
 
     private String getSecurityAlertsJson() {
@@ -222,6 +236,58 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { sendJs("msg('صفحه اطلاعات برنامه باز نشد.');"); }
             });
         }
+        private JSONObject assessSharedLink(String raw) {
+            JSONObject out = new JSONObject();
+            try {
+                String value = raw == null ? "" : raw.trim();
+                if (value.length() > 4096) throw new IllegalArgumentException("پیوند بیش از حد طولانی است.");
+                Uri uri = Uri.parse(value);
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+                if (scheme == null || host == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                        || uri.getUserInfo() != null || uri.getPort() > 65535 || host.length() > 253) {
+                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS قابل بررسی است.");
+                }
+                host = java.net.IDN.toASCII(host.toLowerCase(java.util.Locale.ROOT));
+                if (!host.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) {
+                    throw new IllegalArgumentException("نام دامنه معتبر نیست.");
+                }
+                boolean ipHost = host.matches("\\d{1,3}(\\.\\d{1,3}){3}") || host.contains(":");
+                boolean known = false;
+                for (String d : ThreatIntel.getThreatDomains(this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
+                if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
+                        || value.matches("(?i).*https?://[^/]*@.*")
+                        || host.matches("(?i).*(login|verify|secure|account|wallet|update|support)[0-9-]*\\..*");
+                String verdict = known ? "blocked" : suspicious ? "review" : "clear";
+                String reason = known ? "این دامنه در فهرست تهدیدهای شناخته‌شده یا مسدودسازی محلی است."
+                        : suspicious ? "نشانه‌های فریب دامنه یا نشانی IP دیده شد؛ هویت سایت تأیید نشده است."
+                        : "در فهرست‌های محلی فعلی تهدید شناخته‌شده‌ای پیدا نشد؛ این نتیجه تضمین سلامت سایت نیست.";
+                out.put("verdict", verdict); out.put("host", host); out.put("reason", reason); out.put("url", value);
+                if (known) {
+                    java.util.Set<String> updated = new java.util.HashSet<>(local); updated.add(host);
+                    getSharedPreferences("novashield_dns", MODE_PRIVATE).edit().putStringSet("blocked_domains", updated).apply();
+                }
+            } catch (Exception e) {
+                try { out.put("verdict", "invalid"); out.put("reason", e.getMessage() == null ? "نشانی قابل بررسی نیست." : e.getMessage()); } catch (Exception ignored) {}
+            }
+            return out;
+        }
+        @JavascriptInterface public String inspectSharedLink(String raw) { return assessSharedLink(raw).toString(); }
+        @JavascriptInterface public void openApprovedLink(String raw) {
+            JSONObject assessment = assessSharedLink(raw);
+            if (!"clear".equals(assessment.optString("verdict"))) {
+                sendJs("msg('این پیوند تأیید نشده یا مسدود است؛ بازکردن آن مجاز نشد.');");
+                return;
+            }
+            try {
+                Uri uri = Uri.parse(assessment.getString("url"));
+                Intent view = new Intent(Intent.ACTION_VIEW, uri);
+                startActivity(Intent.createChooser(view, "بازکردن پیوند پس از تأیید شما"));
+            } catch (Exception e) { sendJs("msg('بازکردن پیوند ممکن نشد.');"); }
+        }
+
         @JavascriptInterface public void clearSecurityAlerts() {
             getSharedPreferences("novashield_alerts", MODE_PRIVATE).edit().putString("items", "[]").apply();
             sendJs("onSecurityAlertsLoaded('[]');");
