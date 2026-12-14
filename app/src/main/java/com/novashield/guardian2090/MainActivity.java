@@ -72,6 +72,13 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 promptNotificationPermissionOnce();
                 refreshPermissionStatus();
+                sendJs("onSecurityAlertsLoaded(atob('" + Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP) + "'));");
+                if (getIntent() != null && getIntent().getBooleanExtra("open_security_alerts", false)) {
+                    String focus = getIntent().getStringExtra("alert_package");
+                    String encodedFocus = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onSecurityAlertFocus(atob('" + encodedFocus + "'));");
+                    getIntent().removeExtra("open_security_alerts");
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -183,6 +190,22 @@ public class MainActivity extends Activity {
             JSONArray arr = new JSONArray();
             for (String d : p.getStringSet("blocked_domains", java.util.Collections.emptySet())) arr.put(d);
             return arr.toString();
+        }
+
+        private String getSecurityAlertsJson() {
+            return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
+        }
+        @JavascriptInterface public String getSecurityAlerts() { return getSecurityAlertsJson(); }
+        @JavascriptInterface public void openPackageSecuritySettings(String packageName) {
+            if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))); }
+                catch (Exception ignored) { sendJs("msg('صفحه اطلاعات برنامه باز نشد.');"); }
+            });
+        }
+        @JavascriptInterface public void clearSecurityAlerts() {
+            getSharedPreferences("novashield_alerts", MODE_PRIVATE).edit().putString("items", "[]").apply();
+            sendJs("onSecurityAlertsLoaded('[]');");
         }
 
         @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
