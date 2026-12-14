@@ -14,6 +14,9 @@ dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnSe
 install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/PackageInstallReceiver.java").read_text()
 
 checks = {
+    "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12,TimeUnit.HOURS" in scheduler,
+    "automatic updater uses encrypted saved credentials and both threat feeds": "AndroidKeyStore" in worker and "novashield_intel_credentials" in worker and "ThreatIntel.refreshMalwareBazaar" in worker and "ThreatIntel.refreshUrlhaus" in worker,
+
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
     "native Base64 text callbacks decode UTF-8 before passing Persian strings to WebView": "decodeBase64Utf8(atob('" in main and "function decodeBase64Utf8(binary)" in (root / "app/src/main/assets/index.html").read_text(),
     "notification alert detail lines use actual line breaks": "'\\\\\\\\nامتیاز نشانه‌ها:" not in (root / "app/src/main/assets/index.html").read_text(),
