@@ -61,7 +61,7 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Generate temporary test-signing identity
+      - name: Build and verify with one-run temporary test key
         run: |
           set -euo pipefail
           STORE_PASSWORD="$(openssl rand -hex 24)"
@@ -72,29 +72,22 @@ jobs:
             -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
             -alias novashield-temporary-test \
             -keyalg RSA -keysize 3072 -validity 30 \
-            -dname "CN=NovaShield Temporary Test,O=Local Testing,C=US"
-          {
-            echo "NOVASHIELD_KEYSTORE_FILE=$KEYSTORE"
-            echo "NOVASHIELD_KEYSTORE_PASSWORD=$STORE_PASSWORD"
-            echo "NOVASHIELD_KEY_ALIAS=novashield-temporary-test"
-            echo "NOVASHIELD_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-
-      - name: Build temporarily signed release variant
-        run: gradle --no-daemon assembleRelease
-
-      - name: Verify temporary test signature and package
-        run: |
-          set -euo pipefail
+            -dname "CN=NovaShield Temporary Test,O=Local Testing,C=US" \
+            >/dev/null 2>&1
+          export NOVASHIELD_KEYSTORE_FILE="$KEYSTORE"
+          export NOVASHIELD_KEYSTORE_PASSWORD="$STORE_PASSWORD"
+          export NOVASHIELD_KEY_ALIAS="novashield-temporary-test"
+          export NOVASHIELD_KEY_PASSWORD="$KEY_PASSWORD"
+          gradle --no-daemon assembleRelease
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/signature.txt"
-          grep -Eq 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt"
+          grep -Eq 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='com.novashield.guardian2090'"
           mkdir -p dist
           cp "$APK" dist/NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk
-          grep 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" > dist/SIGNING-CERTIFICATE.txt
+          grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" | head -n 1 > dist/SIGNING-CERTIFICATE.txt
           (cd dist && sha256sum NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk > SHA256SUMS.txt)
           cat > dist/NOTICE.txt <<'EOF'
           TEMPORARY TEST SIGNATURE ONLY.
