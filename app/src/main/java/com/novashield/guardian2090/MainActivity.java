@@ -40,6 +40,8 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
     private static final int VPN_REQUEST = 1002;
+    private static final int SMS_PERMISSION_REQUEST = 2091;
+    private static final int CALL_SCREENING_REQUEST = 2092;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
     private static final String ACTION_DNS_STATE = "com.novashield.guardian2090.DNS_STATE";
@@ -136,7 +138,10 @@ public class MainActivity extends Activity {
         boolean notifications = Build.VERSION.SDK_INT < 33
                 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
         boolean listener = hasNotificationAccess();
+        boolean sms = Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.RECEIVE_SMS") == PackageManager.PERMISSION_GRANTED;
+        boolean calls = isCallScreeningRoleHeld();
         sendJs("onPermissionStatus(" + notifications + "," + listener + ");");
+        sendJs("onMonitoringPermissionStatus(" + notifications + "," + listener + "," + sms + "," + calls + ");");
     }
 
     @Override protected void onResume() {
@@ -162,7 +167,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
     }
 
     private static String sha256File(String path) {
@@ -340,6 +345,46 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void openNotificationAccessSettings() {
             runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); } });
+        }
+
+        @JavascriptInterface public void requestSmsMonitoring() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECEIVE_SMS") != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.RECEIVE_SMS"}, SMS_PERMISSION_REQUEST);
+                } else refreshPermissionStatus();
+            });
+        }
+
+        @JavascriptInterface public boolean hasSmsMonitoring() {
+            return Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.RECEIVE_SMS") == PackageManager.PERMISSION_GRANTED;
+        }
+
+        private boolean isCallScreeningRoleHeld() {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+            return roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)
+                    && roles.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING);
+        }
+
+        @JavascriptInterface public boolean hasCallScreeningRole() { return isCallScreeningRoleHeld(); }
+
+        @JavascriptInterface public void requestCallScreeningRole() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < 29) {
+                    sendJs("onMonitoringPermissionStatus(false,false,hasSmsMonitoring(),false);");
+                    return;
+                }
+                android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+                if (roles == null || !roles.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                    sendJs("msg('نقش غربالگری تماس در این نسخه اندروید در دسترس نیست.');");
+                    return;
+                }
+                if (roles.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                    refreshPermissionStatus();
+                    return;
+                }
+                startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), CALL_SCREENING_REQUEST);
+            });
         }
 
         @JavascriptInterface public String listInstalledApps() {
@@ -563,6 +608,11 @@ public class MainActivity extends Activity {
         if (requestCode == VPN_REQUEST) {
             if (resultCode == RESULT_OK) startDnsGuardService();
             else sendJs("onDnsGuardState(false,'اجازه VPN داده نشد؛ محافظ DNS فعال نیست.');");
+            return;
+        }
+        if (requestCode == CALL_SCREENING_REQUEST) {
+            refreshPermissionStatus();
+            sendJs(resultCode == RESULT_OK ? "msg('نقش غربالگری تماس بررسی شد.');" : "msg('دسترسی غربالگری تماس فعال نشد.');");
             return;
         }
         if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
