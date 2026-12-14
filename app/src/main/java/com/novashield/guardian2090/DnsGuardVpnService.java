@@ -98,6 +98,8 @@ public final class DnsGuardVpnService extends VpnService {
         if(ihl<20 || length<ihl+8+12) return null;
         int total=u16(p,2);
         if(total>length || total<ihl+8+12) return null;
+        // Fragmented IPv4 datagrams are not reassembled by this minimal DNS tunnel.
+        if((u16(p,6)&0x3fff)!=0) return null;
         int srcPort=u16(p,ihl), dstPort=u16(p,ihl+2);
         if(dstPort!=53) return null;
         int udpLen=u16(p,ihl+4);
@@ -126,7 +128,9 @@ public final class DnsGuardVpnService extends VpnService {
     }
 
     private String readDomain(byte[] dns) {
-        if(dns.length<17 || (dns[2]&0x80)!=0 || u16(dns,4)<1) return null;
+        if(dns==null || dns.length<17 || dns.length>4096) return null;
+        int flags=u16(dns,2);
+        if((flags&0x8000)!=0 || (flags&0x7800)!=0 || u16(dns,4)!=1) return null;
         StringBuilder s=new StringBuilder(); int i=12;
         while(i<dns.length) {
             int len=dns[i++]&255;
@@ -135,12 +139,37 @@ public final class DnsGuardVpnService extends VpnService {
             if(s.length()>0) s.append('.');
             for(int j=0;j<len;j++) {
                 int c=dns[i++]&255;
-                if(c<33 || c>126) return null;
+                if(c<33 || c>126 || c=='/' || c=='\\\\') return null;
                 s.append((char)c);
             }
         }
-        if(i+4>dns.length || s.length()==0) return null;
-        return s.toString().toLowerCase(Locale.ROOT);
+        if(i+4>dns.length || s.length()==0 || u16(dns,i+2)!=1) return null;
+        String domain=s.toString().toLowerCase(Locale.ROOT);
+        if(domain.length()>253 || !domain.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) return null;
+        return domain;
+    }
+
+    private int dnsQuestionEnd(byte[] dns) {
+        if(dns==null || dns.length<17) return -1;
+        int i=12;
+        while(i<dns.length) {
+            int len=dns[i++]&255;
+            if(len==0) break;
+            if((len&0xC0)!=0 || len>63 || i+len>dns.length) return -1;
+            i+=len;
+        }
+        return i+4<=dns.length?i+4:-1;
+    }
+
+    private boolean validDnsResponse(byte[] query, byte[] response) {
+        if(query==null || response==null || response.length<17 || response.length>4096) return false;
+        if(u16(query,0)!=u16(response,0)) return false;
+        int qFlags=u16(query,2), rFlags=u16(response,2);
+        if((rFlags&0x8000)==0 || (rFlags&0x7800)!=(qFlags&0x7800) || u16(response,4)!=1) return false;
+        int qEnd=dnsQuestionEnd(query), rEnd=dnsQuestionEnd(response);
+        if(qEnd<0 || rEnd<0 || qEnd-12!=rEnd-12) return false;
+        for(int i=12;i<qEnd;i++) if(query[i]!=response[i]) return false;
+        return true;
     }
 
     private boolean isBlocked(String domain) {
@@ -174,10 +203,12 @@ public final class DnsGuardVpnService extends VpnService {
                 protect(socket);
                 socket.setSoTimeout(1800);
                 byte[] buf=new byte[4096];
-                socket.send(new DatagramPacket(q,q.length,InetAddress.getByName(server),53));
+                socket.connect(InetAddress.getByName(server),53);
+                socket.send(new DatagramPacket(q,q.length));
                 DatagramPacket recv=new DatagramPacket(buf,buf.length);
                 socket.receive(recv);
-                return Arrays.copyOf(recv.getData(),recv.getLength());
+                byte[] response=Arrays.copyOf(recv.getData(),recv.getLength());
+                if(validDnsResponse(q,response)) return response;
             } catch(Exception ignored) {
             } finally { if(socket!=null) socket.close(); }
         }
