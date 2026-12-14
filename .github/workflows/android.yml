@@ -1,4 +1,5 @@
 name: NovaShield 2090 Release
+# Rebuild and validate each security-hardening commit before publishing test artifacts.
 
 on:
   push:
