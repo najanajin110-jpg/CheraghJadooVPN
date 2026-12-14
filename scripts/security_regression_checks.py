@@ -19,7 +19,7 @@ background_scan = (root / "app/src/main/java/com/novashield/guardian2090/Install
 checks = {
     "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
     "periodic scan stores findings without claiming clean results": "periodic_static_scan" in background_scan and "knownMalware" in background_scan and "اسکن ناقص" in background_scan,
-    "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12,TimeUnit.HOURS" in scheduler,
+    "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12, TimeUnit.HOURS" in scheduler,
     "automatic updater uses encrypted saved credentials and both threat feeds": "AndroidKeyStore" in worker and "novashield_intel_credentials" in worker and "ThreatIntel.refreshMalwareBazaar" in worker and "ThreatIntel.refreshUrlhaus" in worker,
 
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
@@ -47,7 +47,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.0.0": "versionName '3.0.0'" in gradle and "versionCode 24" in gradle,
+    "release version is 3.0.0": "versionName '3.0.0'" in gradle and "versionCode 25" in gradle,
     "release signing is mandatory": "if (!hasReleaseSigning)" in gradle and "signingConfigs.debug" not in gradle,
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
