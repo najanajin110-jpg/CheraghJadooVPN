@@ -34,6 +34,14 @@ jobs:
       - name: Compile and assemble debug validation build
         run: gradle --no-daemon assembleDebug
 
+      - name: Upload debug-signed APK for personal testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaShield2090-v2.9.0-debug-signed
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     needs: compile-check
     runs-on: ubuntu-latest
