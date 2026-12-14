@@ -42,6 +42,81 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+  ephemeral-test-signing:
+    needs: compile-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate temporary test-signing identity
+        env:
+          TEST_STORE_PASSWORD: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          KEY_PASSWORD="$(openssl rand -hex 24)"
+          KEYSTORE="$RUNNER_TEMP/novashield-temporary-test.jks"
+          keytool -genkeypair -noprompt -v \
+            -keystore "$KEYSTORE" -storetype JKS \
+            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -alias novashield-temporary-test \
+            -keyalg RSA -keysize 3072 -validity 30 \
+            -dname "CN=NovaShield Temporary Test,O=Local Testing,C=US"
+          {
+            echo "NOVASHIELD_KEYSTORE_FILE=$KEYSTORE"
+            echo "NOVASHIELD_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "NOVASHIELD_KEY_ALIAS=novashield-temporary-test"
+            echo "NOVASHIELD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build temporarily signed release variant
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify temporary test signature and package
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/signature.txt"
+          grep -Eq 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='com.novashield.guardian2090'"
+          mkdir -p dist
+          cp "$APK" dist/NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk
+          grep 'Signer #1 certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" > dist/SIGNING-CERTIFICATE.txt
+          (cd dist && sha256sum NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk > SHA256SUMS.txt)
+          cat > dist/NOTICE.txt <<'EOF'
+          TEMPORARY TEST SIGNATURE ONLY.
+          This APK is signed with a one-run CI key that is intentionally discarded.
+          It is not an official publisher identity and cannot receive signed updates
+          from a later workflow run. Do not distribute it as a production release.
+          EOF
+
+      - name: Upload temporary test-signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED
+          path: |
+            dist/NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk
+            dist/SIGNING-CERTIFICATE.txt
+            dist/SHA256SUMS.txt
+            dist/NOTICE.txt
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     needs: compile-check
     runs-on: ubuntu-latest
