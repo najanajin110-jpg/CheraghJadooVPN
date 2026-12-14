@@ -36,7 +36,7 @@ public class ThreatNotificationListener extends NotificationListenerService {
   if(CREDENTIALS.matcher(value).find()){score+=2;reasons.append("درخواست رمز یا کد ورود؛ ");}
   if(PAYMENT.matcher(value).find()){score++;reasons.append("درخواست پرداخت؛ ");}
   if(PRIZE.matcher(value).find()){score++;reasons.append("وعده جایزه؛ ");}
-  if(score<2)return;
+  if(score<1)return;
   String blockedDomain="";
   // Only high-confidence combinations are added to the local DNS blocklist; no app is force-stopped.
   if(score>=3){
@@ -59,7 +59,7 @@ public class ThreatNotificationListener extends NotificationListenerService {
   if(!blockedDomain.isEmpty())reasons.append("دامنه ").append(blockedDomain).append(" به فهرست مسدودسازی DNS افزوده شد؛ اعمال آن نیازمند فعال‌بودن محافظ DNS است؛ ");
   String packageName=sbn.getPackageName(), appName=packageName;
   try{appName=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(packageName,0)).toString();}catch(Exception ignored){}
-  String level=score>=3?"احتمال خطر بالاتر":"نیازمند بررسی";
+  String level=score>=3?"احتمال خطر بالاتر":"پیوند یا نشانه نیازمند بررسی";
   long when=System.currentTimeMillis();
   try{
    android.content.SharedPreferences prefs=getSharedPreferences("novashield_alerts",MODE_PRIVATE);
