@@ -15,6 +15,9 @@ install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/Packag
 
 checks = {
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
+    "notification alerts are persisted for review": 'novashield_alerts' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "getSecurityAlerts" in main,
+    "notification alerts open the review screen directly": "open_security_alerts" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "onSecurityAlertFocus" in (root / "app/src/main/assets/index.html").read_text(),
+    "high-confidence notification links are added to DNS denylist": "score>=3" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and '"blocked_domains"' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
     "WebView blocks mixed-content downgrade requests": "MIXED_CONTENT_NEVER_ALLOW" in main,
     "WebView cannot open unsolicited JavaScript windows": "setJavaScriptCanOpenWindowsAutomatically(false)" in main and "setSupportMultipleWindows(false)" in main,
     "WebView Safe Browsing is enabled on supported Android versions": "setSafeBrowsingEnabled(true)" in main and "Build.VERSION_CODES.O" in main,
