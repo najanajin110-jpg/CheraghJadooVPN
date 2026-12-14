@@ -36,6 +36,7 @@ public class SmsThreatReceiver extends BroadcastReceiver {
             if (text.trim().isEmpty()) return;
             int score = 0;
             StringBuilder reasons = new StringBuilder();
+            boolean knownThreat = false;
             if (URGENCY.matcher(text).find()) { score++; reasons.append("فشار زمانی یا تهدید؛ "); }
             if (CREDENTIALS.matcher(text).find()) { score += 2; reasons.append("درخواست رمز یا کد ورود؛ "); }
             if (MONEY.matcher(text).find()) { score++; reasons.append("درخواست پرداخت یا انتقال وجه؛ "); }
@@ -50,21 +51,22 @@ public class SmsThreatReceiver extends BroadcastReceiver {
                     Uri uri = Uri.parse(candidate);
                     if (uri.getHost() != null && uri.getUserInfo() == null) {
                         host = IDN.toASCII(uri.getHost().toLowerCase(Locale.ROOT));
-                        boolean threat = false;
                         for (String domain : ThreatIntel.getThreatDomains(context))
-                            if (host.equals(domain) || host.endsWith("." + domain)) { threat = true; break; }
+                            if (host.equals(domain) || host.endsWith("." + domain)) { knownThreat = true; break; }
                         java.util.Set<String> blocked = context.getSharedPreferences("novashield_dns", Context.MODE_PRIVATE)
                                 .getStringSet("blocked_domains", java.util.Collections.emptySet());
+                        boolean userBlocked = false;
                         if (blocked != null) for (String domain : blocked)
-                            if (host.equals(domain) || host.endsWith("." + domain)) { threat = true; break; }
-                        if (threat) { score = Math.max(score, 5); reasons.append("دامنه با فهرست تهدید یا مسدودسازی محلی تطبیق دارد؛ "); }
+                            if (host.equals(domain) || host.endsWith("." + domain)) { userBlocked = true; break; }
+                        if (knownThreat) { score = Math.max(score, 5); reasons.append("دامنه با فهرست تهدید تازه URLhaus تطبیق دارد؛ "); }
+                        else if (userBlocked) { score = Math.max(score, 1); reasons.append("دامنه در فهرست مسدودسازی محلی است؛ "); }
                         else reasons.append("پیوند دارد؛ تطبیق تهدید شناخته‌شده پیدا نشد و سلامت قطعی نیست؛ ");
                     } else { score++; reasons.append("پیوند ناقص یا غیرمعمول؛ "); }
                 } catch (Exception e) { score++; reasons.append("پیوند قابل اعتبارسنجی نیست؛ "); }
             }
             String masked = mask(sender);
-            String level = score >= 5 ? "malicious" : score > 0 ? "review" : "unknown";
-            String title = score >= 5 ? "NovaShield: پیامک با نشانه تهدید شناخته‌شده"
+            String level = knownThreat ? "malicious" : score > 0 ? "review" : "unknown";
+            String title = knownThreat ? "NovaShield: پیامک دارای دامنه مخرب شناخته‌شده"
                     : score > 0 ? "NovaShield: پیامک نیازمند احتیاط"
                     : "NovaShield: پیامک بررسی اولیه شد";
             String detail = "فرستنده: " + masked + "\n" +
