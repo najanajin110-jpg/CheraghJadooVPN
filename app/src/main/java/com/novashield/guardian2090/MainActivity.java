@@ -185,6 +185,10 @@ public class MainActivity extends Activity {
         String shared = null;
         if (Intent.ACTION_SEND.equals(intent.getAction())) shared = intent.getStringExtra(Intent.EXTRA_TEXT);
         else if (Intent.ACTION_PROCESS_TEXT.equals(intent.getAction())) shared = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) == null ? null : intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString();
+        else if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            shared = intent.getData().toString();
+            intent.setData(null);
+        }
         if (shared == null || shared.trim().isEmpty()) return;
         final String value = shared.trim();
         intent.removeExtra(Intent.EXTRA_TEXT);
