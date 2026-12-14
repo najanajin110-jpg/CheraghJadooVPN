@@ -15,6 +15,8 @@ install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/Packag
 
 checks = {
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
+    "native Base64 text callbacks decode UTF-8 before passing Persian strings to WebView": "decodeBase64Utf8(atob('" in main and "function decodeBase64Utf8(binary)" in (root / "app/src/main/assets/index.html").read_text(),
+    "notification alert detail lines use actual line breaks": "'\\\\\\\\nامتیاز نشانه‌ها:" not in (root / "app/src/main/assets/index.html").read_text(),
     "notification alerts are persisted for review": 'novashield_alerts' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "getSecurityAlerts" in main,
     "notification alerts open the review screen directly": "open_security_alerts" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "onSecurityAlertFocus" in (root / "app/src/main/assets/index.html").read_text(),
     "high-confidence notification links are added to DNS denylist": "score>=3" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and '"blocked_domains"' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
