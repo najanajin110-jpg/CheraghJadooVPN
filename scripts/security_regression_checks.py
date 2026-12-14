@@ -26,7 +26,7 @@ checks = {
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
     "native ELF scanning has an independent hard byte budget": "MAX_NATIVE_BYTES = 24 * 1024 * 1024" in scanner and "nativeScannedBytes >= MAX_NATIVE_BYTES" in scanner,
-    "native library screening validates ELF headers": "nativeBytes[0] == 0x7f" in scanner and '"E"' not in "",
+    "native library screening validates ELF headers": "nativeBytes[0] == 0x7f" in scanner and "nativeBytes[1] == 'E'" in scanner,
     "native scanner checks known instrumentation markers": '"frida-gadget"' in scanner and '"gum-js-loop"' in scanner,
     "user-selected APK import has a hard size limit": "MAX_APK_BYTES = 256L * 1024L * 1024L" in apk_analyzer and "size > MAX_APK_BYTES" in apk_analyzer,
     "APK import is hashed during the bounded copy": "sha.update(buffer, 0, n)" in apk_analyzer and "temp.length() != size" in apk_analyzer,
