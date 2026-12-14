@@ -28,6 +28,7 @@
 <aside class="right"><section class="panel"><div class="title">گزارش بررسی فایل</div><div class="num">—</div><div class="note">هنوز فایلی بررسی نشده است.</div><div class="chart"></div><div class="note" id="auditLog">گزارش بررسی‌ها پس از استفاده اینجا ثبت می‌شود.</div></section><section class="panel"><div class="title">وضعیت شبکه</div><div class="ai" id="networkResult">برای مشاهده وضعیت اتصال لمس کن.</div><button class="action" onclick="networkCheck()">بررسی شبکه</button></section><section class="panel"><div class="title">نگهبان حریم خصوصی</div><div class="green">● ابزارهای محلی آماده‌اند</div><p class="ai">پایش پس‌زمینه فقط وضعیت شبکه و رویدادهای داخلی قابل‌دسترسی را بررسی می‌کند؛ پیام‌ها و فایل‌های برنامه‌های دیگر خوانده نمی‌شوند.</p><button class="action" onclick="openSettings()">بازکردن تنظیمات برنامه</button></section></aside>
 </div></div><div class="toast" id="toast"></div>
 <script>
+function decodeBase64Utf8(binary){try{return decodeURIComponent(Array.prototype.map.call(binary,c=>'%'+('0'+c.charCodeAt(0).toString(16)).slice(-2)).join(''))}catch(e){return binary}}
 const toast=document.getElementById('toast');function msg(t){toast.textContent=t;toast.style.display='block';clearTimeout(window.tm);window.tm=setTimeout(()=>toast.style.display='none',2600)}
 function result(t){document.getElementById('nativeResult').textContent=t}
 function goDashboard(){window.scrollTo({top:0,behavior:'smooth'});setActiveNav(0)}
