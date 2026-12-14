@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
                 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
         boolean listener = hasNotificationAccess();
         boolean sms = Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.RECEIVE_SMS") == PackageManager.PERMISSION_GRANTED;
-        boolean calls = isCallScreeningRoleHeld();
+        boolean calls = new NativeTools().isCallScreeningRoleHeld();
         sendJs("onPermissionStatus(" + notifications + "," + listener + ");");
         sendJs("onMonitoringPermissionStatus(" + notifications + "," + listener + "," + sms + "," + calls + ");");
     }
