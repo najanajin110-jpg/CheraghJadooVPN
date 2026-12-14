@@ -139,7 +139,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (webView != null) webView.postDelayed(() -> refreshPermissionStatus(), 250);
+        if (webView != null) webView.postDelayed(() -> {
+            refreshPermissionStatus();
+            String encoded = Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onSecurityAlertsLoaded(atob('" + encoded + "'));");
+        }, 250);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null && intent != null && intent.getBooleanExtra("open_security_alerts", false)) {
+            String focus = intent.getStringExtra("alert_package");
+            String encoded = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onSecurityAlertFocus(atob('" + encoded + "'));");
+            intent.removeExtra("open_security_alerts");
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -160,6 +175,10 @@ public class MainActivity extends Activity {
             for (byte b : bytes) hex.append(String.format(java.util.Locale.US, "%02x", b & 255));
             return hex.toString();
         } catch (Exception e) { return ""; }
+    }
+
+    private String getSecurityAlertsJson() {
+        return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
     }
 
     private final class NativeTools {
