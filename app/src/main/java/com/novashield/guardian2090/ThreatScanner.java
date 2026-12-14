@@ -22,7 +22,12 @@ import java.util.regex.Pattern;
  * antivirus engine and it cannot prove that an APK is safe or malicious.
  */
 public final class ThreatScanner {
+    private static final long MAX_APK_BYTES = 256L * 1024L * 1024L;
+    private static final long MAX_ENTRY_BYTES = 128L * 1024L * 1024L;
+    private static final long MAX_TOTAL_UNCOMPRESSED_BYTES = 512L * 1024L * 1024L;
+    private static final long MAX_COMPRESSION_RATIO = 100L;
     private static final int MAX_DEX_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_NATIVE_BYTES = 24 * 1024 * 1024;
     private static final int MAX_ZIP_ENTRIES = 10000;
     private static final int MAX_FINDINGS = 24;
     private ThreatScanner() {}
@@ -53,6 +58,9 @@ public final class ThreatScanner {
 
     public static Result scan(File apk, PackageInfo info) throws Exception {
         if (apk == null || !apk.isFile() || !apk.canRead()) throw new IllegalArgumentException("APK is not readable");
+        if (apk.length() <= 0 || apk.length() > MAX_APK_BYTES) {
+            throw new IllegalArgumentException("APK size is outside the safe scanning limit; no clean verdict can be issued.");
+        }
         String hash = sha256(apk);
         List<String> findings = new ArrayList<>();
         int score = 0;
@@ -99,7 +107,9 @@ public final class ThreatScanner {
 
         int dexFiles = 0;
         int scannedBytes = 0;
+        int nativeScannedBytes = 0;
         int entryCount = 0;
+        long totalUncompressedBytes = 0L;
         boolean scanComplete = true;
         try (ZipFile zip = new ZipFile(apk)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -111,10 +121,61 @@ public final class ThreatScanner {
                 }
                 ZipEntry entry = entries.nextElement();
                 if (entry.isDirectory()) continue;
+                long uncompressed = entry.getSize();
+                long compressed = entry.getCompressedSize();
+                if (uncompressed < 0 || compressed < 0) {
+                    score += add(findings, 3, "اندازه یکی از ورودی‌های فشرده‌سازی قابل‌تأیید نبود؛ اسکن ناقص علامت‌گذاری شد.");
+                    scanComplete = false;
+                    continue;
+                }
+                totalUncompressedBytes += uncompressed;
+                if (uncompressed > MAX_ENTRY_BYTES || totalUncompressedBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                    score += add(findings, 8, "محدودیت اندازه محتوای بازشده ZIP رد شد؛ برای جلوگیری از مصرف بیش‌ازحد منابع، ادامه اسکن متوقف شد.");
+                    scanComplete = false;
+                    break;
+                }
+                if (uncompressed > 1024L * 1024L
+                        && (compressed == 0 || uncompressed / Math.max(1L, compressed) > MAX_COMPRESSION_RATIO)) {
+                    score += add(findings, 8, "نسبت فشرده‌سازی غیرعادی در یکی از ورودی‌های ZIP دیده شد؛ احتمال فایل فشرده‌سازی‌شده مخرب یا غیرعادی بررسی شود.");
+                    scanComplete = false;
+                    continue;
+                }
                 String name = entry.getName().toLowerCase(Locale.ROOT);
                 if ((name.startsWith("assets/") || name.startsWith("res/raw/"))
                         && (name.endsWith(".apk") || name.endsWith(".dex") || name.endsWith(".jar"))) {
                     score += add(findings, 8, "فایل اجرایی ثانویه در مسیر منابع/دارایی‌ها جاسازی شده است: " + safeName(entry.getName()));
+                }
+                if (name.endsWith(".so") && name.contains("/lib/")) {
+                    if (nativeScannedBytes >= MAX_NATIVE_BYTES) {
+                        score += add(findings, 3, "سقف بررسی کتابخانه‌های بومی تکمیل شد؛ بخشی از فایل‌های native بررسی نشدند.");
+                        scanComplete = false;
+                        continue;
+                    }
+                    int remainingNative = MAX_NATIVE_BYTES - nativeScannedBytes;
+                    int requested = (int) Math.min(entry.getSize(), (long) remainingNative);
+                    byte[] nativeBytes;
+                    try (java.io.InputStream in = zip.getInputStream(entry)) {
+                        nativeBytes = readLimited(in, requested);
+                    }
+                    nativeScannedBytes += nativeBytes.length;
+                    if (nativeBytes.length < entry.getSize()) {
+                        score += add(findings, 3, "بررسی کتابخانه native به سقف اندازه رسید؛ نتیجه این بخش ناقص است.");
+                        scanComplete = false;
+                    }
+                    if (!hasValidElfHeader(nativeBytes)) {
+                        score += add(findings, 5, "فایل با پسوند کتابخانه native دارای سرآیند معتبر ELF نبود: " + safeName(entry.getName()));
+                    }
+                    String nativeText = new String(nativeBytes, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
+                    if (containsAny(nativeText, "frida-gadget", "gum-js-loop", "libfrida")) {
+                        score += add(findings, 18, "نشانه مشخص ابزار instrumentation به نام Frida در کتابخانه native پیدا شد.");
+                    }
+                    if (containsAny(nativeText, "xposedbridge", "libsubstrate", "substratehook")) {
+                        score += add(findings, 10, "نشانه چارچوب hook کردن فرایندها در کتابخانه native پیدا شد؛ کاربرد آن باید بررسی شود.");
+                    }
+                    if (containsAny(nativeText, "/system/bin/sh", "execve", "ptrace")
+                            && containsAny(nativeText, "https://", "http://", "socket", "connect")) {
+                        score += add(findings, 8, "ترکیب اجرای فرمان یا ردیابی فرایند با قابلیت ارتباط شبکه‌ای در کتابخانه native دیده شد.");
+                    }
                 }
                 if (name.matches("classes([0-9]+)?\\.dex")) {
                     dexFiles++;
@@ -158,6 +219,18 @@ public final class ThreatScanner {
                 : "نشانه شناخته‌شده‌ای پیدا نشد — سالم‌بودن تضمین نمی‌شود";
         if (!scanComplete) verdict += " (اسکن ناقص)";
         return new Result(score, verdict, findings, hash);
+    }
+
+    private static boolean hasValidElfHeader(byte[] b) {
+        if (b == null || b.length < 52 || b[0] != 0x7f || b[1] != 'E' || b[2] != 'L' || b[3] != 'F') return false;
+        int elfClass = b[4] & 0xff;
+        int data = b[5] & 0xff;
+        if ((elfClass != 1 && elfClass != 2) || (data != 1 && data != 2) || (b[6] & 0xff) != 1) return false;
+        if (elfClass == 2 && b.length < 64) return false;
+        int machine = data == 1 ? ((b[19] & 0xff) << 8) | (b[18] & 0xff)
+                : ((b[18] & 0xff) << 8) | (b[19] & 0xff);
+        // Common Android/Linux ELF machine IDs: x86, ARM, x86_64, AArch64, RISC-V.
+        return machine == 3 || machine == 40 || machine == 62 || machine == 183 || machine == 243;
     }
 
     private static boolean has(PackageInfo p, String permission) {

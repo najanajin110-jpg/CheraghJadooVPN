@@ -98,6 +98,8 @@ public final class DnsGuardVpnService extends VpnService {
         if(ihl<20 || length<ihl+8+12) return null;
         int total=u16(p,2);
         if(total>length || total<ihl+8+12) return null;
+        // Fragmented IPv4 datagrams are not reassembled by this minimal DNS tunnel.
+        if((u16(p,6)&0x3fff)!=0) return null;
         int srcPort=u16(p,ihl), dstPort=u16(p,ihl+2);
         if(dstPort!=53) return null;
         int udpLen=u16(p,ihl+4);
@@ -105,7 +107,9 @@ public final class DnsGuardVpnService extends VpnService {
         byte[] query=Arrays.copyOfRange(p,ihl+8,ihl+udpLen);
         String domain=readDomain(query);
         if(domain==null) return null;
-        byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
+        boolean blocked=isBlocked(domain);
+        if(blocked) reportBlockedDomain(domain);
+        byte[] dnsResponse=blocked?makeNxDomain(query):forwardDns(query);
         if(dnsResponse==null) return null;
         return makeIpv4UdpResponse(p,srcPort,dnsResponse);
     }
@@ -120,13 +124,17 @@ public final class DnsGuardVpnService extends VpnService {
         byte[] query=Arrays.copyOfRange(p,48,40+udpLen);
         String domain=readDomain(query);
         if(domain==null) return null;
-        byte[] dnsResponse=isBlocked(domain)?makeNxDomain(query):forwardDns(query);
+        boolean blocked=isBlocked(domain);
+        if(blocked) reportBlockedDomain(domain);
+        byte[] dnsResponse=blocked?makeNxDomain(query):forwardDns(query);
         if(dnsResponse==null) return null;
         return makeIpv6UdpResponse(p,srcPort,dnsResponse);
     }
 
     private String readDomain(byte[] dns) {
-        if(dns.length<17 || (dns[2]&0x80)!=0 || u16(dns,4)<1) return null;
+        if(dns==null || dns.length<17 || dns.length>4096) return null;
+        int flags=u16(dns,2);
+        if((flags&0x8000)!=0 || (flags&0x7800)!=0 || u16(dns,4)!=1) return null;
         StringBuilder s=new StringBuilder(); int i=12;
         while(i<dns.length) {
             int len=dns[i++]&255;
@@ -135,12 +143,80 @@ public final class DnsGuardVpnService extends VpnService {
             if(s.length()>0) s.append('.');
             for(int j=0;j<len;j++) {
                 int c=dns[i++]&255;
-                if(c<33 || c>126) return null;
+                if(c<33 || c>126 || c=='/' || c=='\\') return null;
                 s.append((char)c);
             }
         }
-        if(i+4>dns.length || s.length()==0) return null;
-        return s.toString().toLowerCase(Locale.ROOT);
+        if(i+4>dns.length || s.length()==0 || u16(dns,i+2)!=1) return null;
+        String domain=s.toString().toLowerCase(Locale.ROOT);
+        if(domain.length()>253 || !domain.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) return null;
+        return domain;
+    }
+
+    private int dnsQuestionEnd(byte[] dns) {
+        if(dns==null || dns.length<17) return -1;
+        int i=12;
+        while(i<dns.length) {
+            int len=dns[i++]&255;
+            if(len==0) break;
+            if((len&0xC0)!=0 || len>63 || i+len>dns.length) return -1;
+            i+=len;
+        }
+        return i+4<=dns.length?i+4:-1;
+    }
+
+    private boolean validDnsResponse(byte[] query, byte[] response) {
+        if(query==null || response==null || response.length<17 || response.length>4096) return false;
+        if(u16(query,0)!=u16(response,0)) return false;
+        int qFlags=u16(query,2), rFlags=u16(response,2);
+        if((rFlags&0x8000)==0 || (rFlags&0x7800)!=(qFlags&0x7800) || u16(response,4)!=1) return false;
+        int qEnd=dnsQuestionEnd(query), rEnd=dnsQuestionEnd(response);
+        if(qEnd<0 || rEnd<0 || qEnd-12!=rEnd-12) return false;
+        for(int i=12;i<qEnd;i++) if(query[i]!=response[i]) return false;
+        return true;
+    }
+
+    private void reportBlockedDomain(String domain) {
+        if(domain==null || domain.isEmpty()) return;
+        long now=System.currentTimeMillis();
+        android.content.SharedPreferences prefs=getSharedPreferences("novashield_dns_events",MODE_PRIVATE);
+        String key=domain.replaceAll("[^A-Za-z0-9]","_");
+        long last=prefs.getLong(key,0L);
+        if(now-last<6L*60L*60L*1000L) return;
+        prefs.edit().putLong(key,now).apply();
+        String reason="درخواست DNS برای دامنه‌ای در فهرست تهدید یا مسدودسازی محلی شناسایی و پیش از دریافت پاسخ مسدود شد.";
+        try {
+            android.content.SharedPreferences alerts=getSharedPreferences("novashield_alerts",MODE_PRIVATE);
+            org.json.JSONArray old=new org.json.JSONArray(alerts.getString("items","[]"));
+            org.json.JSONArray next=new org.json.JSONArray();
+            org.json.JSONObject item=new org.json.JSONObject();
+            item.put("id",now); item.put("package",""); item.put("app","محافظ DNS NovaShield");
+            item.put("title","ارتباط دامنه مسدود شد"); item.put("reasons",reason);
+            item.put("score",100); item.put("time",now); item.put("blockedDomain",domain);
+            next.put(item);
+            for(int i=0;i<old.length() && i<29;i++) next.put(old.getJSONObject(i));
+            alerts.edit().putString("items",next.toString()).apply();
+        } catch(Exception ignored) {}
+        try {
+            android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if(nm==null) return;
+            String channel="novashield_dns_threats";
+            if(Build.VERSION.SDK_INT>=26) {
+                android.app.NotificationChannel ch=new android.app.NotificationChannel(channel,"مسدودسازی تهدیدهای شبکه",android.app.NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("هشدار درباره دامنه‌هایی که محافظ DNS مسدود کرده است.");
+                nm.createNotificationChannel(ch);
+            }
+            Intent open=new Intent(this,MainActivity.class).putExtra("open_security_alerts",true)
+                .putExtra("alert_domain",domain).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            android.app.PendingIntent tap=android.app.PendingIntent.getActivity(this,(domain.hashCode()&0x7fffffff),open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?android.app.PendingIntent.FLAG_IMMUTABLE:0));
+            android.app.Notification.Builder n=Build.VERSION.SDK_INT>=26?new android.app.Notification.Builder(this,channel):new android.app.Notification.Builder(this);
+            n.setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("NovaShield: ارتباط مشکوک مسدود شد")
+                .setContentText(domain+" • برای مشاهده جزئیات لمس کن")
+                .setStyle(new android.app.Notification.BigTextStyle().bigText("دامنه: "+domain+"\\n"+reason+"\\nبرنامهٔ مبدأ از بسته‌های DNS قابل تشخیص نیست."))
+                .setContentIntent(tap).setAutoCancel(true);
+            nm.notify(domain.hashCode(),n.build());
+        } catch(Exception ignored) {}
     }
 
     private boolean isBlocked(String domain) {
@@ -174,10 +250,12 @@ public final class DnsGuardVpnService extends VpnService {
                 protect(socket);
                 socket.setSoTimeout(1800);
                 byte[] buf=new byte[4096];
-                socket.send(new DatagramPacket(q,q.length,InetAddress.getByName(server),53));
+                socket.connect(InetAddress.getByName(server),53);
+                socket.send(new DatagramPacket(q,q.length));
                 DatagramPacket recv=new DatagramPacket(buf,buf.length);
                 socket.receive(recv);
-                return Arrays.copyOf(recv.getData(),recv.getLength());
+                byte[] response=Arrays.copyOf(recv.getData(),recv.getLength());
+                if(validDnsResponse(q,response)) return response;
             } catch(Exception ignored) {
             } finally { if(socket!=null) socket.close(); }
         }

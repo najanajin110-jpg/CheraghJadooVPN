@@ -1,17 +1,116 @@
 name: NovaShield 2090 Release
+# Rebuild and validate each security-hardening commit before publishing test artifacts.
 
 on:
   push:
-    branches: [ "main", "security-hardening-2.8.0" ]
+    branches: [ "main", "security-hardening-2.8.0", "antivirus-hardening-2.9.0" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "security-hardening-2.8.0" ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Security regression checks
+        run: python3 scripts/security_regression_checks.py
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile and assemble debug validation build
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload debug-signed APK for personal testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaShield2090-v2.9.0-debug-signed
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+
+  ephemeral-test-signing:
+    needs: compile-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build and verify with one-run temporary test key
+        run: |
+          set -euo pipefail
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          KEY_PASSWORD="$(openssl rand -hex 24)"
+          KEYSTORE="$RUNNER_TEMP/novashield-temporary-test.jks"
+          keytool -genkeypair -noprompt -v \
+            -keystore "$KEYSTORE" -storetype JKS \
+            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -alias novashield-temporary-test \
+            -keyalg RSA -keysize 3072 -validity 30 \
+            -dname "CN=NovaShield Temporary Test,O=Local Testing,C=US" \
+            >/dev/null 2>&1
+          export NOVASHIELD_KEYSTORE_FILE="$KEYSTORE"
+          export NOVASHIELD_KEYSTORE_PASSWORD="$STORE_PASSWORD"
+          export NOVASHIELD_KEY_ALIAS="novashield-temporary-test"
+          export NOVASHIELD_KEY_PASSWORD="$KEY_PASSWORD"
+          gradle --no-daemon assembleRelease
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/signature.txt"
+          grep -Eq 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='com.novashield.guardian2090'"
+          mkdir -p dist
+          cp "$APK" dist/NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk
+          grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" | head -n 1 > dist/SIGNING-CERTIFICATE.txt
+          (cd dist && sha256sum NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk > SHA256SUMS.txt)
+          cat > dist/NOTICE.txt <<'EOF'
+          TEMPORARY TEST SIGNATURE ONLY.
+          This APK is signed with a one-run CI key that is intentionally discarded.
+          It is not an official publisher identity and cannot receive signed updates
+          from a later workflow run. Do not distribute it as a production release.
+          EOF
+
+      - name: Upload temporary test-signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED
+          path: |
+            dist/NovaShield2090-v2.9.0-TEMPORARY-TEST-SIGNED.apk
+            dist/SIGNING-CERTIFICATE.txt
+            dist/SHA256SUMS.txt
+            dist/NOTICE.txt
+          if-no-files-found: error
+          retention-days: 14
+
   release:
+    needs: compile-check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -53,20 +152,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.NOVASHIELD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "${KEYSTORE_BASE64}" ]; then
-            if [ -z "${STORE_PASSWORD}" ] || [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASSWORD}" ]; then
-              echo "::error::Signing keystore exists but one or more signing secrets are missing."
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required release-signing secret ${name} is missing."
               exit 1
             fi
-            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/novashield-release.jks"
-            test -s "${RUNNER_TEMP}/novashield-release.jks"
-            keytool -list -keystore "${RUNNER_TEMP}/novashield-release.jks" -storepass "${STORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null
-            echo "NOVASHIELD_KEYSTORE_FILE=${RUNNER_TEMP}/novashield-release.jks" >> "${GITHUB_ENV}"
-            echo "NOVASHIELD_SIGNED=true" >> "${GITHUB_ENV}"
-          else
-            echo "NOVASHIELD_SIGNED=false" >> "${GITHUB_ENV}"
-            echo "::notice::No release keystore configured; building with the temporary debug signing key."
-          fi
+          done
+          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/novashield-release.jks"
+          test -s "${RUNNER_TEMP}/novashield-release.jks"
+          keytool -list -keystore "${RUNNER_TEMP}/novashield-release.jks" -storepass "${STORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null
+          echo "NOVASHIELD_KEYSTORE_FILE=${RUNNER_TEMP}/novashield-release.jks" >> "${GITHUB_ENV}"
 
       - name: Build release APK
         env:
@@ -82,38 +177,30 @@ jobs:
           test -n "$APK"
           test -s "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.txt
+          grep -Eq 'certificate SHA-256 digest:' /tmp/apk-signature.txt
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "package: name='com.novashield.guardian2090'" /tmp/apk-badging.txt
           grep -q "sdkVersion:'24'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'33'" /tmp/apk-badging.txt
           mkdir -p dist
-          cp "$APK" dist/NovaShield2090-v2.8.1.apk
+          cp "$APK" dist/NovaShield2090-v2.9.0.apk
           cat > dist/INSTALL.txt <<'EOF'
-          NovaShield 2090 v2.8.1
+          NovaShield 2090 v2.9.0
           Package: com.novashield.guardian2090
           Minimum Android: 7.0 (API 24)
           Target Android: 13 (API 33)
-          Install the APK file on the phone. Do not try to install the ZIP itself.
-          If Android still reports "App not installed", keep this file and send the exact install error/log.
+          Install only the signed APK. Verify SHA256SUMS.txt before installation.
           EOF
-          (cd dist && sha256sum NovaShield2090-v2.8.1.apk > SHA256SUMS.txt)
-          (cd dist && zip -9 -j ../NovaShield2090-v2.8.1.zip NovaShield2090-v2.8.1.apk INSTALL.txt SHA256SUMS.txt)
-
-      - name: Set artifact label
-        run: |
-          if [ "$NOVASHIELD_SIGNED" = "true" ]; then
-            echo "APK_NAME=NovaShield2090-release-production-signed" >> "$GITHUB_ENV"
-          else
-            echo "APK_NAME=NovaShield2090-release-installable-debug-key" >> "$GITHUB_ENV"
-          fi
+          (cd dist && sha256sum NovaShield2090-v2.9.0.apk > SHA256SUMS.txt)
+          (cd dist && zip -9 -j ../NovaShield2090-v2.9.0.zip NovaShield2090-v2.9.0.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Upload install files
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v2.8.1-install-files
+          name: NovaShield2090-v2.9.0-signed-install-files
           path: |
-            dist/NovaShield2090-v2.8.1.apk
-            NovaShield2090-v2.8.1.zip
+            dist/NovaShield2090-v2.9.0.apk
+            NovaShield2090-v2.9.0.zip
           if-no-files-found: error
           retention-days: 30

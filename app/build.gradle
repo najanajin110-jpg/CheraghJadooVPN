@@ -8,6 +8,7 @@ def releaseKeyAlias = System.getenv("NOVASHIELD_KEY_ALIAS")
 def releaseKeyPassword = System.getenv("NOVASHIELD_KEY_PASSWORD")
 def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
+
 android {
     namespace 'com.novashield.guardian2090'
     compileSdk 35
@@ -16,13 +17,13 @@ android {
         applicationId 'com.novashield.guardian2090'
         minSdk 24
         targetSdk 33
-        versionCode 23
-        versionName '2.8.1'
+        versionCode 24
+        versionName '2.9.0'
     }
 
     signingConfigs {
-        if (hasReleaseSigning) {
-            release {
+        release {
+            if (hasReleaseSigning) {
                 storeFile file(releaseStoreFile)
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
@@ -34,7 +35,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+            if (hasReleaseSigning) signingConfig signingConfigs.release
         }
     }
 
@@ -47,4 +48,19 @@ android {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'
+    implementation 'androidx.work:work-runtime:2.10.1'
+}
+
+tasks.register("validateReleaseSigning") {
+    doLast {
+        if (!hasReleaseSigning) {
+            throw new GradleException("Release signing is required. Refusing to create a release APK with the debug key.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
+        dependsOn("validateReleaseSigning")
+    }
 }
