@@ -258,9 +258,15 @@ public class MainActivity extends Activity {
                 for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
                 java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
                 if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                // Uri.getUserInfo() was rejected above; avoid backtracking regexes on untrusted URLs.
+                String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
+                boolean credentialLike = uri.getUserInfo() != null;
+                boolean keywordLike = lowerHost.contains("login") || lowerHost.contains("verify")
+                        || lowerHost.contains("secure") || lowerHost.contains("account")
+                        || lowerHost.contains("wallet") || lowerHost.contains("update")
+                        || lowerHost.contains("support");
                 boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
-                        || value.matches("(?i).*https?://[^/]*@.*")
-                        || host.matches("(?i).*(login|verify|secure|account|wallet|update|support)[0-9-]*\\..*");
+                        || credentialLike || keywordLike;
                 String verdict = known ? "blocked" : suspicious ? "review" : "clear";
                 String reason = known ? "این دامنه در فهرست تهدیدهای شناخته‌شده یا مسدودسازی محلی است."
                         : suspicious ? "نشانه‌های فریب دامنه یا نشانی IP دیده شد؛ هویت سایت تأیید نشده است."
