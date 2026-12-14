@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
             String detail = intent.getStringExtra("detail");
             if (detail == null) detail = active ? "محافظ DNS فعال است." : "محافظ DNS فعال نیست.";
             String encoded = android.util.Base64.encodeToString(detail.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-            sendJs("onDnsGuardState(" + active + ", atob('" + encoded + "'));");
+            sendJs("onDnsGuardState(" + active + ", decodeBase64Utf8(atob('" + encoded + "'));");
         }
     };
     private boolean dnsReceiverRegistered = false;
@@ -72,11 +72,11 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 promptNotificationPermissionOnce();
                 refreshPermissionStatus();
-                sendJs("onSecurityAlertsLoaded(atob('" + Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP) + "'));");
+                sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP) + "'));");
                 if (getIntent() != null && getIntent().getBooleanExtra("open_security_alerts", false)) {
                     String focus = getIntent().getStringExtra("alert_package");
                     String encodedFocus = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                    sendJs("onSecurityAlertFocus(atob('" + encodedFocus + "'));");
+                    sendJs("onSecurityAlertFocus(decodeBase64Utf8(atob('" + encodedFocus + "'));");
                     getIntent().removeExtra("open_security_alerts");
                 }
             }
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         if (webView != null) webView.postDelayed(() -> {
             refreshPermissionStatus();
             String encoded = Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-            sendJs("onSecurityAlertsLoaded(atob('" + encoded + "'));");
+            sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + encoded + "'));");
         }, 250);
     }
 
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         if (webView != null && intent != null && intent.getBooleanExtra("open_security_alerts", false)) {
             String focus = intent.getStringExtra("alert_package");
             String encoded = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-            sendJs("onSecurityAlertFocus(atob('" + encoded + "'));");
+            sendJs("onSecurityAlertFocus(decodeBase64Utf8(atob('" + encoded + "'));");
             intent.removeExtra("open_security_alerts");
         }
     }
@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
                     report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
                 String encoded = Base64.encodeToString(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onInstalledThreatScan(atob('" + encoded + "'));");
+                sendJs("onInstalledThreatScan(decodeBase64Utf8(atob('" + encoded + "'));");
             });
         }
 
@@ -380,7 +380,7 @@ public class MainActivity extends Activity {
                     result = ThreatIntel.lookupMalwareHash(MainActivity.this, key, sha256);
                 } catch (Exception e) { result = "جست‌وجوی آنلاین انجام نشد: " + e.getMessage(); }
                 String encoded = Base64.encodeToString(result.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onMalwareHashLookup(atob('" + encoded + "'));");
+                sendJs("onMalwareHashLookup(decodeBase64Utf8(atob('" + encoded + "'));");
             });
         }
 
@@ -402,7 +402,7 @@ public class MainActivity extends Activity {
                         .append(" | دامنه‌های تهدید: ").append(ThreatIntel.getDomainCount(MainActivity.this));
                 } catch (Exception e) { status.append("به‌روزرسانی اطلاعات تهدید انجام نشد: ").append(e.getMessage()); }
                 String encoded = Base64.encodeToString(status.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onThreatIntelUpdate(atob('" + encoded + "'));");
+                sendJs("onThreatIntelUpdate(decodeBase64Utf8(atob('" + encoded + "'));");
             });
         }
 
@@ -452,7 +452,7 @@ public class MainActivity extends Activity {
                         new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
                     String note = new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
                     String encoded = Base64.encodeToString(note.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                    sendJs("onVaultLoaded(atob('" + encoded + "'));");
+                    sendJs("onVaultLoaded(decodeBase64Utf8(atob('" + encoded + "'));");
                 } catch (Exception e) { sendJs("onNativeResult('خواندن گاوصندوق ممکن نشد؛ ممکن است کلید دستگاه تغییر کرده باشد.');"); }
             });
         }
@@ -494,7 +494,7 @@ public class MainActivity extends Activity {
                 try {
                     String report = ApkAnalyzer.analyze(MainActivity.this, uri);
                     String encoded = Base64.encodeToString(report.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                    sendJs("onFileInspection(atob('" + encoded + "'));");
+                    sendJs("onFileInspection(decodeBase64Utf8(atob('" + encoded + "'));");
                 } catch (Exception e) { sendJs("onFileInspection('خواندن یا بررسی فایل ناموفق بود.');"); }
             });
         }
