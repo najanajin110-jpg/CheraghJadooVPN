@@ -27,6 +27,7 @@ public final class ThreatScanner {
     private static final long MAX_TOTAL_UNCOMPRESSED_BYTES = 512L * 1024L * 1024L;
     private static final long MAX_COMPRESSION_RATIO = 100L;
     private static final int MAX_DEX_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_NATIVE_BYTES = 24 * 1024 * 1024;
     private static final int MAX_ZIP_ENTRIES = 10000;
     private static final int MAX_FINDINGS = 24;
     private ThreatScanner() {}
@@ -106,6 +107,7 @@ public final class ThreatScanner {
 
         int dexFiles = 0;
         int scannedBytes = 0;
+        int nativeScannedBytes = 0;
         int entryCount = 0;
         long totalUncompressedBytes = 0L;
         boolean scanComplete = true;
@@ -142,6 +144,40 @@ public final class ThreatScanner {
                 if ((name.startsWith("assets/") || name.startsWith("res/raw/"))
                         && (name.endsWith(".apk") || name.endsWith(".dex") || name.endsWith(".jar"))) {
                     score += add(findings, 8, "فایل اجرایی ثانویه در مسیر منابع/دارایی‌ها جاسازی شده است: " + safeName(entry.getName()));
+                }
+                if (name.endsWith(".so") && name.contains("/lib/")) {
+                    if (nativeScannedBytes >= MAX_NATIVE_BYTES) {
+                        score += add(findings, 3, "سقف بررسی کتابخانه‌های بومی تکمیل شد؛ بخشی از فایل‌های native بررسی نشدند.");
+                        scanComplete = false;
+                        continue;
+                    }
+                    int remainingNative = MAX_NATIVE_BYTES - nativeScannedBytes;
+                    int requested = (int) Math.min(entry.getSize(), (long) remainingNative);
+                    byte[] nativeBytes;
+                    try (java.io.InputStream in = zip.getInputStream(entry)) {
+                        nativeBytes = readLimited(in, requested);
+                    }
+                    nativeScannedBytes += nativeBytes.length;
+                    if (nativeBytes.length < entry.getSize()) {
+                        score += add(findings, 3, "بررسی کتابخانه native به سقف اندازه رسید؛ نتیجه این بخش ناقص است.");
+                        scanComplete = false;
+                    }
+                    boolean elf = nativeBytes.length >= 4 && nativeBytes[0] == 0x7f
+                            && nativeBytes[1] == 'E' && nativeBytes[2] == 'L' && nativeBytes[3] == 'F';
+                    if (!elf) {
+                        score += add(findings, 5, "فایل با پسوند کتابخانه native دارای سرآیند معتبر ELF نبود: " + safeName(entry.getName()));
+                    }
+                    String nativeText = new String(nativeBytes, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
+                    if (containsAny(nativeText, "frida-gadget", "gum-js-loop", "libfrida")) {
+                        score += add(findings, 18, "نشانه مشخص ابزار instrumentation به نام Frida در کتابخانه native پیدا شد.");
+                    }
+                    if (containsAny(nativeText, "xposedbridge", "libsubstrate", "substratehook")) {
+                        score += add(findings, 10, "نشانه چارچوب hook کردن فرایندها در کتابخانه native پیدا شد؛ کاربرد آن باید بررسی شود.");
+                    }
+                    if (containsAny(nativeText, "/system/bin/sh", "execve", "ptrace")
+                            && containsAny(nativeText, "https://", "http://", "socket", "connect")) {
+                        score += add(findings, 8, "ترکیب اجرای فرمان یا ردیابی فرایند با قابلیت ارتباط شبکه‌ای در کتابخانه native دیده شد.");
+                    }
                 }
                 if (name.matches("classes([0-9]+)?\\.dex")) {
                     dexFiles++;
