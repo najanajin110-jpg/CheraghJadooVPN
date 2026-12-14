@@ -11,7 +11,31 @@ permissions:
   contents: read
 
 jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Security regression checks
+        run: python3 scripts/security_regression_checks.py
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile and assemble debug validation build
+        run: gradle --no-daemon assembleDebug
+
   release:
+    needs: compile-check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
