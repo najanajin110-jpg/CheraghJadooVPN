@@ -54,7 +54,7 @@ checks = {
     "native scanner checks known instrumentation markers": '"frida-gadget"' in scanner and '"gum-js-loop"' in scanner,
     "user-selected APK import has a hard size limit": "MAX_APK_BYTES = 256L * 1024L * 1024L" in apk_analyzer and "size > MAX_APK_BYTES" in apk_analyzer,
     "APK import is hashed during the bounded copy": "sha.update(buffer, 0, n)" in apk_analyzer and "temp.length() != size" in apk_analyzer,
-    "DNS threat domains are logged and notified when blocked": "reportBlockedDomain(domain)" in dns_guard and "novashield_dns_events" in dns_guard and "ارتباط مشکوک مسدود شد" in dns_guard,
+    "DNS threat domains are logged and notified when blocked for IPv4 and IPv6": dns_guard.count("if(blocked) reportBlockedDomain(domain);") == 2 and "novashield_dns_events" in dns_guard and "ارتباط مشکوک مسدود شد" in dns_guard,
     "DNS threat blocks are persisted in the security alert center": '"blockedDomain"' in dns_guard and '"novashield_alerts"' in dns_guard,
     "DNS block notifications are throttled per domain": "6L*60L*60L*1000L" in dns_guard,
     "DNS upstream replies are transaction and question validated": "validDnsResponse(q,response)" in dns_guard and "u16(query,0)!=u16(response,0)" in dns_guard,
