@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
                 }
                 boolean ipHost = host.matches("\\d{1,3}(\\.\\d{1,3}){3}") || host.contains(":");
                 boolean known = false;
-                for (String d : ThreatIntel.getThreatDomains(this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
                 java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
                 if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
                 boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
