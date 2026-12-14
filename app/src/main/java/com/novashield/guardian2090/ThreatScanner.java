@@ -162,9 +162,7 @@ public final class ThreatScanner {
                         score += add(findings, 3, "بررسی کتابخانه native به سقف اندازه رسید؛ نتیجه این بخش ناقص است.");
                         scanComplete = false;
                     }
-                    boolean elf = nativeBytes.length >= 4 && nativeBytes[0] == 0x7f
-                            && nativeBytes[1] == 'E' && nativeBytes[2] == 'L' && nativeBytes[3] == 'F';
-                    if (!elf) {
+                    if (!hasValidElfHeader(nativeBytes)) {
                         score += add(findings, 5, "فایل با پسوند کتابخانه native دارای سرآیند معتبر ELF نبود: " + safeName(entry.getName()));
                     }
                     String nativeText = new String(nativeBytes, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
@@ -221,6 +219,18 @@ public final class ThreatScanner {
                 : "نشانه شناخته‌شده‌ای پیدا نشد — سالم‌بودن تضمین نمی‌شود";
         if (!scanComplete) verdict += " (اسکن ناقص)";
         return new Result(score, verdict, findings, hash);
+    }
+
+    private static boolean hasValidElfHeader(byte[] b) {
+        if (b == null || b.length < 52 || b[0] != 0x7f || b[1] != 'E' || b[2] != 'L' || b[3] != 'F') return false;
+        int elfClass = b[4] & 0xff;
+        int data = b[5] & 0xff;
+        if ((elfClass != 1 && elfClass != 2) || (data != 1 && data != 2) || (b[6] & 0xff) != 1) return false;
+        if (elfClass == 2 && b.length < 64) return false;
+        int machine = data == 1 ? ((b[19] & 0xff) << 8) | (b[18] & 0xff)
+                : ((b[18] & 0xff) << 8) | (b[19] & 0xff);
+        // Common Android/Linux ELF machine IDs: x86, ARM, x86_64, AArch64, RISC-V.
+        return machine == 3 || machine == 40 || machine == 62 || machine == 183 || machine == 243;
     }
 
     private static boolean has(PackageInfo p, String permission) {
