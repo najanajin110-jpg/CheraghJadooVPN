@@ -62,8 +62,6 @@ jobs:
           gradle-version: "8.9"
 
       - name: Generate temporary test-signing identity
-        env:
-          TEST_STORE_PASSWORD: ${{ runner.temp }}
         run: |
           set -euo pipefail
           STORE_PASSWORD="$(openssl rand -hex 24)"
