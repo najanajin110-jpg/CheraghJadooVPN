@@ -47,7 +47,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 2.9.0": "versionName '2.9.0'" in gradle and "versionCode 24" in gradle,
+    "release version is 3.0.0": "versionName '3.0.0'" in gradle and "versionCode 24" in gradle,
     "release signing is mandatory": "if (!hasReleaseSigning)" in gradle and "signingConfigs.debug" not in gradle,
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
