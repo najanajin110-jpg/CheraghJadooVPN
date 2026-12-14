@@ -9,6 +9,8 @@ manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 gradle = (root / "app/build.gradle").read_text()
 workflow = (root / ".github/workflows/android.yml").read_text()
 main = (root / "app/src/main/java/com/novashield/guardian2090/MainActivity.java").read_text()
+apk_analyzer = (root / "app/src/main/java/com/novashield/guardian2090/ApkAnalyzer.java").read_text()
+dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnService.java").read_text()
 
 checks = {
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
@@ -23,6 +25,11 @@ checks = {
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
+    "user-selected APK import has a hard size limit": "MAX_APK_BYTES = 256L * 1024L * 1024L" in apk_analyzer and "size > MAX_APK_BYTES" in apk_analyzer,
+    "APK import is hashed during the bounded copy": "sha.update(buffer, 0, n)" in apk_analyzer and "temp.length() != size" in apk_analyzer,
+    "DNS upstream replies are transaction and question validated": "validDnsResponse(q,response)" in dns_guard and "u16(query,0)!=u16(response,0)" in dns_guard,
+    "DNS upstream socket is pinned to the resolver endpoint": "socket.connect(InetAddress.getByName(server),53)" in dns_guard,
+    "fragmented IPv4 packets are not misparsed as DNS": "(u16(p,6)&0x3fff)!=0" in dns_guard,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
