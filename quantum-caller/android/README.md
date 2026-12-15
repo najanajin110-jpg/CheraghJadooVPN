@@ -26,9 +26,9 @@ Native Android project isolated under this folder and built independently from N
 
 ## Backend
 
-The isolated Supabase objects are prefixed `qc_` and do not modify NovaShield tables:
+The dedicated Supabase project is `llbrsozccasfifmbnobt` in Frankfurt. The isolated Supabase objects are prefixed `qc_` and do not modify NovaShield tables:
 
-- Migration: `supabase/migrations/20261215120000_community_caller_reputation.sql`
+- Migrations: `supabase/migrations/20261215120000_community_caller_reputation.sql` and `supabase/migrations/20261215130000_secure_private_hmac_secret.sql`
 - Edge Function: `supabase/functions/community-caller/index.ts`
 - Function name: `community-caller`
 - RLS is enabled on the new tables; direct anon/authenticated table access is revoked
