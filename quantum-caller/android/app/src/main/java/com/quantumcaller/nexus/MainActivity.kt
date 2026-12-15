@@ -110,6 +110,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var tab by remember { mutableIntStateOf(2) }
     var menuExpanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var communityLabelInput by remember { mutableStateOf("") }
+    var communityLabelStatus by remember { mutableStateOf("") }
+    var communityLabelResults by remember { mutableStateOf(emptyList<Pair<String, Int>>()) }
     var saveNumber by remember { mutableStateOf("") }
     var saveName by remember { mutableStateOf("") }
     var reportNumber by remember { mutableStateOf("") }
@@ -272,6 +275,35 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                                 Text("گزارش‌های ۹۰ روز اخیر: ${result.reports90d}  |  اسپم: ${result.spamReports}  |  کلاهبرداری: ${result.scamReports}",color=Muted,style=MaterialTheme.typography.bodySmall)
                                 Text("تبلیغاتی: ${result.telemarketingReports}  |  عادی: ${result.safeReports}",color=Muted,style=MaterialTheme.typography.bodySmall)
                                 Text(result.attribution,color=Muted,style=MaterialTheme.typography.labelSmall)
+                                if (result.communityLabels.isNotEmpty()) {
+                                    Text("نام‌ها و برچسب‌های پرتکرار جامعه:", color=Cyan, fontWeight=FontWeight.Bold)
+                                    result.communityLabels.forEach { (label, votes) ->
+                                        Text("$label  •  $votes گزارش مستقل", color=Color.White)
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value=communityLabelInput,
+                                    onValueChange={ communityLabelInput=it.take(48) },
+                                    modifier=Modifier.fillMaxWidth(),
+                                    label={ Text("نام یا برچسبی که می‌شناسی") },
+                                    singleLine=true
+                                )
+                                Button(onClick={
+                                    val target = mapResult?.formatted ?: query.trim()
+                                    if (normalizeNumber(target)==null) communityLabelStatus="ابتدا شماره معتبر وارد کنید."
+                                    else if (communityLabelInput.trim().length !in 2..48) communityLabelStatus="برچسب باید بین ۲ تا ۴۸ نویسه باشد."
+                                    else {
+                                        communityLabelStatus="در حال ثبت مشارکت…"
+                                        CommunityCallerLookup.submitCommunityLabel(context, target, communityLabelInput) { resultLabel, error ->
+                                            communityLabelStatus = error ?: "برچسب ثبت شد. پس از تأیید چند مشارکت مستقل، در نتایج عمومی دیده می‌شود."
+                                            if (resultLabel != null) communityLabelResults=resultLabel.communityLabels
+                                            communityLabelInput=""
+                                            refresh++
+                                        }
+                                    }
+                                }, modifier=Modifier.fillMaxWidth()) { Text("ثبت نام/برچسب در بانک جامعه") }
+                                if (communityLabelStatus.isNotBlank()) Text(communityLabelStatus, color=Muted, style=MaterialTheme.typography.labelSmall)
+                                communityLabelResults.forEach { (label, votes) -> Text("$label • $votes رأی", color=Cyan) }
                                 Divider(color=Violet.copy(alpha=.35f))
                                 Text("نام مالک شماره بدون منبع مستقل و رضایت صاحب خط تأیید نمی‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                             }
