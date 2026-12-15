@@ -105,6 +105,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var smsBody by remember { mutableStateOf("") }
     var smsStatus by remember { mutableStateOf("") }
     var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
+    var mapResult by remember { mutableStateOf<PhoneLookupResult?>(null) }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var reportKind by remember { mutableStateOf("مزاحم / تبلیغاتی") }
@@ -172,6 +173,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره همراه، ثابت یا بین‌المللی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
                         Button(onClick={
                             val n=normalizeNumber(query)
+                            mapResult=analyzePhoneNumber(query)
                             lookup=if(n==null) "فرمت شماره قابل تشخیص نیست. شماره را با کد کشور یا به شکل محلی وارد کنید."
                             else {
                                 val contact=if(hasContactsPermission) findContact(context,n) else null
@@ -182,6 +184,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             }
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text("تحلیل شماره")}
                         Text(lookup,color=Color.White,style=MaterialTheme.typography.bodyMedium)
+                        mapResult?.let { Text(it.summary,color=Cyan,style=MaterialTheme.typography.bodySmall) }
                         Divider(color=Cyan.copy(alpha=.35f))
                         Text("دفترچه شناسه تماس",color=Cyan,fontWeight=FontWeight.Bold)
                         OutlinedTextField(saveNumber,{saveNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره برای ذخیره")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
@@ -204,8 +207,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Text("نام مالک خصوصی از روی شماره قابل استخراج نیست؛ فقط مخاطبان و داده‌های محلی نمایش داده می‌شوند.",color=Muted,style=MaterialTheme.typography.labelSmall)
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Blue){
-                        Text("نقشه هوشمند",color=Cyan,fontWeight=FontWeight.Bold)
-                        Text("موقعیت فقط با اجازه کاربر دستگاه قابل دریافت است. موقعیت زنده افراد از روی شماره تلفن نمایش داده نمی‌شود.",color=Muted)
+                        Text("نقشه محدوده شماره",color=Cyan,fontWeight=FontWeight.Bold)
+                        Text("این نقشه منطقه تقریبی طرح شماره‌گذاری را نشان می‌دهد، نه موقعیت زنده یا نشانی صاحب شماره. برای بیشتر شماره‌های همراه ممکن است فقط کشور مشخص شود.",color=Muted)
+                        if(mapResult!=null) PhoneAreaMap(mapResult!!) else Text("ابتدا شماره را تحلیل کنید تا محدوده قابل‌تشخیص نمایش داده شود.",color=Muted)
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Violet){
                         Text("تحلیل پیشرفته تهدید",color=Color.White,fontWeight=FontWeight.Bold)
