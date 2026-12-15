@@ -235,7 +235,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Button(onClick={
                             val n=normalizeNumber(reportNumber)
                             if(n==null) reportMessage="شماره معتبر وارد کنید."
-                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش محلی ذخیره شد؛ در حال ارسال گزارش ناشناس به جامعه…";CommunityCallerLookup.report(context,mapResult?.formatted ?: n,"spam"){communityResult,error->reportMessage=if(error==null) "گزارش در پایگاه مشترک ثبت شد. مجموع گزارش‌های ۹۰ روزه: ${communityResult?.reports90d ?: 0}" else "گزارش محلی ذخیره شد؛ ارسال آنلاین ناموفق بود: $error";refresh++}}
+                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش محلی ذخیره شد؛ در حال ارسال گزارش ناشناس به جامعه…";CommunityCallerLookup.report(context,analyzePhoneNumber(reportNumber)?.formatted ?: n,"spam"){communityResult,error->reportMessage=if(error==null) "گزارش در پایگاه مشترک ثبت شد. مجموع گزارش‌های ۹۰ روزه: ${communityResult?.reports90d ?: 0}" else "گزارش محلی ذخیره شد؛ ارسال آنلاین ناموفق بود: $error";refresh++}}
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Red)){Text("ثبت گزارش مزاحمت")}
                         if(reportMessage.isNotBlank()) Text(reportMessage,color=Muted)
                         Text("نام اشخاص فقط با ثبت داوطلبانه و تأیید شمارهٔ خودشان نمایش داده می‌شود؛ در غیر این صورت فقط سابقهٔ عمومی اسپم/کلاهبرداری ارائه می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
@@ -247,7 +247,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Violet){
                         Text("تحلیل پیشرفته تهدید",color=Color.White,fontWeight=FontWeight.Bold)
-                        Text("تشخیص این نسخه بر پایه مخاطبان و گزارش‌های محلی است؛ هنوز موتور هوش مصنوعی یا بانک جهانی شماره‌ها متصل نیست.",color=Muted)
+                        Text("شناسه عمومی از پایگاه مشترک جامعه و گزارش‌های داوطلبانه کاربران استفاده می‌کند؛ تحلیل امنیتی پیامک و لینک همچنان روی دستگاه انجام می‌شود.",color=Muted)
                     } }
                 }
                 if(tab==3){
