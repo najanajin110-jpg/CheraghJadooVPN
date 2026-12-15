@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
-import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
+import com.google.i18n.phonenumbers.PhoneNumberOfflineGeocoder
+import com.google.i18n.phonenumbers.PhoneNumberToCarrierMapper
 import java.util.Locale
 
 data class PhoneLookupResult(
@@ -23,6 +24,7 @@ data class PhoneLookupResult(
     val country: String,
     val area: String,
     val lineType: String,
+    val carrier: String,
     val summary: String,
     val latitude: Double,
     val longitude: Double,
@@ -45,29 +47,33 @@ private val countryPoints = mapOf(
 )
 private val areaPoints = mapOf(
     "Hamburg" to MapPoint(53.5511,9.9937,10), "Berlin" to MapPoint(52.52,13.405,10),
-    "Munich" to MapPoint(48.137,11.576,10), "Frankfurt" to MapPoint(50.11,8.682,10),
-    "London" to MapPoint(51.507,-0.128,10), "Paris" to MapPoint(48.857,2.352,10),
-    "Rome" to MapPoint(41.903,12.496,10), "Madrid" to MapPoint(40.416,-3.704,10),
-    "Istanbul" to MapPoint(41.008,28.978,10), "Tehran" to MapPoint(35.689,51.389,10),
-    "New York" to MapPoint(40.713,-74.006,10), "Los Angeles" to MapPoint(34.052,-118.244,10),
-    "Toronto" to MapPoint(43.653,-79.383,10), "Sydney" to MapPoint(-33.869,151.209,10),
-    "Tokyo" to MapPoint(35.676,139.65,10), "Dubai" to MapPoint(25.204,55.271,10)
+    "Munich" to MapPoint(48.137,11.576,10), "München" to MapPoint(48.137,11.576,10),
+    "Frankfurt" to MapPoint(50.11,8.682,10), "London" to MapPoint(51.507,-0.128,10),
+    "Paris" to MapPoint(48.857,2.352,10), "Rome" to MapPoint(41.903,12.496,10),
+    "Madrid" to MapPoint(40.416,-3.704,10), "Istanbul" to MapPoint(41.008,28.978,10),
+    "Tehran" to MapPoint(35.689,51.389,10), "New York" to MapPoint(40.713,-74.006,10),
+    "Los Angeles" to MapPoint(34.052,-118.244,10), "Toronto" to MapPoint(43.653,-79.383,10),
+    "Sydney" to MapPoint(-33.869,151.209,10), "Tokyo" to MapPoint(35.676,139.65,10),
+    "Dubai" to MapPoint(25.204,55.271,10)
 )
 
 fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
     return try {
         val util = PhoneNumberUtil.getInstance()
-        val parsed = util.parse(raw, Locale.getDefault().country.ifBlank { "DE" })
-        if (!util.isPossibleNumber(parsed)) {
+        val defaultRegion = Locale.getDefault().country.takeIf { it.isNotBlank() } ?: "DE"
+        val parsed = util.parse(raw, defaultRegion)
+        if (!util.isValidNumber(parsed)) {
             null
         } else {
             val region = util.getRegionCodeForNumber(parsed).orEmpty()
             val country = Locale("", region).getDisplayCountry(Locale("fa")).ifBlank { region }
-            val area = PhoneNumberOfflineGeocoder.getInstance()
-                .getDescriptionForNumber(parsed, Locale.ENGLISH).ifBlank { country }
-            val lineType = when (util.getNumberType(parsed)) {
-                PhoneNumberType.MOBILE, PhoneNumberType.FIXED_LINE_OR_MOBILE -> "همراه / موبایل"
+            val description = PhoneNumberOfflineGeocoder.getInstance()
+                .getDescriptionForNumber(parsed, Locale.ENGLISH).trim()
+            val numberType = util.getNumberType(parsed)
+            val lineType = when (numberType) {
+                PhoneNumberType.MOBILE -> "همراه / موبایل"
                 PhoneNumberType.FIXED_LINE -> "تلفن ثابت"
+                PhoneNumberType.FIXED_LINE_OR_MOBILE -> "ثابت یا همراه (نامشخص)"
                 PhoneNumberType.TOLL_FREE -> "رایگان"
                 PhoneNumberType.PREMIUM_RATE -> "تعرفه ویژه"
                 PhoneNumberType.VOIP -> "اینترنتی (VoIP)"
@@ -76,14 +82,30 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
                 PhoneNumberType.PERSONAL_NUMBER -> "شخصی"
                 else -> "نامشخص"
             }
-            val cityPoint = areaPoints.entries.firstOrNull { area.contains(it.key, ignoreCase = true) }?.value
+            // Carrier metadata is an original allocation hint, not a live network lookup.
+            val carrier = if (numberType == PhoneNumberType.MOBILE ||
+                numberType == PhoneNumberType.FIXED_LINE_OR_MOBILE) {
+                PhoneNumberToCarrierMapper.getInstance()
+                    .getNameForNumber(parsed, Locale.ENGLISH).trim()
+            } else ""
+            val area = description.ifBlank { country }
+            // Do not turn a mobile number's broad geocoder text into a city pin.
+            val isFixedLine = numberType == PhoneNumberType.FIXED_LINE
+            val cityPoint = if (isFixedLine) areaPoints.entries
+                .firstOrNull { area.contains(it.key, ignoreCase = true) }?.value else null
             val point = cityPoint ?: countryPoints[region] ?: MapPoint(20.0, 0.0, 2)
-            val scope = if (cityPoint != null) "محدوده تقریبی ناحیه شماره" else "مرکز تقریبی کشور"
+            val scope = if (cityPoint != null) "محدوده تقریبی ناحیه تلفن ثابت" else "مرکز تقریبی کشور"
+            val carrierText = carrier.ifBlank { "در داده آفلاین موجود نیست" }
             PhoneLookupResult(
-                util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL),
-                country, area, lineType,
-                "کشور: $country · ناحیه طرح شماره‌گذاری: $area · نوع: $lineType · $scope؛ این اطلاعات محل زنده یا هویت مالک را مشخص نمی‌کند.",
-                point.lat, point.lon, point.zoom
+                formatted = util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL),
+                country = country,
+                area = area,
+                lineType = lineType,
+                carrier = carrier,
+                summary = "کشور: $country · ناحیه شماره‌گذاری: $area · نوع: $lineType · اپراتور اولیه (داده آفلاین): $carrierText · $scope. این اطلاعات هویت مالک یا محل فعلی او را نشان نمی‌دهد؛ ترابرد شماره نیز ممکن است اپراتور فعلی را متفاوت کرده باشد.",
+                latitude = point.lat,
+                longitude = point.lon,
+                zoom = point.zoom
             )
         }
     } catch (_: Exception) {
@@ -95,12 +117,13 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
 fun PhoneAreaMap(result: PhoneLookupResult) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("محدوده شماره: ${result.area} — ${result.country}", color = Color(0xFF28DFFF), style = MaterialTheme.typography.bodyMedium)
+        Text("نوع خط: ${result.lineType} · اپراتور اولیه: ${result.carrier.ifBlank { "نامشخص در پایگاه آفلاین" }}", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.bodySmall)
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(230.dp),
             factory = { context ->
                 WebView(context).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
+                    settings.javaScriptEnabled = false
+                    settings.domStorageEnabled = false
                     webViewClient = WebViewClient()
                     val delta = if (result.zoom >= 9) 0.12 else if (result.zoom >= 6) 1.0 else 6.0
                     val left = result.longitude - delta
@@ -112,6 +135,6 @@ fun PhoneAreaMap(result: PhoneLookupResult) {
                 }
             }
         )
-        Text("نقشه از OpenStreetMap بارگذاری می‌شود و به اینترنت نیاز دارد.", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.labelSmall)
+        Text("نقشه از OpenStreetMap بارگذاری می‌شود و به اینترنت نیاز دارد. برای شماره همراه معمولاً فقط کشور قابل تشخیص است؛ نقطه نقشه مرکز تقریبی کشور است.", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.labelSmall)
     }
 }
