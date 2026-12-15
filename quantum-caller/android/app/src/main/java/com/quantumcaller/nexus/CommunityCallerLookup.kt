@@ -24,7 +24,7 @@ data class CommunityCallerResult(
 object CommunityCallerLookup {
     private const val ENDPOINT = "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller"
     // Supabase legacy anon key is a public client key; database access is still restricted by RLS.
-    private const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsYnJzb3pjY2FzZmlmbWJub3QiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NzMzNTIwMSwiZXhwIjoyMTEyOTEyMDAxfQ.j-TOMjUuQlfRsLO8uH5vsl46MdvpKU7F9-Ix1jpHKCk"
+    private const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsYnJzb3pjY2FzZmlmbmJub3QiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NzMzNTIwMSwiZXhwIjoyMTEyOTExMjAxfQ.j-TOMjUuQlfRsLO8uH5vsl46MdvpKU7F9-Ix1jpHKCk"
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -39,6 +39,42 @@ object CommunityCallerLookup {
 
     fun lookup(context: Context, rawNumber: String, callback: (CommunityCallerResult?, String?) -> Unit) {
         request(context, rawNumber, "lookup", null, callback)
+    }
+
+    fun lookupForCall(context: Context, rawNumber: String, callback: (CommunityCallerResult?, String?) -> Unit) {
+        val normalized = analyzePhoneNumber(rawNumber)?.formatted ?: rawNumber
+        request(context, normalized, "lookup", null, callback, 2600)
+    }
+
+    fun checkBackend(context: Context, callback: (Boolean, String) -> Unit) {
+        executor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("apikey", API_KEY)
+                    setRequestProperty("x-device-id", deviceId(context))
+                }
+                connection.outputStream.use { it.write(JSONObject().put("action", "health").toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val root = if (body.isNotBlank()) JSONObject(body) else JSONObject()
+                if (status !in 200..299 || !root.optBoolean("ok", false)) {
+                    throw IllegalStateException(root.optString("message").ifBlank { "سرویس آنلاین پاسخ معتبر نداد (HTTP $status)." })
+                }
+                main.post { callback(true, "پایگاه جامعه متصل است؛ ارتباط با HTTPS رمزنگاری می‌شود.") }
+            } catch (e: Exception) {
+                main.post { callback(false, e.message ?: "اتصال آنلاین برقرار نشد.") }
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     fun report(context: Context, rawNumber: String, category: String, callback: (CommunityCallerResult?, String?) -> Unit) {
@@ -134,7 +170,8 @@ object CommunityCallerLookup {
         rawNumber: String,
         action: String,
         category: String?,
-        callback: (CommunityCallerResult?, String?) -> Unit
+        callback: (CommunityCallerResult?, String?) -> Unit,
+        timeoutMs: Int = 12000
     ) {
         executor.execute {
             var connection: HttpURLConnection? = null
@@ -147,8 +184,8 @@ object CommunityCallerLookup {
                 if (category != null) payload.put("category", category)
                 connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 12000
-                    readTimeout = 12000
+                    connectTimeout = timeoutMs
+                    readTimeout = timeoutMs
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
