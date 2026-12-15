@@ -106,6 +106,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var smsStatus by remember { mutableStateOf("") }
     var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
     var mapResult by remember { mutableStateOf<PhoneLookupResult?>(null) }
+    var publicLookup by remember { mutableStateOf<PublicCallerIdentity?>(null) }
+    var publicLookupError by remember { mutableStateOf("") }
+    var publicLookupLoading by remember { mutableStateOf(false) }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var reportKind by remember { mutableStateOf("مزاحم / تبلیغاتی") }
@@ -174,6 +177,17 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Button(onClick={
                             val n=normalizeNumber(query)
                             mapResult=analyzePhoneNumber(query)
+                            publicLookup=null
+                            publicLookupError=""
+                            publicLookupLoading=false
+                            if(n!=null){
+                                publicLookupLoading=true
+                                CallerIdLookup.lookup(mapResult?.formatted ?: n){ result,error ->
+                                    publicLookup=result
+                                    publicLookupError=error.orEmpty()
+                                    publicLookupLoading=false
+                                }
+                            }
                             lookup=if(n==null) "فرمت شماره قابل تشخیص نیست. شماره را با کد کشور یا به شکل محلی وارد کنید."
                             else {
                                 val contact=if(hasContactsPermission) findContact(context,n) else null
@@ -185,6 +199,26 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text("تحلیل شماره")}
                         Text(lookup,color=Color.White,style=MaterialTheme.typography.bodyMedium)
                         mapResult?.let { Text(it.summary,color=Cyan,style=MaterialTheme.typography.bodySmall) }
+                        Divider(color=Violet.copy(alpha=.35f))
+                        Text("شناسه تماس عمومی",color=Cyan,fontWeight=FontWeight.Bold)
+                        when {
+                            publicLookupLoading -> Text("در حال جست‌وجو در پایگاه عمومی شناسه تماس…",color=Muted)
+                            publicLookupError.isNotBlank() -> Text(publicLookupError,color=Red)
+                            publicLookup != null -> {
+                                val result=publicLookup!!
+                                Text(result.publicName ?: "نام عمومی ثبت نشده",color=if(result.publicName!=null) Green else Muted,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+                                Text(result.message,color=Color.White)
+                                Text("وضعیت گزارش‌ها: ${result.verdict} · قدرت شواهد: ${result.evidence} (${result.evidenceStrength}/5)",color=Muted,style=MaterialTheme.typography.bodySmall)
+                                result.region?.let { Text("منطقه ثبت‌شده: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
+                                result.lineType?.let { Text("نوع خط: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
+                                result.carrier?.let { Text("اپراتور اولیه: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
+                                Text("بازخوردهای عمومی: ${result.reportCount}",color=Muted,style=MaterialTheme.typography.bodySmall)
+                                if(result.nameSource!=null) Text("منبع نام: ${result.nameSource} · نام کسب‌وکار/فهرست عمومی",color=Muted,style=MaterialTheme.typography.labelSmall)
+                                if(result.sourceUrl!=null) Text("منبع اطلاعات: ${result.sourceUrl}",color=Cyan,style=MaterialTheme.typography.labelSmall)
+                            }
+                            else -> Text("پس از تحلیل شماره، نتیجه جست‌وجوی عمومی اینجا نمایش داده می‌شود.",color=Muted)
+                        }
+                        Text("منبع: WhoCalls API؛ داده‌ها فقط برای استفاده غیرتجاری تحت مجوز CC BY 4.0 هستند. گزارش کاربران به معنی اثبات هویت تماس‌گیرنده نیست.",color=Muted,style=MaterialTheme.typography.labelSmall)
                         Divider(color=Cyan.copy(alpha=.35f))
                         Text("دفترچه شناسه تماس",color=Cyan,fontWeight=FontWeight.Bold)
                         OutlinedTextField(saveNumber,{saveNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره برای ذخیره")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
