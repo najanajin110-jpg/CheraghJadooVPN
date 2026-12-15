@@ -128,9 +128,9 @@ fun PhoneAreaMap(result: PhoneLookupResult) {
 <style>html,body,#map{height:100%;margin:0;background:#06152c}.leaflet-control-attribution{font-size:9px}</style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head><body><div id="map"></div><script>
-var map=L.map('map',{zoomControl:true}).setView([\${result.latitude},\${result.longitude}],$zoom);
+var map=L.map('map',{zoomControl:true}).setView([${result.latitude},${result.longitude}],$zoom);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-L.marker([\${result.latitude},\${result.longitude}]).addTo(map).bindPopup('محدوده تقریبی شماره‌گذاری، نه محل صاحب شماره').openPopup();
+L.marker([${result.latitude},${result.longitude}]).addTo(map).bindPopup('محدوده تقریبی شماره‌گذاری، نه محل صاحب شماره').openPopup();
 setTimeout(function(){map.invalidateSize();},350);
 </script></body></html>"""
                     loadDataWithBaseURL("https://quantum-caller.local/", html, "text/html", "UTF-8", null)
