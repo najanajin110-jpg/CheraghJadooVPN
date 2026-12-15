@@ -76,7 +76,7 @@ Deno.serve(async (request: Request) => {
       return json({ ok: true, service: "community-caller", transport: "https" });
     }
 
-    if (!["lookup", "report", "claim", "remove_claim"].includes(action)) {
+    if (!["lookup", "report"].includes(action)) {
       return json({ error: "unsupported_action" }, 400);
     }
 
@@ -119,69 +119,15 @@ Deno.serve(async (request: Request) => {
       if (!saveResponse.ok) return json({ error: "report_save_failed" }, 500);
     }
 
-    if (action === "claim" || action === "remove_claim") {
-      const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-      if (!token) {
-        return json({
-          error: "owner_verification_required",
-          message: "برای ثبت نام عمومی، ورود و تأیید پیامکی مالک شماره لازم است.",
-        }, 401);
-      }
-      const userResponse = await fetch(base + "/auth/v1/user", {
-        headers: { apikey: anon, Authorization: "Bearer " + token },
-      });
-      if (!userResponse.ok) return json({ error: "invalid_session" }, 401);
-      const user = await userResponse.json();
-      const verifiedPhone = String(user.phone ?? "").replace(/[\s().-]/g, "");
-      if (!user.phone_confirmed_at || verifiedPhone !== phone) {
-        return json({ error: "phone_not_verified" }, 403);
-      }
-
-      if (action === "remove_claim") {
-        const deleteResponse = await fetch(
-          base + "/rest/v1/qc_caller_profiles?number_hash=eq." + phoneHash
-            + "&owner_user_id=eq." + user.id,
-          { method: "DELETE", headers },
-        );
-        if (!deleteResponse.ok) return json({ error: "profile_remove_failed" }, 500);
-        return json({ ok: true, message: "پروفایل عمومی حذف شد." });
-      }
-
-      const name = String(body.display_name ?? "").trim();
-      if (name.length < 1 || name.length > 48) return json({ error: "invalid_display_name" }, 400);
-      const saveResponse = await fetch(base + "/rest/v1/qc_caller_profiles?on_conflict=number_hash", {
-        method: "POST",
-        headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({
-          number_hash: phoneHash,
-          owner_user_id: user.id,
-          display_name: name,
-          verified_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }),
-      });
-      if (!saveResponse.ok) return json({ error: "profile_save_failed" }, 500);
-      return json({ ok: true, message: "نام عمومی فقط پس از تأیید مالکیت شماره ثبت شد." });
-    }
-
     const since = new Date(Date.now() - 90 * 86400000).toISOString();
-    const [reportsResponse, profilesResponse] = await Promise.all([
-      fetch(
-        base + "/rest/v1/qc_caller_reports?select=category&number_hash=eq." + phoneHash
-          + "&created_at=gte." + encodeURIComponent(since),
-        { headers },
-      ),
-      fetch(
-        base + "/rest/v1/qc_caller_profiles?select=display_name,verified_at&number_hash=eq."
-          + phoneHash + "&limit=1",
-        { headers },
-      ),
-    ]);
-    if (!reportsResponse.ok || !profilesResponse.ok) return json({ error: "lookup_failed" }, 502);
-
+    const reportsResponse = await fetch(
+      base + "/rest/v1/qc_caller_reports?select=category&number_hash=eq." + phoneHash
+        + "&created_at=gte." + encodeURIComponent(since),
+      { headers },
+    );
+    if (!reportsResponse.ok) return json({ error: "lookup_failed" }, 502);
     const reports = await reportsResponse.json();
-    const profiles = await profilesResponse.json();
-    const profile = profiles[0] ?? null;
+
     const counts = { spam: 0, scam: 0, telemarketing: 0, safe: 0 };
     for (const row of reports) {
       if (row.category in counts) counts[row.category as keyof typeof counts]++;
@@ -199,7 +145,7 @@ Deno.serve(async (request: Request) => {
 
     return json({
       ok: true,
-      profile: profile ? { display_name: profile.display_name, verified_owner: true } : null,
+      profile: null,
       reputation: { reports_90d: total, ...counts, risk },
       attribution: "گزارش‌های داوطلبانه کاربران؛ اثبات هویت یا رفتار قطعی تماس‌گیرنده نیست.",
     });
