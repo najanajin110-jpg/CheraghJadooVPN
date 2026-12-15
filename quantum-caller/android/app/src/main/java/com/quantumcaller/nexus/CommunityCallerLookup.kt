@@ -52,7 +52,12 @@ object CommunityCallerLookup {
                 require(phone.startsWith("+") && phone.count { it.isDigit() } in 7..15) {
                     "شماره باید با کد کشور وارد شود."
                 }
-                val payload = JSONObject().put("action", "business_lookup").put("phone", phone)
+                val region = analyzePhoneNumber(phone)?.regionCode
+                    ?: throw IllegalArgumentException("کد کشور شماره قابل تشخیص نیست.")
+                val payload = JSONObject()
+                    .put("action", "business_lookup")
+                    .put("phone", phone)
+                    .put("region", region)
                 connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 9000
