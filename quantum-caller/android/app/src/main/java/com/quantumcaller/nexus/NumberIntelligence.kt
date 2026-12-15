@@ -16,7 +16,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
 import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
-import com.google.i18n.phonenumbers.PhoneNumberToCarrierMapper
 import java.util.Locale
 
 data class PhoneLookupResult(
@@ -82,12 +81,8 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
                 PhoneNumberType.PERSONAL_NUMBER -> "شخصی"
                 else -> "نامشخص"
             }
-            // Carrier metadata is an original allocation hint, not a live network lookup.
-            val carrier = if (numberType == PhoneNumberType.MOBILE ||
-                numberType == PhoneNumberType.FIXED_LINE_OR_MOBILE) {
-                PhoneNumberToCarrierMapper.getInstance()
-                    .getNameForNumber(parsed, Locale.ENGLISH).trim()
-            } else ""
+            // No carrier database is bundled: do not guess the current operator.
+            val carrier = ""
             val area = description.ifBlank { country }
             // Do not turn a mobile number's broad geocoder text into a city pin.
             val isFixedLine = numberType == PhoneNumberType.FIXED_LINE
@@ -95,14 +90,13 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
                 .firstOrNull { area.contains(it.key, ignoreCase = true) }?.value else null
             val point = cityPoint ?: countryPoints[region] ?: MapPoint(20.0, 0.0, 2)
             val scope = if (cityPoint != null) "محدوده تقریبی ناحیه تلفن ثابت" else "مرکز تقریبی کشور"
-            val carrierText = carrier.ifBlank { "در داده آفلاین موجود نیست" }
             PhoneLookupResult(
                 formatted = util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL),
                 country = country,
                 area = area,
                 lineType = lineType,
                 carrier = carrier,
-                summary = "کشور: $country · ناحیه شماره‌گذاری: $area · نوع: $lineType · اپراتور اولیه (داده آفلاین): $carrierText · $scope. این اطلاعات هویت مالک یا محل فعلی او را نشان نمی‌دهد؛ ترابرد شماره نیز ممکن است اپراتور فعلی را متفاوت کرده باشد.",
+                summary = "کشور: $country · ناحیه شماره‌گذاری: $area · نوع: $lineType · $scope. این اطلاعات هویت مالک یا محل فعلی او را نشان نمی‌دهد؛ ترابرد شماره نیز ممکن است اپراتور فعلی را متفاوت کرده باشد.",
                 latitude = point.lat,
                 longitude = point.lon,
                 zoom = point.zoom
@@ -117,7 +111,7 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
 fun PhoneAreaMap(result: PhoneLookupResult) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("محدوده شماره: ${result.area} — ${result.country}", color = Color(0xFF28DFFF), style = MaterialTheme.typography.bodyMedium)
-        Text("نوع خط: ${result.lineType} · اپراتور اولیه: ${result.carrier.ifBlank { "نامشخص در پایگاه آفلاین" }}", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.bodySmall)
+        Text("نوع خط: ${result.lineType} · اپراتور: از داده‌های موجود قابل تأیید نیست", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.bodySmall)
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(230.dp),
             factory = { context ->
