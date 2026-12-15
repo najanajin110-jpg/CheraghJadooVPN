@@ -5,7 +5,10 @@ Native Android project isolated under this folder and built independently from N
 ## Caller ID and community reputation
 
 - Local caller directory and contact matching (only after Android Contacts permission)
-- Shared community reputation lookup for any E.164 phone number: spam, scam, telemarketing and safe reports
+- Shared community reputation lookup for E.164 phone numbers: spam, scam, telemarketing and safe reports
+- Offline country/numbering metadata and line-type detection; fixed-line area hints may be available from the offline geocoder
+- Map pins show approximate numbering-area metadata only; they never represent a subscriber's live location
+- No live carrier lookup is included; current carrier cannot be reliably inferred after number portability
 - Reports are shared across installations; one report per device/number pair, 20 reports per device per day, plus per-IP request throttling
 - Reputation uses a rolling 90-day window and requires at least three reports before assigning a broad risk label
 - Caller names are **not** guessed from a number and are not crowdsourced from private address books
@@ -35,6 +38,6 @@ The isolated Supabase objects are prefixed `qc_` and do not modify NovaShield ta
 
 ## Build
 
-GitHub Actions builds a debug APK on pushes to branch `quantum-caller`. Download the `quantum-caller-debug-apk` artifact from a successful `Quantum Caller Android APK` workflow run. A debug APK is for testing, not Play Store release.
+GitHub Actions builds a debug APK and a ZIP of the complete `quantum-caller` source on pushes to branch `quantum-caller`. Download the `quantum-caller-package` artifact from a successful `Quantum Caller Android APK` workflow run. A debug APK is for testing, not Play Store release.
 
 Contacts and call history require explicit Android permissions. Call screening and SMS inbox access require the user to grant the corresponding Android roles.
