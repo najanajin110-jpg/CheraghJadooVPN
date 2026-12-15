@@ -173,6 +173,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Text("مرکز تماس مشکوک",color=Color.White,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
                         Text("گزارش‌های محلی: ${reports.size}",color=Red)
                         Text("شماره را جست‌وجو کنید تا سابقه مخاطب و گزارش‌های ثبت‌شده بررسی شود.",color=Muted)
+                        Text("برای شناسه عمومی، شماره واردشده از طریق اینترنت به سرویس WhoCalls ارسال می‌شود. از ارسال شماره‌های حساس خودداری کنید.",color=Muted,style=MaterialTheme.typography.labelSmall)
                         OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره همراه، ثابت یا بین‌المللی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
                         Button(onClick={
                             val n=normalizeNumber(query)
