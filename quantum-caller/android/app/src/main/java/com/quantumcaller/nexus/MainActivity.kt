@@ -125,6 +125,8 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var ownerOtp by remember { mutableStateOf("") }
     var ownerOtpSent by remember { mutableStateOf(false) }
     var ownerStatus by remember { mutableStateOf("") }
+    var backendStatus by remember { mutableStateOf("در حال بررسی اتصال امن…") }
+    var backendConnected by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     var permissionText by remember { mutableStateOf("برای مشاهده تاریخچه تماس، دسترسی لازم را فعال کنید.") }
     var autoBlock by remember { mutableStateOf(LocalData.autoBlock(context)) }
@@ -141,6 +143,12 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     val hasCallPermission= androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CALL_LOG)==PackageManager.PERMISSION_GRANTED
     val hasContactsPermission= androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED
     LaunchedEffect(hasCallPermission,refresh){ if(hasCallPermission) calls=readCalls(context) }
+    LaunchedEffect(Unit) {
+        CommunityCallerLookup.checkBackend(context) { connected, message ->
+            backendConnected = connected
+            backendStatus = message
+        }
+    }
     MaterialTheme(colorScheme=darkColorScheme(primary=Cyan,secondary=Violet,background=Night,surface=Panel,onSurface=Color.White)) {
         Scaffold(containerColor=Night, topBar={
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF03132B),Color(0xFF071C42),Color(0xFF020817)))).padding(horizontal=14.dp, vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
@@ -170,6 +178,18 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                     item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
                         NeonCard(Modifier.weight(1f),Green){Text("وضعیت غربالگری",color=Muted);Text(if(screeningEnabled)"فعال" else "نیازمند فعال‌سازی",color=if(screeningEnabled) Green else Muted,fontWeight=FontWeight.Bold);Text("با مجوز تماس اندروید",color=Color.White,style=MaterialTheme.typography.labelSmall)}
                         NeonCard(Modifier.weight(1f),Cyan){Text("موتور بررسی",color=Muted);Text("تحلیل الگومحور",color=Cyan,fontWeight=FontWeight.Bold);Text("بدون ادعای هوش مصنوعی متصل",color=Color.White,style=MaterialTheme.typography.labelSmall)}
+                    } }
+                    item { NeonCard(Modifier.fillMaxWidth(),if(backendConnected) Green else Red){
+                        Text("اتصال امن به پایگاه مشترک",color=Cyan,fontWeight=FontWeight.Bold)
+                        Text(backendStatus,color=if(backendConnected) Green else Muted)
+                        Text("این وضعیت فقط ارتباط HTTPS با سرویس را نشان می‌دهد؛ VPN یا ناشناس‌سازی اینترنت نیست.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                        TextButton(onClick={
+                            backendStatus="در حال آزمایش اتصال…"
+                            CommunityCallerLookup.checkBackend(context) { connected, message ->
+                                backendConnected=connected
+                                backendStatus=message
+                            }
+                        }) { Text("آزمایش دوباره اتصال") }
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Cyan){
                         Text("QUANTUM SHIELD",color=Cyan,fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
@@ -333,9 +353,17 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Button(onClick=enableSmsRole,modifier=Modifier.fillMaxWidth()){Text(if(isSmsDefault)"نقش پیامک فعال است" else "درخواست نقش برنامه پیامک")}
                     } }
                     if(isSmsDefault){
-                        items(smsMessages){m -> NeonCard(Modifier.fillMaxWidth(),if(m.kind=="دریافتی")Blue else Violet){
-                            Text(m.kind,color=Cyan,fontWeight=FontWeight.Bold);Text(m.address,color=Color.White);Text(m.body,color=Muted);Text(m.date,color=Muted,style=MaterialTheme.typography.labelSmall)
-                        }}
+                        items(smsMessages){m ->
+                            val scan=SmsRiskAnalyzer.analyze(m.body)
+                            NeonCard(Modifier.fillMaxWidth(),if(scan.level>=2) Red else if(scan.level==1) Blue else Violet){
+                                Text(m.kind,color=Cyan,fontWeight=FontWeight.Bold)
+                                Text(m.address,color=Color.White)
+                                Text(m.body,color=Muted)
+                                Text("ارزیابی پیام: " + scan.label,color=if(scan.level>=2) Red else if(scan.level==1) Cyan else Green,fontWeight=FontWeight.Bold)
+                                Text(scan.explanation,color=Muted,style=MaterialTheme.typography.bodySmall)
+                                Text(m.date,color=Muted,style=MaterialTheme.typography.labelSmall)
+                            }
+                        }
                     }
                     item { NeonCard(Modifier.fillMaxWidth(),Blue){
                         Text("ارسال پیامک",color=Cyan,fontWeight=FontWeight.Bold)
