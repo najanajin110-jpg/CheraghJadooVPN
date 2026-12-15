@@ -2,15 +2,39 @@
 
 Native Android project isolated under this folder and built independently from NovaShield.
 
-- Local caller directory and local spam reports
+## Caller ID and community reputation
+
+- Local caller directory and contact matching (only after Android Contacts permission)
+- Shared community reputation lookup for any E.164 phone number: spam, scam, telemarketing and safe reports
+- Reports are shared across installations; one report per device/number pair, 20 reports per device per day, plus per-IP request throttling
+- Reputation uses a rolling 90-day window and requires at least three reports before assigning a broad risk label
+- Caller names are **not** guessed from a number and are not crowdsourced from private address books
+- A public personal name is returned only for a profile explicitly claimed by its owner after phone verification; the Android claim/OTP screen is not yet included
+- Phone numbers are sent over HTTPS for lookup, but the backend stores only a keyed HMAC of the number, not the raw number
+- Device reporting identity is a random installation ID transformed with a server-only HMAC; no contacts or call logs are uploaded
+
+## Android integration
+
 - Android Call Screening role integration on Android 10+; user approval required
-- Incoming-call notification with locally saved label and unverified local report count
-- Calls are always allowed; automatic blocking is not enabled
-- No carrier lookup, private subscriber lookup, SMS reading, or cross-device report sync
+- Incoming-call notification with locally saved label and local report count
+- Calls are allowed by default; local auto-block setting applies only to numbers reported on that device
+- SMS roles and permissions remain subject to Android's default-app requirements
+- Number area is numbering-plan metadata, not a person's live location
 
-GitHub Actions builds a debug APK on pushes to branch quantum-caller. Download the quantum-caller-debug-apk artifact from the workflow run. Debug APK is for testing, not Play Store release.
+## Backend
 
+The isolated Supabase objects are prefixed `qc_` and do not modify NovaShield tables:
 
-## Build status
+- Migration: `supabase/migrations/20261215120000_community_caller_reputation.sql`
+- Edge Function: `supabase/functions/community-caller/index.ts`
+- Function name: `community-caller`
+- RLS is enabled on the new tables; direct anon/authenticated table access is revoked
+- A private server-side HMAC key is stored outside the public schema
+- The Edge Function uses the Supabase service role only server-side, validates the public client key, applies rate limits and returns aggregate counts
+- The public client key embedded in the Android app is intentionally a publishable/anon key, never a service-role key
 
-The Android debug APK is built by the `Quantum Caller Android APK` GitHub Actions workflow. Download `quantum-caller-debug-apk` from a successful workflow run. Call history and contacts require explicit Android permissions. Call screening and SMS inbox access require the user to grant the corresponding Android roles. The app does not identify private owners from phone numbers or query a global carrier database.
+## Build
+
+GitHub Actions builds a debug APK on pushes to branch `quantum-caller`. Download the `quantum-caller-debug-apk` artifact from a successful `Quantum Caller Android APK` workflow run. A debug APK is for testing, not Play Store release.
+
+Contacts and call history require explicit Android permissions. Call screening and SMS inbox access require the user to grant the corresponding Android roles.
