@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070a18"><title>Quantum Caller — Nexus AI</title>
+<meta name="theme-color" content="#070a18"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><title>Quantum Caller — Nexus AI</title>
 <style>
 :root{color-scheme:dark;--bg:#070a18;--panel:#10172b;--line:#25365c;--cyan:#4deaff;--violet:#a78bfa;--muted:#9aabc9;--red:#ff5476;--green:#4ce0b1}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d3262 0,#0a1024 38%,var(--bg) 72%);color:#eef5ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
@@ -30,7 +30,7 @@ main{max-width:980px;margin:auto;padding:12px 16px 40px}.hero{text-align:center;
 <article class="card"><h2>🛑 مرکز ضدکلاهبرداری</h2><p class="muted">چک‌لیست سریع پیش از اعتماد به تماس، پیام یا لینک.</p><div class="feature-list"><div class="feature-row"><span>درخواست رمز یا کد یک‌بارمصرف؟</span><b class="status-dot">هرگز ارسال نکن</b></div><div class="feature-row"><span>فشار برای اقدام فوری؟</span><b class="status-dot">مکث و بررسی</b></div><div class="feature-row"><span>لینک ناشناس؟</span><b class="status-dot">مستقل بررسی کن</b></div></div></article>
 <article class="card wide"><h2>📋 گزارش بررسی‌ها</h2><p class="muted">نتایج همین نشست در حافظهٔ موقت صفحه نگهداری می‌شوند.</p><div class="history" id="history"><div class="history-item">هنوز گزارشی ثبت نشده است.</div></div><div class="actions"><button id="exportReport">خروجی گزارش متنی</button><button id="clearHistory">پاک‌کردن گزارش‌ها</button></div></article>
 <article class="card"><h2>🧭 ابزارهای مخابراتی</h2><div class="feature-list"><div class="feature-row"><span>وضعیت شبکه</span><b>قابل مشاهده</b></div><div class="feature-row"><span>اندازه‌گیری پینگ اپراتور</span><b>در این نسخه موجود نیست</b></div><div class="feature-row"><span>اطلاعات DNS / سیم‌کارت</span><b>نیازمند اپ بومی</b></div></div></article>
-<article class="card"><h2>🌍 زبان و تنظیمات</h2><div class="muted">رابط فعلی فارسی است. نسخهٔ چندزبانه و تنظیمات پیشرفته در مرحلهٔ بعدی توسعه قرار می‌گیرند.</div><span class="pill">فارسی · RTL</span></article>
+<article class="card"><h2>📲 نصب و اجرای آفلاین</h2><p class="muted">پس از انتشار روی HTTPS، می‌توانی برنامه را به صفحهٔ اصلی اضافه کنی. فایل‌های اصلی برای اجرای آفلاین ذخیره می‌شوند.</p><div class="actions"><button class="primary" id="installApp" hidden>نصب Quantum Caller</button><button id="offlineInfo">وضعیت نصب</button></div><div class="result" id="installStatus">قابلیت نصب وابسته به مرورگر و انتشار HTTPS است.</div></article>\n<article class="card"><h2>🌍 زبان و تنظیمات</h2><div class="muted">رابط فعلی فارسی است. نسخهٔ چندزبانه و تنظیمات پیشرفته در مرحلهٔ بعدی توسعه قرار می‌گیرند.</div><span class="pill">فارسی · RTL</span></article>
 </section>\n<nav class="nav"><button data-go="analyze">تحلیل AI</button><button data-go="net">شبکه</button><button data-go="location">نقشه</button><button data-go="callinfo">تماس‌ها</button></nav>
 <p class="foot">Quantum Caller — Nexus AI · نمونهٔ اولیهٔ وب<br>این نمونه تشخیص قطعی کلاهبرداری یا هوش مصنوعی ابری نیست. پایش تماس و پیامک واقعی نیازمند اپ اندروید، مجوزهای شفاف و رعایت محدودیت‌های سیستم‌عامل است.</p>
 </main>
@@ -50,4 +50,10 @@ $('analyze').onclick=()=>{originalAnalyze();if($('msg').value.trim())addHistory(
 $('deviceScan').onclick=()=>{$('httpsCheck').textContent=location.protocol==='https:'?'فعال':'غیرفعال';$('httpsCheck').className=location.protocol==='https:'?'status-dot':'risk';$('onlineCheck').textContent=navigator.onLine?'متصل':'آفلاین';$('onlineCheck').className=navigator.onLine?'status-dot':'risk';addHistory('بررسی دستگاه','HTTPS: '+location.protocol+' · شبکه: '+(navigator.onLine?'متصل':'آفلاین'));};
 $('exportReport').onclick=()=>{const text='Quantum Caller — گزارش محلی\\n'+(historyItems.length?historyItems.map(x=>x.time+' | '+x.label+' | '+x.detail).join('\\n'):'گزارشی ثبت نشده است.');const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quantum-caller-report.txt';a.click();URL.revokeObjectURL(url);};
 $('clearHistory').onclick=()=>{historyItems.length=0;$('history').textContent='گزارش‌ها پاک شدند.';};
+
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('installApp').hidden=false;});
+$('installApp').onclick=async()=>{if(!installPrompt){$('installStatus').textContent='مرورگر فعلاً گزینهٔ نصب مستقیم ارائه نکرده است. از منوی مرورگر گزینهٔ Add to Home Screen را بررسی کن.';return;}installPrompt.prompt();const choice=await installPrompt.userChoice;$('installStatus').textContent=choice.outcome==='accepted'?'درخواست نصب پذیرفته شد.':'درخواست نصب رد شد.';installPrompt=null;$('installApp').hidden=true;};
+$('offlineInfo').onclick=()=>{$('installStatus').textContent=('serviceWorker' in navigator?'مرورگر از ذخیره‌سازی آفلاین پشتیبانی می‌کند.':'این مرورگر از Service Worker پشتیبانی نمی‌کند.')+' برای فعال‌شدن، سایت باید روی HTTPS یا localhost اجرا شود.';};
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{$('installStatus').textContent='ثبت حالت آفلاین ناموفق بود؛ صفحه همچنان در حالت آنلاین قابل استفاده است.';});
 </script></body></html>
