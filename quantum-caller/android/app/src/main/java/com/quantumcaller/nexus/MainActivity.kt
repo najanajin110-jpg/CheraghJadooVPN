@@ -1,113 +1,225 @@
 package com.quantumcaller.nexus
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.database.Cursor
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.telephony.PhoneNumberUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val Night = Color(0xFF020817)
+private val Panel = Color(0xFF071A35)
+private val Cyan = Color(0xFF28DFFF)
+private val Blue = Color(0xFF168CFF)
+private val Violet = Color(0xFFA43DFF)
+private val Green = Color(0xFF00E9A1)
+private val Red = Color(0xFFFF3157)
+private val Muted = Color(0xFFAAC9E8)
 
 class MainActivity : ComponentActivity() {
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("caller_id", "شناسه تماس", NotificationManager.IMPORTANCE_DEFAULT))
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 22)
-        setContent { CallerScreen(isEnabled(), { enableRole() }) }
+        setContent { QuantumHome(isScreeningEnabled(), { enableScreening() }) }
     }
-    private fun isEnabled(): Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && it.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) }
-    private fun enableRole() { if (Build.VERSION.SDK_INT >= 29) { val rm=getSystemService(RoleManager::class.java); if (rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) } }
+    private fun isScreeningEnabled(): Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && it.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) }
+    private fun enableScreening() { if (Build.VERSION.SDK_INT >= 29) { val rm=getSystemService(RoleManager::class.java); if (rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) } }
 }
 
+private data class DeviceCall(val number:String,val type:String,val date:String)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CallerScreen(screeningEnabled: Boolean, enableScreening: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
-    var number by remember { mutableStateOf("") }
+private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    var tab by remember { mutableIntStateOf(2) }
     var query by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var reportKind by remember { mutableStateOf("مزاحم") }
-    var details by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("جست‌وجو در دفترچه و گزارش‌های همین دستگاه انجام می‌شود.") }
-    var business by remember { mutableStateOf(false) }
+    var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
+    var number by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var reportKind by remember { mutableStateOf("مزاحم / تبلیغاتی") }
     var refresh by remember { mutableIntStateOf(0) }
-    val entries = remember(refresh) { LocalData.entries(context) }
-    val reports = remember(refresh) { LocalData.reports(context) }
-    val foundNumber = normalizeNumber(query)
-    val foundNames = entries.filter { it.number == foundNumber }
-    val foundReports = reports.count { it.number == foundNumber }
-
-    MaterialTheme(colorScheme = darkColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF72D7FF), secondary = androidx.compose.ui.graphics.Color(0xFFB49CFF), background = androidx.compose.ui.graphics.Color(0xFF080D1C), surface = androidx.compose.ui.graphics.Color(0xFF141C31))) {
-        Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = { TopAppBar(title = { Text("Quantum Caller", color = MaterialTheme.colorScheme.primary) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)) }, bottomBar = {
-            NavigationBar {
-                NavigationBarItem(selected=tab==0,onClick={tab=0},icon={Icon(Icons.Default.Search,null)},label={Text("جست‌وجو")})
-                NavigationBarItem(selected=tab==1,onClick={tab=1},icon={Icon(Icons.Default.Person,null)},label={Text("دفترچه")})
-                NavigationBarItem(selected=tab==2,onClick={tab=2},icon={Icon(Icons.Default.Security,null)},label={Text("گزارش‌ها")})
+    var permissionText by remember { mutableStateOf("برای مشاهده تاریخچه تماس، دسترسی لازم را فعال کنید.") }
+    val entries=remember(refresh){LocalData.entries(context)}
+    val reports=remember(refresh){LocalData.reports(context)}
+    var calls by remember { mutableStateOf(emptyList<DeviceCall>()) }
+    val permissionLauncher= androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted=result[Manifest.permission.READ_CALL_LOG]==true
+        permissionText=if(granted) "دسترسی تاریخچه تماس فعال شد." else "مجوز تاریخچه تماس داده نشد."
+        if(granted) calls=readCalls(context)
+        refresh++
+    }
+    val hasCallPermission= androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CALL_LOG)==PackageManager.PERMISSION_GRANTED
+    val hasContactsPermission= androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED
+    LaunchedEffect(hasCallPermission,refresh){ if(hasCallPermission) calls=readCalls(context) }
+    MaterialTheme(colorScheme=darkColorScheme(primary=Cyan,secondary=Violet,background=Night,surface=Panel,onSurface=Color.White)) {
+        Scaffold(containerColor=Night, topBar={
+            Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF03132B),Color(0xFF071C42),Color(0xFF020817)))).padding(horizontal=14.dp, vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                Icon(Icons.Default.Menu,null,tint=Cyan)
+                Column(horizontalAlignment=Alignment.CenterHorizontally){
+                    Text("◈  QUANTUM CALLER  ◈",color=Cyan,fontWeight=FontWeight.Black)
+                    Text("NEXT-GEN SECURITY",color=Color.White.copy(alpha=.8f),style=MaterialTheme.typography.labelSmall)
+                }
+                Text("FA | EN",color=Cyan,fontWeight=FontWeight.Bold)
             }
-        }) { padding ->
-            Column(Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                Card { Column(Modifier.padding(14.dp)) {
-                    Text("شناسه تماس و محافظت در برابر مزاحمت", style=MaterialTheme.typography.titleMedium)
-                    Text(if (screeningEnabled) "سرویس شناسه تماس فعال است." else "برای اعلان تماس ورودی، مجوز غربالگری تماس را فعال کن.", style=MaterialTheme.typography.bodySmall)
-                    Button(onClick=enableScreening,modifier=Modifier.fillMaxWidth()) { Text(if(screeningEnabled) "مجوز فعال است" else "فعال‌سازی شناسه تماس") }
-                } }
-                when(tab) {
-                    0 -> {
-                        OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره با کد کشور، مانند +491234567890")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
-                        Button(onClick={ message = if(foundNumber==null) "شماره معتبر نیست؛ با + و کد کشور وارد کن." else (if(foundNames.isEmpty()) "نامی در دفترچه محلی پیدا نشد." else "نام ثبت‌شده: "+foundNames.joinToString { it.name }) + if(foundReports>0) "\nگزارش محلی: $foundReports مورد (تأییدنشده)." else "" },modifier=Modifier.fillMaxWidth()) { Text("جست‌وجوی شماره") }
-                        Card { Text(message,Modifier.padding(16.dp)) }
-                        Text("این نسخه پایگاه جهانی ندارد و مالک خصوصی شماره را از روی شماره تلفن استخراج نمی‌کند.",style=MaterialTheme.typography.bodySmall)
-                    }
-                    1 -> {
-                        OutlinedTextField(number,{number=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره بین‌المللی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
-                        OutlinedTextField(name,{name=it},modifier=Modifier.fillMaxWidth(),label={Text("نام یا عنوان نمایشی")},singleLine=true)
-                        Row { Checkbox(business,{business=it}); Text("کسب‌وکار / مرکز عمومی",Modifier.padding(top=12.dp)) }
-                        Button(onClick={val n=normalizeNumber(number); if(n==null||name.isBlank()) message="شماره معتبر و نام را وارد کن." else {LocalData.addEntry(context,CallerEntry(n,name.trim(),if(business) "کسب‌وکار" else "مخاطب"));message="در دفترچه همین دستگاه ذخیره شد.";refresh++}},modifier=Modifier.fillMaxWidth()){Text("ذخیره نام")}
-                        Text(message)
-                        LazyColumn { items(entries) { Text(it.name+" · "+it.number,Modifier.fillMaxWidth().padding(8.dp)) } }
-                    }
-                    else -> {
-                        OutlinedTextField(number,{number=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره گزارش‌شده")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
-                        var expanded by remember { mutableStateOf(false) }
-                        ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) {
-                            OutlinedTextField(reportKind,{reportKind=it},readOnly=true,label={Text("نوع گزارش")},modifier=Modifier.menuAnchor().fillMaxWidth())
-                            ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("مزاحم","مشکوک به کلاهبرداری","تماس خودکار").forEach { DropdownMenuItem(text={Text(it)},onClick={reportKind=it;expanded=false}) } }
+        },bottomBar={
+            NavigationBar(containerColor=Color(0xFF030D20),contentColor=Cyan){
+                val labels=listOf("تنظیمات","آزمایشگاه","خانه","تماس‌ها","امنیت")
+                val icons=listOf(Icons.Default.Settings,Icons.Default.Biotech,Icons.Default.Home,Icons.Default.History,Icons.Default.Security)
+                labels.forEachIndexed { i,label -> NavigationBarItem(selected=tab==i,onClick={tab=i},icon={Icon(icons[i],null)},label={Text(label,style=MaterialTheme.typography.labelSmall)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Cyan,selectedTextColor=Cyan,indicatorColor=Color(0xFF10345C),unselectedIconColor=Muted,unselectedTextColor=Muted)) }
+            }
+        }) { pad ->
+            LazyColumn(Modifier.fillMaxSize().padding(pad).background(Brush.verticalGradient(listOf(Color(0xFF061A38),Night,Color(0xFF08051C)))).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=10.dp,bottom=18.dp)) {
+                if(tab==2 || tab==4){
+                    item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                        NeonCard(Modifier.weight(1f),Green){Text("وضعیت امنیت",color=Muted);Text("محافظت",color=Green,fontWeight=FontWeight.Bold);Text("فعال در این دستگاه",color=Color.White,style=MaterialTheme.typography.labelSmall)}
+                        NeonCard(Modifier.weight(1f),Cyan){Text("هوش مصنوعی",color=Muted);Text("تحلیل محلی",color=Cyan,fontWeight=FontWeight.Bold);Text("بدون سرویس ابری",color=Color.White,style=MaterialTheme.typography.labelSmall)}
+                    } }
+                    item { NeonCard(Modifier.fillMaxWidth(),Cyan){
+                        Text("QUANTUM SHIELD",color=Cyan,fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
+                        Box(Modifier.fillMaxWidth().height(170.dp),contentAlignment=Alignment.Center){
+                            Box(Modifier.size(148.dp).border(2.dp,Cyan,RoundedCornerShape(34.dp)).background(Brush.radialGradient(listOf(Color(0xFF0B4E9A),Color(0xFF06152F))),RoundedCornerShape(34.dp)),contentAlignment=Alignment.Center){
+                                Icon(Icons.Default.Security,null,tint=Cyan,modifier=Modifier.size(96.dp))
+                            }
+                            Text("◌  ◌  ◌",color=Violet,modifier=Modifier.align(Alignment.BottomCenter))
                         }
-                        OutlinedTextField(details,{details=it},modifier=Modifier.fillMaxWidth(),label={Text("توضیح اختیاری؛ اطلاعات شخصی ننویس")})
-                        Button(onClick={val n=normalizeNumber(number);if(n==null)message="شماره معتبر نیست." else {LocalData.addReport(context,CallerReport(n,reportKind,details.take(180)));message="گزارش روی همین دستگاه ذخیره شد؛ تأییدشده نیست.";refresh++}},modifier=Modifier.fillMaxWidth()){Text("ثبت گزارش")}
-                        Text(message)
-                        LazyColumn { items(reports) { Text(it.number+" · "+it.kind,Modifier.fillMaxWidth().padding(8.dp)) } }
+                        Text(if(screeningEnabled)"غربالگری تماس فعال است" else "غربالگری تماس هنوز فعال نشده",color=if(screeningEnabled)Green else Muted)
+                        Button(onClick=enableScreening,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text(if(screeningEnabled)"مدیریت مجوز تماس" else "فعال‌سازی شناسه تماس")}
+                    } }
+                    item { NeonCard(Modifier.fillMaxWidth(),Red){
+                        Text("مرکز تماس مشکوک",color=Color.White,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
+                        Text("گزارش‌های محلی: ${reports.size}",color=Red)
+                        Text("شماره را جست‌وجو کنید تا سابقه مخاطب و گزارش‌های ثبت‌شده بررسی شود.",color=Muted)
+                        OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره همراه، ثابت یا بین‌المللی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
+                        Button(onClick={
+                            val n=normalizeNumber(query)
+                            lookup=if(n==null) "فرمت شماره قابل تشخیص نیست. شماره را با کد کشور یا به شکل محلی وارد کنید."
+                            else {
+                                val contact=if(hasContactsPermission) findContact(context,n) else null
+                                val count=LocalData.reports(context).count{sameNumber(it.number,n)}
+                                (if(contact!=null) "مخاطب دفترچه: $contact" else if(hasContactsPermission) "این شماره در مخاطبان ذخیره‌شده پیدا نشد." else "برای جست‌وجوی مخاطبان، مجوز مخاطبان را در تنظیمات فعال کنید.")+
+                                "\\nگزارش‌های محلی: $count مورد"+if(count>0) " (گزارش کاربران همین دستگاه؛ تأیید مستقل نشده)" else ""
+                            }
+                        },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text("تحلیل شماره")}
+                        Text(lookup,color=Color.White,style=MaterialTheme.typography.bodyMedium)
+                        Text("نام مالک خصوصی از روی شماره قابل استخراج نیست؛ فقط مخاطبان و داده‌های معتبر/محلی نمایش داده می‌شوند.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                    } }
+                    item { NeonCard(Modifier.fillMaxWidth(),Blue){
+                        Text("نقشه هوشمند",color=Cyan,fontWeight=FontWeight.Bold)
+                        Text("موقعیت فقط با اجازه کاربر دستگاه قابل دریافت است. موقعیت زنده افراد از روی شماره تلفن نمایش داده نمی‌شود.",color=Muted)
+                    } }
+                    item { NeonCard(Modifier.fillMaxWidth(),Violet){
+                        Text("تحلیل پیشرفته تهدید",color=Color.White,fontWeight=FontWeight.Bold)
+                        Text("تشخیص این نسخه بر پایه مخاطبان و گزارش‌های محلی است؛ هنوز موتور هوش مصنوعی یا بانک جهانی شماره‌ها متصل نیست.",color=Muted)
+                    } }
+                }
+                if(tab==3){
+                    item { NeonCard(Modifier.fillMaxWidth(),Cyan){
+                        Text("تاریخچه تماس‌های دستگاه",color=Cyan,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
+                        Text(permissionText,color=Muted)
+                        Button(onClick={permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG,Manifest.permission.READ_CONTACTS))},modifier=Modifier.fillMaxWidth()){Text("اجازه دسترسی به تاریخچه و مخاطبان")}
+                    } }
+                    if(hasCallPermission){
+                        items(calls){ c -> NeonCard(Modifier.fillMaxWidth(),Blue){Text(c.type,color=Cyan,fontWeight=FontWeight.Bold);Text(c.number,color=Color.White);Text(c.date,color=Muted)} }
+                        if(calls.isEmpty()) item { Text("تماسی در تاریخچه دستگاه پیدا نشد.",color=Muted) }
                     }
+                }
+                if(tab==0){
+                    item { NeonCard(Modifier.fillMaxWidth(),Violet){
+                        Text("تنظیمات و مجوزها",color=Cyan,fontWeight=FontWeight.Bold)
+                        Text("غربالگری تماس: ${if(screeningEnabled)"فعال" else "غیرفعال"}",color=Muted)
+                        Button(onClick=enableScreening,modifier=Modifier.fillMaxWidth()){Text("تنظیم شناسه تماس")}
+                        Button(onClick={permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG,Manifest.permission.READ_CONTACTS))},modifier=Modifier.fillMaxWidth()){Text("مجوز تماس‌ها و مخاطبان")}
+                        Text("دسترسی پیامک و مسدودسازی خودکار هنوز در این نسخه فعال نشده است.",color=Red)
+                    } }
+                }
+                if(tab==1){
+                    item { NeonCard(Modifier.fillMaxWidth(),Violet){
+                        Text("آزمایشگاه مخابرات",color=Cyan,fontWeight=FontWeight.Bold)
+                        Text("وضعیت شبکه، DNS و کیفیت اتصال در این نسخه هنوز ابزار تشخیصی کامل ندارد.",color=Muted)
+                    } }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun NeonCard(modifier:Modifier=Modifier,accent:Color=Cyan,content:@Composable ColumnScope.()->Unit){
+    Card(modifier=modifier.border(1.dp,accent.copy(alpha=.75f),RoundedCornerShape(18.dp)),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xE906142B)),elevation=CardDefaults.cardElevation(defaultElevation=8.dp)){
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp),content=content)
+    }
+}
+private fun readCalls(context:Context):List<DeviceCall>{
+    if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CALL_LOG)!=PackageManager.PERMISSION_GRANTED)return emptyList()
+    val out=mutableListOf<DeviceCall>()
+    val projection=arrayOf(CallLog.Calls.NUMBER,CallLog.Calls.TYPE,CallLog.Calls.DATE)
+    try{
+        context.contentResolver.query(CallLog.Calls.CONTENT_URI,projection,null,null,CallLog.Calls.DATE+" DESC")?.use { c ->
+            val ni=c.getColumnIndex(CallLog.Calls.NUMBER);val ti=c.getColumnIndex(CallLog.Calls.TYPE);val di=c.getColumnIndex(CallLog.Calls.DATE)
+            while(c.moveToNext()&&out.size<100){
+                val type=when(c.getInt(ti)){CallLog.Calls.INCOMING_TYPE->"تماس ورودی";CallLog.Calls.OUTGOING_TYPE->"تماس خروجی";CallLog.Calls.MISSED_TYPE->"تماس ازدست‌رفته";CallLog.Calls.REJECTED_TYPE->"تماس ردشده";else->"تماس"}
+                out.add(DeviceCall(c.getString(ni).orEmpty(),type,SimpleDateFormat("yyyy/MM/dd  HH:mm",Locale.getDefault()).format(Date(c.getLong(di)))))
+            }
+        }
+    }catch(_:SecurityException){}
+    return out
+}
+private fun findContact(context:Context,number:String):String?{
+    if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED)return null
+    return try{
+        val uri=Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI,Uri.encode(number))
+        context.contentResolver.query(uri,arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),null,null,null)?.use{c->if(c.moveToFirst())c.getString(0) else null}
+    }catch(_:Exception){null}
+}
 data class CallerEntry(val number:String,val name:String,val kind:String)
 data class CallerReport(val number:String,val kind:String,val details:String)
-object LocalData {
+object LocalData{
     private fun prefs(c:Context)=c.getSharedPreferences("qc_local",Context.MODE_PRIVATE)
-    fun entries(c:Context):List<CallerEntry> = try { val a=JSONArray(prefs(c).getString("entries","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CallerEntry(o.getString("number"),o.getString("name"),o.optString("kind"))} } catch(_:Exception){emptyList()}
-    fun reports(c:Context):List<CallerReport> = try { val a=JSONArray(prefs(c).getString("reports","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CallerReport(o.getString("number"),o.getString("kind"),o.optString("details"))} } catch(_:Exception){emptyList()}
+    fun entries(c:Context):List<CallerEntry> = try{val a=JSONArray(prefs(c).getString("entries","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CallerEntry(o.getString("number"),o.getString("name"),o.optString("kind"))}}catch(_:Exception){emptyList()}
+    fun reports(c:Context):List<CallerReport> = try{val a=JSONArray(prefs(c).getString("reports","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CallerReport(o.getString("number"),o.getString("kind"),o.optString("details"))}}catch(_:Exception){emptyList()}
     fun addEntry(c:Context,e:CallerEntry){val a=JSONArray();(entries(c).filterNot{it.number==e.number}+e).takeLast(500).forEach{a.put(JSONObject().put("number",it.number).put("name",it.name).put("kind",it.kind))};prefs(c).edit().putString("entries",a.toString()).apply()}
     fun addReport(c:Context,r:CallerReport){val a=JSONArray();(reports(c)+r).takeLast(500).forEach{a.put(JSONObject().put("number",it.number).put("kind",it.kind).put("details",it.details))};prefs(c).edit().putString("reports",a.toString()).apply()}
 }
-fun normalizeNumber(raw:String):String?{val s=raw.trim().replace(Regex("[^0-9+]"),"");return if(s.startsWith("+")&&s.drop(1).all{it.isDigit()}&&s.length in 8..16)s else null}
+fun normalizeNumber(raw:String):String?{
+    val cleaned=PhoneNumberUtils.normalizeNumber(raw).filter{it.isDigit()||it=='+'}
+    val digits=cleaned.filter{it.isDigit()}
+    return if(digits.length in 7..15) (if(cleaned.startsWith("+")) "+" else "")+digits else null
+}
+private fun sameNumber(a:String,b:String):Boolean{
+    val x=a.filter{it.isDigit()};val y=b.filter{it.isDigit()}
+    return x==y || (x.length>=7&&y.length>=7&&(x.takeLast(10)==y.takeLast(10)||x.takeLast(7)==y.takeLast(7)))
+}
