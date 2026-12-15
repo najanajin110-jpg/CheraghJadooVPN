@@ -15,7 +15,7 @@ Android calls `https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-c
 
 ## Owner-verified public names
 
-The backend supports `claim` and `remove_claim` only after Supabase Auth confirms that the signed-in user's verified phone exactly matches the claimed number. Android currently integrates lookup and reporting; owner registration/OTP UI is not yet included.
+The backend supports `claim` and `remove_claim` only after Supabase Auth confirms that the signed-in user's verified phone exactly matches the claimed number. Android includes the opt-in owner registration/OTP screen. An external SMS provider still needs configuration and delivery testing.
 
 To enable claims, configure Authentication → Providers → Phone with an SMS provider, credentials, and delivery settings. Test delivery to intended countries before launch. This can incur provider charges. Do not display a public verified name until OTP verification completes.
 
@@ -38,3 +38,7 @@ No SMS provider credentials or billing settings were supplied, so OTP delivery i
 ## Deployment
 
 The `community-caller` Edge Function is deployed with JWT gateway verification disabled because it validates the public API key itself for lookup/report actions. Owner claim actions separately validate the user's Supabase Auth bearer token and verified phone number.
+
+## Health and validation
+
+The Edge Function accepts an `action: "health"` request to verify the HTTPS endpoint, API key, private HMAC secret lookup, and rate-limit RPC. This is a service-health check only; it is not a VPN tunnel or proof that every carrier/number is identifiable.
