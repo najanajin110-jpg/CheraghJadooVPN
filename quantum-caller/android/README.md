@@ -41,3 +41,8 @@ The dedicated Supabase project is `llbrsozccasfifmbnobt` in Frankfurt. The isola
 GitHub Actions builds a debug APK and a ZIP of the complete `quantum-caller` source on pushes to branch `quantum-caller`. Download the `quantum-caller-package` artifact from a successful `Quantum Caller Android APK` workflow run. A debug APK is for testing, not Play Store release.
 
 Contacts and call history require explicit Android permissions. Call screening and SMS inbox access require the user to grant the corresponding Android roles.
+
+
+## Owner-verified caller names
+
+The Android search screen includes opt-in owner name registration: the owner requests an SMS OTP for the searched E.164 number, verifies the code through Supabase Auth, and only then submits a public display name. This requires Authentication → Providers → Phone and a working SMS provider to be configured in the Supabase Dashboard. Until that external provider is configured and delivery is tested, OTP registration cannot complete. No private subscriber identity is inferred from a phone number.
