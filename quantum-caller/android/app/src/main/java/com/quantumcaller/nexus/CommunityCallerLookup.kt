@@ -9,6 +9,8 @@ import java.net.URL
 import java.util.UUID
 import java.util.concurrent.Executors
 
+data class PublicBusinessMatch(val name: String, val category: String, val address: String, val latitude: Double, val longitude: Double, val source: String)
+
 data class CommunityCallerResult(
     val publicName: String?,
     val verifiedOwner: Boolean,
@@ -39,6 +41,57 @@ object CommunityCallerLookup {
 
     fun lookup(context: Context, rawNumber: String, callback: (CommunityCallerResult?, String?) -> Unit) {
         request(context, rawNumber, "lookup", null, callback)
+    }
+
+    fun lookupPublicBusinesses(context: Context, rawNumber: String, callback: (List<PublicBusinessMatch>, String?) -> Unit) {
+        executor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                val phone = rawNumber.filter { it.isDigit() || it == '+' }
+                require(phone.startsWith("+") && phone.count { it.isDigit() } in 7..15) {
+                    "شماره باید با کد کشور وارد شود."
+                }
+                val payload = JSONObject().put("action", "business_lookup").put("phone", phone)
+                connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 9000
+                    readTimeout = 22000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("apikey", API_KEY)
+                    setRequestProperty("x-device-id", deviceId(context))
+                }
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val root = if (body.isNotBlank()) JSONObject(body) else JSONObject()
+                if (status !in 200..299 || !root.optBoolean("ok", false)) {
+                    throw IllegalStateException(root.optString("message").ifBlank { "جست‌وجوی فهرست عمومی ناموفق بود (HTTP $status)." })
+                }
+                val array = root.optJSONArray("businesses") ?: JSONArray()
+                val matches = (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    val lat = item.optDouble("latitude", Double.NaN)
+                    val lon = item.optDouble("longitude", Double.NaN)
+                    if (!lat.isFinite() || !lon.isFinite()) return@mapNotNull null
+                    PublicBusinessMatch(
+                        name = item.optString("name"),
+                        category = item.optString("category"),
+                        address = item.optString("address"),
+                        latitude = lat,
+                        longitude = lon,
+                        source = item.optString("source", "OpenStreetMap")
+                    )
+                }
+                main.post { callback(matches, null) }
+            } catch (e: Exception) {
+                main.post { callback(emptyList(), e.message ?: "جست‌وجوی عمومی ناموفق بود.") }
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     fun lookupForCall(context: Context, rawNumber: String, callback: (CommunityCallerResult?, String?) -> Unit) {
