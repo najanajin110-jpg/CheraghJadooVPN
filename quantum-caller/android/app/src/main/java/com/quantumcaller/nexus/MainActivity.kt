@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.telephony.PhoneNumberUtils
+import android.telephony.SmsManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,6 +76,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var reportNumber by remember { mutableStateOf("") }
     var reportDetails by remember { mutableStateOf("") }
     var reportMessage by remember { mutableStateOf("") }
+    var smsTo by remember { mutableStateOf("") }
+    var smsBody by remember { mutableStateOf("") }
+    var smsStatus by remember { mutableStateOf("") }
     var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
@@ -211,6 +215,22 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             Text(m.kind,color=Cyan,fontWeight=FontWeight.Bold);Text(m.address,color=Color.White);Text(m.body,color=Muted);Text(m.date,color=Muted,style=MaterialTheme.typography.labelSmall)
                         }}
                     }
+                    item { NeonCard(Modifier.fillMaxWidth(),Blue){
+                        Text("ارسال پیامک",color=Cyan,fontWeight=FontWeight.Bold)
+                        OutlinedTextField(smsTo,{smsTo=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره گیرنده")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
+                        OutlinedTextField(smsBody,{smsBody=it},modifier=Modifier.fillMaxWidth(),label={Text("متن پیام")},minLines=3)
+                        Button(onClick={
+                            val n=normalizeNumber(smsTo)
+                            smsStatus=when{
+                                !isSmsDefault -> "برای ارسال پیامک، ابتدا نقش برنامه پیش‌فرض پیامک را فعال کنید."
+                                n==null || smsBody.isBlank() -> "شماره و متن پیام را وارد کنید."
+                                else -> sendSmsNow(context,n,smsBody)
+                            }
+                            if(smsStatus.startsWith("پیامک ارسال شد")){smsTo="";smsBody="";refresh++}
+                        },modifier=Modifier.fillMaxWidth()){Text("ارسال پیامک")}
+                        if(smsStatus.isNotBlank()) Text(smsStatus,color=if(smsStatus.startsWith("پیامک ارسال شد"))Green else Red)
+                        Text("ارسال فقط با اقدام مستقیم شما انجام می‌شود؛ پیامک گروهی یا پنهانی وجود ندارد.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                    } }
                     item { NeonCard(Modifier.fillMaxWidth(),Cyan){
                         Text("آزمایشگاه مخابرات",color=Cyan,fontWeight=FontWeight.Bold)
                         Text("آزمون‌های شبکه و DNS در مرحله توسعه بعدی تکمیل می‌شوند.",color=Muted)
@@ -278,4 +298,20 @@ private fun readSms(context:Context):List<DeviceSms>{
         while(cur.moveToNext()&&out.size<100){val type=cur.getInt(ti);val label=if(type==android.provider.Telephony.Sms.MESSAGE_TYPE_SENT)"ارسالی" else "دریافتی";out.add(DeviceSms(cur.getString(ai).orEmpty(),cur.getString(bi).orEmpty().take(500),label,SimpleDateFormat("yyyy/MM/dd HH:mm",Locale.getDefault()).format(Date(cur.getLong(di)))))}
     }}catch(_:Exception){}
     return out
+}
+
+private fun sendSmsNow(context:Context,number:String,body:String):String{
+    if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)return "مجوز ارسال پیامک در دسترس نیست؛ نقش پیش‌فرض پیامک را دوباره بررسی کنید."
+    return try{
+        SmsManager.getDefault().sendTextMessage(number,null,body,null,null)
+        val values=android.content.ContentValues().apply{
+            put(android.provider.Telephony.Sms.ADDRESS,number)
+            put(android.provider.Telephony.Sms.BODY,body)
+            put(android.provider.Telephony.Sms.DATE,System.currentTimeMillis())
+            put(android.provider.Telephony.Sms.READ,1)
+            put(android.provider.Telephony.Sms.TYPE,android.provider.Telephony.Sms.MESSAGE_TYPE_SENT)
+        }
+        try{context.contentResolver.insert(android.provider.Telephony.Sms.Sent.CONTENT_URI,values)}catch(_:Exception){}
+        "پیامک ارسال شد."
+    }catch(e:Exception){"ارسال انجام نشد: ${e.message ?: "خطای نامشخص"}"}
 }
