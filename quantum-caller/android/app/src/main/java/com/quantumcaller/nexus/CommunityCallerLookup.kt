@@ -145,6 +145,47 @@ object CommunityCallerLookup {
         request(context, rawNumber, "report", category, callback)
     }
 
+
+    fun submitCommunityLabel(context: Context, rawNumber: String, label: String, callback: (CommunityCallerResult?, String?) -> Unit) {
+        val clean = label.trim().replace(Regex("\\s+"), " ").take(48)
+        if (clean.length !in 2..48) {
+            callback(null, "نام یا برچسب باید بین ۲ تا ۴۸ نویسه باشد.")
+            return
+        }
+        executor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                val phone = rawNumber.filter { it.isDigit() || it == '+' }
+                require(phone.startsWith("+") && phone.count { it.isDigit() } in 7..15) { "شماره باید با کد کشور وارد شود." }
+                val payload = JSONObject().put("action", "label").put("phone", phone).put("label", clean)
+                connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("apikey", API_KEY)
+                    setRequestProperty("x-device-id", deviceId(context))
+                }
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val root = if (body.isNotBlank()) JSONObject(body) else JSONObject()
+                if (status !in 200..299 || !root.optBoolean("ok", false)) throw IllegalStateException(root.optString("message").ifBlank { "ثبت برچسب ناموفق بود (HTTP $status)." })
+                val reputation = root.optJSONObject("reputation") ?: JSONObject()
+                val labels = root.optJSONArray("community_labels")?.let { arr -> (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { it.optString("label") to it.optInt("votes") } } } ?: emptyList()
+                val result = CommunityCallerResult(null, false, reputation.optInt("reports_90d"), reputation.optInt("spam"), reputation.optInt("scam"), reputation.optInt("telemarketing"), reputation.optInt("safe"), reputation.optString("risk", "insufficient_data"), root.optString("attribution"), labels)
+                main.post { callback(result, null) }
+            } catch (e: Exception) {
+                main.post { callback(null, e.message ?: "ثبت برچسب ناموفق بود.") }
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+
     private fun request(
         context: Context,
         rawNumber: String,
