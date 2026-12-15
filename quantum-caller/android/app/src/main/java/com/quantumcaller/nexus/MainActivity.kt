@@ -111,7 +111,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var publicLookupLoading by remember { mutableStateOf(false) }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
-    var reportKind by remember { mutableStateOf("مزاحم / تبلیغاتی") }
+    var reportKind by remember { mutableStateOf("spam") }
     var refresh by remember { mutableIntStateOf(0) }
     var permissionText by remember { mutableStateOf("برای مشاهده تاریخچه تماس، دسترسی لازم را فعال کنید.") }
     var autoBlock by remember { mutableStateOf(LocalData.autoBlock(context)) }
@@ -232,10 +232,15 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Text("گزارش شماره مزاحم",color=Red,fontWeight=FontWeight.Bold)
                         OutlinedTextField(reportNumber,{reportNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره گزارش‌شده")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
                         OutlinedTextField(reportDetails,{reportDetails=it},modifier=Modifier.fillMaxWidth(),label={Text("توضیح اختیاری")},minLines=2)
+                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            FilterChip(selected=reportKind=="spam",onClick={reportKind="spam"},label={Text("اسپم")})
+                            FilterChip(selected=reportKind=="scam",onClick={reportKind="scam"},label={Text("کلاهبرداری")})
+                            FilterChip(selected=reportKind=="telemarketing",onClick={reportKind="telemarketing"},label={Text("تبلیغاتی")})
+                        }
                         Button(onClick={
                             val n=normalizeNumber(reportNumber)
                             if(n==null) reportMessage="شماره معتبر وارد کنید."
-                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش محلی ذخیره شد؛ در حال ارسال گزارش ناشناس به جامعه…";CommunityCallerLookup.report(context,analyzePhoneNumber(reportNumber)?.formatted ?: n,"spam"){communityResult,error->reportMessage=if(error==null) "گزارش در پایگاه مشترک ثبت شد. مجموع گزارش‌های ۹۰ روزه: ${communityResult?.reports90d ?: 0}" else "گزارش محلی ذخیره شد؛ ارسال آنلاین ناموفق بود: $error";refresh++}}
+                            else {LocalData.addReport(context,CallerReport(n,reportKind,reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش محلی ذخیره شد؛ در حال ارسال گزارش ناشناس به جامعه…";CommunityCallerLookup.report(context,analyzePhoneNumber(reportNumber)?.formatted ?: n,reportKind){communityResult,error->reportMessage=if(error==null) "گزارش در پایگاه مشترک ثبت شد. مجموع گزارش‌های ۹۰ روزه: ${communityResult?.reports90d ?: 0}" else "گزارش محلی ذخیره شد؛ ارسال آنلاین ناموفق بود: $error";refresh++}}
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Red)){Text("ثبت گزارش مزاحمت")}
                         if(reportMessage.isNotBlank()) Text(reportMessage,color=Muted)
                         Text("نام اشخاص فقط با ثبت داوطلبانه و تأیید شمارهٔ خودشان نمایش داده می‌شود؛ در غیر این صورت فقط سابقهٔ عمومی اسپم/کلاهبرداری ارائه می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
