@@ -79,6 +79,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var autoBlock by remember { mutableStateOf(LocalData.autoBlock(context)) }
     val entries=remember(refresh){LocalData.entries(context)}
     val reports=remember(refresh){LocalData.reports(context)}
+    val smsMessages=remember(refresh,isSmsDefault){if(isSmsDefault) readSms(context) else emptyList()}
     var calls by remember { mutableStateOf(emptyList<DeviceCall>()) }
     val permissionLauncher= androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         val granted=result[Manifest.permission.READ_CALL_LOG]==true
@@ -181,8 +182,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Button(onClick=enableSmsRole,modifier=Modifier.fillMaxWidth()){Text(if(isSmsDefault)"نقش پیامک فعال است" else "درخواست نقش برنامه پیامک")}
                     } }
                     if(isSmsDefault){
-                        val sms=remember(refresh){readSms(context)}
-                        items(sms){m -> NeonCard(Modifier.fillMaxWidth(),if(m.kind=="دریافتی")Blue else Violet){
+                        items(smsMessages){m -> NeonCard(Modifier.fillMaxWidth(),if(m.kind=="دریافتی")Blue else Violet){
                             Text(m.kind,color=Cyan,fontWeight=FontWeight.Bold);Text(m.address,color=Color.White);Text(m.body,color=Muted);Text(m.date,color=Muted,style=MaterialTheme.typography.labelSmall)
                         }}
                     }
