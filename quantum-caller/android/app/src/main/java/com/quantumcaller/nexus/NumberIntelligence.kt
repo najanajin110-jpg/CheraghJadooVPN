@@ -113,22 +113,31 @@ fun PhoneAreaMap(result: PhoneLookupResult) {
         Text("محدوده شماره: ${result.area} — ${result.country}", color = Color(0xFF28DFFF), style = MaterialTheme.typography.bodyMedium)
         Text("نوع خط: ${result.lineType} · اپراتور: از داده‌های موجود قابل تأیید نیست", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.bodySmall)
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(230.dp),
+            modifier = Modifier.fillMaxWidth().height(260.dp),
             factory = { context ->
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = false
+                    settings.loadWithOverviewMode = true
+                    settings.useWideViewPort = true
                     webViewClient = WebViewClient()
-                    val delta = if (result.zoom >= 9) 0.12 else if (result.zoom >= 6) 1.0 else 6.0
-                    val left = result.longitude - delta
-                    val right = result.longitude + delta
-                    val bottom = result.latitude - delta
-                    val top = result.latitude + delta
-                    val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#06152c;height:100vh;overflow:hidden"><iframe title="OpenStreetMap" width="100%" height="100%" frameborder="0" scrolling="no" src="https://www.openstreetmap.org/export/embed.html?bbox=$left%2C$bottom%2C$right%2C$top&layer=mapnik&marker=${result.latitude}%2C${result.longitude}" style="border:0;position:absolute;inset:0"></iframe><div style="position:absolute;bottom:0;background:#06152ce8;color:#fff;padding:6px;font:12px sans-serif">محدوده طرح شماره‌گذاری؛ نه محل صاحب شماره</div></body></html>"""
-                    loadDataWithBaseURL("https://www.openstreetmap.org/", html, "text/html", "UTF-8", null)
+                    val zoom = result.zoom.coerceIn(2, 12)
+                    val html = """<!doctype html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>html,body,#map{height:100%;margin:0;background:#06152c}.leaflet-control-attribution{font-size:9px}</style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head><body><div id="map"></div><script>
+var map=L.map('map',{zoomControl:true}).setView([\${result.latitude},\${result.longitude}],$zoom);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+L.marker([\${result.latitude},\${result.longitude}]).addTo(map).bindPopup('محدوده تقریبی شماره‌گذاری، نه محل صاحب شماره').openPopup();
+setTimeout(function(){map.invalidateSize();},350);
+</script></body></html>"""
+                    loadDataWithBaseURL("https://quantum-caller.local/", html, "text/html", "UTF-8", null)
                 }
             }
         )
+
         Text("نقشه از OpenStreetMap بارگذاری می‌شود و به اینترنت نیاز دارد. برای شماره همراه معمولاً فقط کشور قابل تشخیص است؛ نقطه نقشه مرکز تقریبی کشور است.", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.labelSmall)
     }
 }
