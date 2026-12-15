@@ -21,7 +21,8 @@ data class CommunityCallerResult(
     val telemarketingReports: Int,
     val safeReports: Int,
     val risk: String,
-    val attribution: String
+    val attribution: String,
+    val communityLabels: List<Pair<String, Int>> = emptyList()
 )
 
 object CommunityCallerLookup {
@@ -196,7 +197,8 @@ object CommunityCallerLookup {
                     telemarketingReports = reputation.optInt("telemarketing", 0),
                     safeReports = reputation.optInt("safe", 0),
                     risk = reputation.optString("risk", "insufficient_data"),
-                    attribution = root.optString("attribution", "گزارش‌های داوطلبانه کاربران؛ اثبات هویت نیست.")
+                    attribution = root.optString("attribution", "گزارش‌های داوطلبانه کاربران؛ اثبات هویت نیست."),
+                    communityLabels = root.optJSONArray("community_labels")?.let { arr -> (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { it.optString("label") to it.optInt("votes") } } } ?: emptyList()
                 )
                 main.post { callback(result, null) }
             } catch (e: Exception) {
