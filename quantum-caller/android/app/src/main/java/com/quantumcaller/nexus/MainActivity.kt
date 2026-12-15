@@ -51,19 +51,22 @@ private val Muted = Color(0xFFAAC9E8)
 
 class MainActivity : ComponentActivity() {
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { recreate() }
+    private val smsRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("caller_id", "شناسه تماس", NotificationManager.IMPORTANCE_DEFAULT))
-        setContent { QuantumHome(isScreeningEnabled(), { enableScreening() }) }
+        setContent { QuantumHome(isScreeningEnabled(), { enableScreening() }, isDefaultSmsApp(), { enableSmsRole() }) }
     }
     private fun isScreeningEnabled(): Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && it.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) }
     private fun enableScreening() { if (Build.VERSION.SDK_INT >= 29) { val rm=getSystemService(RoleManager::class.java); if (rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) } }
+    private fun isDefaultSmsApp():Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_SMS) && it.isRoleHeld(RoleManager.ROLE_SMS) }
+    private fun enableSmsRole(){ if(Build.VERSION.SDK_INT>=29){val rm=getSystemService(RoleManager::class.java);if(rm.isRoleAvailable(RoleManager.ROLE_SMS)&&!rm.isRoleHeld(RoleManager.ROLE_SMS))smsRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))} }
 }
 
 private data class DeviceCall(val number:String,val type:String,val date:String)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit) {
+private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSmsDefault:Boolean, enableSmsRole:()->Unit) {
     val context=androidx.compose.ui.platform.LocalContext.current
     var tab by remember { mutableIntStateOf(2) }
     var query by remember { mutableStateOf("") }
@@ -173,8 +176,19 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit) {
                 }
                 if(tab==1){
                     item { NeonCard(Modifier.fillMaxWidth(),Violet){
+                        Text("مرکز پیامک",color=Cyan,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
+                        Text(if(isSmsDefault) "نقش پیش‌فرض پیامک فعال است؛ صندوق ورودی و پیامک‌های ارسال‌شده قابل مشاهده‌اند." else "برای خواندن پیامک‌ها باید با تأیید خودتان Quantum Caller را برنامه پیش‌فرض پیامک کنید.",color=Muted)
+                        Button(onClick=enableSmsRole,modifier=Modifier.fillMaxWidth()){Text(if(isSmsDefault)"نقش پیامک فعال است" else "درخواست نقش برنامه پیامک")}
+                    } }
+                    if(isSmsDefault){
+                        val sms=remember(refresh){readSms(context)}
+                        items(sms){m -> NeonCard(Modifier.fillMaxWidth(),if(m.kind=="دریافتی")Blue else Violet){
+                            Text(m.kind,color=Cyan,fontWeight=FontWeight.Bold);Text(m.address,color=Color.White);Text(m.body,color=Muted);Text(m.date,color=Muted,style=MaterialTheme.typography.labelSmall)
+                        }}
+                    }
+                    item { NeonCard(Modifier.fillMaxWidth(),Cyan){
                         Text("آزمایشگاه مخابرات",color=Cyan,fontWeight=FontWeight.Bold)
-                        Text("وضعیت شبکه، DNS و کیفیت اتصال در این نسخه هنوز ابزار تشخیصی کامل ندارد.",color=Muted)
+                        Text("آزمون‌های شبکه و DNS در مرحله توسعه بعدی تکمیل می‌شوند.",color=Muted)
                     } }
                 }
             }
@@ -229,4 +243,14 @@ fun normalizeNumber(raw:String):String?{
 private fun sameNumber(a:String,b:String):Boolean{
     val x=a.filter{it.isDigit()};val y=b.filter{it.isDigit()}
     return x==y || (x.length>=7&&y.length>=7&&(x.takeLast(10)==y.takeLast(10)||x.takeLast(7)==y.takeLast(7)))
+}
+
+private data class DeviceSms(val address:String,val body:String,val kind:String,val date:String)
+private fun readSms(context:Context):List<DeviceSms>{
+    val out=mutableListOf<DeviceSms>()
+    try{context.contentResolver.query(Uri.parse("content://sms"),arrayOf("address","body","date","type"),null,null,"date DESC")?.use{cur->
+        val ai=cur.getColumnIndex("address");val bi=cur.getColumnIndex("body");val di=cur.getColumnIndex("date");val ti=cur.getColumnIndex("type")
+        while(cur.moveToNext()&&out.size<100){val type=cur.getInt(ti);val label=if(type==android.provider.Telephony.Sms.MESSAGE_TYPE_SENT)"ارسالی" else "دریافتی";out.add(DeviceSms(cur.getString(ai).orEmpty(),cur.getString(bi).orEmpty().take(500),label,SimpleDateFormat("yyyy/MM/dd HH:mm",Locale.getDefault()).format(Date(cur.getLong(di)))))}
+    }}catch(_:Exception){}
+    return out
 }
