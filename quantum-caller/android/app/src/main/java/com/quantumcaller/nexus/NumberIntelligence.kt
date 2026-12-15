@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
-import com.google.i18n.phonenumbers.PhoneNumberOfflineGeocoder
+import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
 import com.google.i18n.phonenumbers.PhoneNumberToCarrierMapper
 import java.util.Locale
 
