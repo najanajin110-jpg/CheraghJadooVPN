@@ -55,7 +55,7 @@ fun PublicBusinessDirectoryCard(
                         if (item.address.isNotBlank()) {
                             Text(item.address, color = Color(0xFFAAC9E8), style = MaterialTheme.typography.bodySmall)
                         }
-                        Text("منبع: \${item.source}", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.labelSmall)
+                        Text("منبع: ${item.source}", color = Color(0xFFAAC9E8), style = MaterialTheme.typography.labelSmall)
                     }
                     BusinessMatchesMap(matches)
                 }
