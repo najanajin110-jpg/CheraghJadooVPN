@@ -15,5 +15,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("com.googlecode.libphonenumber:libphonenumber:9.0.45")
+    implementation("com.googlecode.libphonenumber:geocoder:3.43")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
