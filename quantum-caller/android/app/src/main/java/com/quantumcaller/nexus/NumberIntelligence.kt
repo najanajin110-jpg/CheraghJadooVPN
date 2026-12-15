@@ -57,7 +57,7 @@ private val areaPoints = mapOf(
 fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
     return try {
         val util = PhoneNumberUtil.getInstance()
-        val parsed = util.parse(raw, null)
+        val parsed = util.parse(raw, Locale.getDefault().country.ifBlank { "DE" })
         if (!util.isPossibleNumber(parsed)) {
             null
         } else {
@@ -107,7 +107,7 @@ fun PhoneAreaMap(result: PhoneLookupResult) {
                     val right = result.longitude + delta
                     val bottom = result.latitude - delta
                     val top = result.latitude + delta
-                    val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#06152c"><iframe title="OpenStreetMap" width="100%" height="100%" frameborder="0" scrolling="no" src="https://www.openstreetmap.org/export/embed.html?bbox=$left%2C$bottom%2C$right%2C$top&layer=mapnik&marker=${result.latitude}%2C${result.longitude}" style="border:0;position:absolute;inset:0"></iframe><div style="position:absolute;bottom:0;background:#06152ce8;color:#fff;padding:6px;font:12px sans-serif">محدوده طرح شماره‌گذاری؛ نه محل صاحب شماره</div></body></html>"""
+                    val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#06152c;height:100vh;overflow:hidden"><iframe title="OpenStreetMap" width="100%" height="100%" frameborder="0" scrolling="no" src="https://www.openstreetmap.org/export/embed.html?bbox=$left%2C$bottom%2C$right%2C$top&layer=mapnik&marker=${result.latitude}%2C${result.longitude}" style="border:0;position:absolute;inset:0"></iframe><div style="position:absolute;bottom:0;background:#06152ce8;color:#fff;padding:6px;font:12px sans-serif">محدوده طرح شماره‌گذاری؛ نه محل صاحب شماره</div></body></html>"""
                     loadDataWithBaseURL("https://www.openstreetmap.org/", html, "text/html", "UTF-8", null)
                 }
             }
