@@ -107,8 +107,6 @@ object CommunityCallerLookup {
                 if (status !in 200..299) throw IllegalStateException(auth.optString("msg").ifBlank { auth.optString("message").ifBlank { "تأیید کد ناموفق بود؛ سرویس پیامک را بررسی کنید." } })
                 val token = auth.optString("access_token")
                 if (token.isBlank()) throw IllegalStateException("نشست تأییدشده دریافت نشد.")
-                val prefs = context.getSharedPreferences("qc_community", Context.MODE_PRIVATE)
-                prefs.edit().putString("owner_access_token", token).apply()
                 val claim = JSONObject().put("action", "claim").put("phone", phone).put("display_name", displayName.trim())
                 val result = postOwnerAction(context, claim, token)
                 if (!result.optBoolean("ok", false)) throw IllegalStateException(result.optString("message").ifBlank { result.optString("error").ifBlank { "ثبت نام انجام نشد." } })
