@@ -13,3 +13,9 @@ Open `index.html` in a modern browser. The prototype performs basic heuristic te
 
 ## Hosting
 This folder can be published free with GitHub Pages after enabling Pages for this repository/branch. The `main` branch and existing NovaShield files are not changed by this prototype.
+
+## Caller identity behavior
+- The online service currently returns community reports and risk summaries; it does not have a licensed reverse-lookup provider or a comprehensive directory of private subscribers.
+- Owner SMS/OTP registration has been removed from the caller-identification flow and from the public edge-function actions.
+- A displayed community label or report is not proof of a person's legal identity.
+- The app does not enumerate another person's accounts on messaging platforms. Any future account-link feature must be based on the account holder's own consent and official platform APIs.
