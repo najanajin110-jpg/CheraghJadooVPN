@@ -33,7 +33,7 @@ function phonePattern(phone: string) {
   return phone.replace(/\D/g, "").split("").join("[ .()/-]*");
 }
 
-async function lookupPublicBusinesses(phone: string) {
+async function lookupPublicBusinesses(phone: string, region: string) {
   const pattern = phonePattern(phone);
   const phoneTags = ["phone", "contact:phone", "mobile"];
   const businessTags = ["amenity", "shop", "office", "tourism", "craft", "healthcare"];
@@ -42,7 +42,10 @@ async function lookupPublicBusinesses(phone: string) {
       'nwr["' + phoneTag + '"~"' + pattern + '"]["name"]["' + businessTag + '"];'
     )
   );
-  const query = "[out:json][timeout:15];(" + clauses.join("") + ");out center tags 10;";
+  const query = '[out:json][timeout:15];rel["boundary"="administrative"]["admin_level"="2"]["ISO3166-1"="' +
+    region + '"]->.country;map_to_area.country->.countryArea;(' +
+    clauses.map((clause) => clause.replace(/;$/, "(area.countryArea);")).join("") +
+    ");out center tags 10;";
   const response = await fetch("https://overpass-api.de/api/interpreter", {
     method: "POST",
     headers: {
