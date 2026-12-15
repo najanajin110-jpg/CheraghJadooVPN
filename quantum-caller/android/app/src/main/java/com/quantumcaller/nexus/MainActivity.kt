@@ -164,8 +164,8 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
             LazyColumn(Modifier.fillMaxSize().padding(pad).background(Brush.verticalGradient(listOf(Color(0xFF061A38),Night,Color(0xFF08051C)))).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=10.dp,bottom=18.dp)) {
                 if(tab==2 || tab==4){
                     item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
-                        NeonCard(Modifier.weight(1f),Green){Text("وضعیت امنیت",color=Muted);Text("محافظت",color=Green,fontWeight=FontWeight.Bold);Text("فعال در این دستگاه",color=Color.White,style=MaterialTheme.typography.labelSmall)}
-                        NeonCard(Modifier.weight(1f),Cyan){Text("هوش مصنوعی",color=Muted);Text("تحلیل محلی",color=Cyan,fontWeight=FontWeight.Bold);Text("بدون سرویس ابری",color=Color.White,style=MaterialTheme.typography.labelSmall)}
+                        NeonCard(Modifier.weight(1f),Green){Text("وضعیت غربالگری",color=Muted);Text(if(screeningEnabled)"فعال" else "نیازمند فعال‌سازی",color=if(screeningEnabled) Green else Muted,fontWeight=FontWeight.Bold);Text("با مجوز تماس اندروید",color=Color.White,style=MaterialTheme.typography.labelSmall)}
+                        NeonCard(Modifier.weight(1f),Cyan){Text("موتور بررسی",color=Muted);Text("تحلیل الگومحور",color=Cyan,fontWeight=FontWeight.Bold);Text("بدون ادعای هوش مصنوعی متصل",color=Color.White,style=MaterialTheme.typography.labelSmall)}
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Cyan){
                         Text("QUANTUM SHIELD",color=Cyan,fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
