@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
       hmacSecret = storedSecret;
     }
 
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? "unknown";
     const ipHash = await hmac(`ip:${forwarded}`, hmacSecret);
     const { data: allowed, error: limitError } = await admin.rpc("qc_consume_rate_limit", { p_ip_hash: ipHash });
     if (limitError) throw new Error("rate_limit_unavailable");
