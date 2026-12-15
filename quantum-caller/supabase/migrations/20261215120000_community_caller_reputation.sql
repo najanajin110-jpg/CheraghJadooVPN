@@ -56,3 +56,24 @@ end;
 $$;
 revoke all on function public.qc_consume_rate_limit(text) from public, anon, authenticated;
 grant execute on function public.qc_consume_rate_limit(text) to service_role;
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+create table if not exists private.qc_secrets (
+  secret_name text primary key,
+  secret_value text not null
+);
+revoke all on private.qc_secrets from public, anon, authenticated;
+grant select on private.qc_secrets to service_role;
+
+create or replace function public.qc_get_hmac_secret()
+returns text
+language sql
+security definer
+set search_path = private, public, pg_temp
+as $$
+  select secret_value from private.qc_secrets where secret_name = 'phone_hmac';
+$$;
+revoke all on function public.qc_get_hmac_secret() from public, anon, authenticated;
+grant execute on function public.qc_get_hmac_secret() to service_role;
