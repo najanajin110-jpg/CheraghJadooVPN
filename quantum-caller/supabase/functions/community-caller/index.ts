@@ -30,9 +30,6 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const hmacSecret = Deno.env.get("QC_PHONE_HMAC_SECRET");
-  if (!hmacSecret || hmacSecret.length < 32) return json({ error: "backend_not_configured" }, 503);
-
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!token || token === authHeader) return json({ error: "authentication_required" }, 401);
@@ -50,6 +47,12 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
+    let hmacSecret = Deno.env.get("QC_PHONE_HMAC_SECRET") ?? "";
+    if (hmacSecret.length < 32) {
+      const { data: storedSecret, error: secretError } = await admin.rpc("qc_get_hmac_secret");
+      if (secretError || typeof storedSecret !== "string" || storedSecret.length < 32) return json({ error: "backend_not_configured" }, 503);
+      hmacSecret = storedSecret;
+    }
     const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const ipHash = await hmac(`ip:${forwarded}`, hmacSecret);
     const { data: allowed, error: limitError } = await admin.rpc("qc_consume_rate_limit", { p_ip_hash: ipHash });
