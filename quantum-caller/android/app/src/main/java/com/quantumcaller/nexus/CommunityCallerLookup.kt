@@ -28,6 +28,7 @@ object CommunityCallerLookup {
     // Supabase publishable key: public client identifier, never a service-role secret.
     private const val API_KEY = "sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF"
     private val executor = Executors.newSingleThreadExecutor()
+    private val businessExecutor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     private fun deviceId(context: Context): String {
@@ -44,7 +45,7 @@ object CommunityCallerLookup {
     }
 
     fun lookupPublicBusinesses(context: Context, rawNumber: String, callback: (List<PublicBusinessMatch>, String?) -> Unit) {
-        executor.execute {
+        businessExecutor.execute {
             var connection: HttpURLConnection? = null
             try {
                 val phone = rawNumber.filter { it.isDigit() || it == '+' }
