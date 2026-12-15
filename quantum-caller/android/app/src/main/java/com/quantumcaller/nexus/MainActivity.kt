@@ -125,10 +125,6 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var reportKind by remember { mutableStateOf("spam") }
-    var ownerDisplayName by remember { mutableStateOf("") }
-    var ownerOtp by remember { mutableStateOf("") }
-    var ownerOtpSent by remember { mutableStateOf(false) }
-    var ownerStatus by remember { mutableStateOf("") }
     var backendStatus by remember { mutableStateOf("در حال بررسی اتصال امن…") }
     var backendConnected by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -253,37 +249,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                                 Text("تبلیغاتی: ${result.telemarketingReports}  |  عادی: ${result.safeReports}",color=Muted,style=MaterialTheme.typography.bodySmall)
                                 Text(result.attribution,color=Muted,style=MaterialTheme.typography.labelSmall)
                                 Divider(color=Violet.copy(alpha=.35f))
-                                Text("ثبت نام تأییدشده برای شماره خودم",color=Cyan,fontWeight=FontWeight.Bold)
-                                Text("فقط صاحب شماره می‌تواند با دریافت کد پیامکی، نام عمومی خود را ثبت کند.",color=Muted,style=MaterialTheme.typography.labelSmall)
-                                OutlinedTextField(ownerDisplayName,{ownerDisplayName=it},modifier=Modifier.fillMaxWidth(),label={Text("نامی که می‌خواهید نمایش داده شود")},singleLine=true)
-                                if(!ownerOtpSent){
-                                    Button(onClick={
-                                        val ownerNumber=mapResult?.formatted ?: normalizeNumber(query)
-                                        if(ownerNumber==null || ownerDisplayName.isBlank()) ownerStatus="شماره و نام را وارد کنید."
-                                        else {
-                                            ownerStatus="در حال درخواست کد تأیید پیامکی…"
-                                            CommunityCallerLookup.sendOwnerOtp(context,ownerNumber){ error ->
-                                                ownerStatus=error ?: "درخواست کد ثبت شد. اگر سرویس پیامک فعال باشد، کد برای مالک شماره ارسال می‌شود."
-                                                ownerOtpSent=error==null
-                                            }
-                                        }
-                                    },modifier=Modifier.fillMaxWidth()){Text("ارسال کد تأیید به شماره بالا")}
-                                } else {
-                                    OutlinedTextField(ownerOtp,{ownerOtp=it},modifier=Modifier.fillMaxWidth(),label={Text("کد پیامکی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),singleLine=true)
-                                    Button(onClick={
-                                        val ownerNumber=mapResult?.formatted ?: normalizeNumber(query)
-                                        if(ownerNumber==null || ownerOtp.isBlank() || ownerDisplayName.isBlank()) ownerStatus="شماره، نام و کد تأیید را کامل کنید."
-                                        else {
-                                            ownerStatus="در حال تأیید مالکیت و ثبت نام…"
-                                            CommunityCallerLookup.verifyOwnerOtp(context,ownerNumber,ownerOtp,ownerDisplayName){ error ->
-                                                ownerStatus=error ?: "نام با موفقیت پس از تأیید مالکیت ثبت شد."
-                                                if(error==null){ownerOtpSent=false;ownerOtp="";ownerDisplayName="";CommunityCallerLookup.lookup(context,ownerNumber){ updated,_ -> publicLookup=updated }}
-                                            }
-                                        }
-                                    },modifier=Modifier.fillMaxWidth()){Text("تأیید کد و ثبت نام")}
-                                    TextButton(onClick={ownerOtpSent=false;ownerOtp="";ownerStatus=""}){Text("ارسال دوباره کد")}
-                                }
-                                if(ownerStatus.isNotBlank()) Text(ownerStatus,color=if(ownerStatus.contains("موفقیت"))Green else Muted)
+                                Text("نام مالک شماره بدون منبع مستقل و رضایت صاحب خط تأیید نمی‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                             }
                             else -> Text("پس از تحلیل شماره، نتیجه جست‌وجوی عمومی اینجا نمایش داده می‌شود.",color=Muted)
                         }
