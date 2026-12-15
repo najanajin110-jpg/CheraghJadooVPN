@@ -1,33 +1,40 @@
 # Quantum Caller community backend
 
-The `community-caller` Edge Function is deployed to the linked Supabase project.
+Dedicated Supabase project: `llbrsozccasfifmbnobt` (Frankfurt region).
+Android calls `https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller`.
 
-## Available now
+## Deployed features
 
-- Anonymous shared lookup of E.164 numbers
-- Shared community reports: spam, scam, telemarketing, and safe
-- 90-day aggregate counts; a risk label is withheld until at least three reports exist
-- Phone numbers are normalized and HMACed with a private server-side key before storage
-- Raw phone numbers and address books are not stored or uploaded
-- Direct anonymous/authenticated table access is revoked; the Edge Function uses the service role server-side
-- Rate limiting is best-effort abuse control, not a guarantee against device farms or VPN rotation
+- Public E.164 number lookup and community report submission through the Edge Function.
+- Shared spam, scam, telemarketing, and safe reports; aggregate counts cover 90 days.
+- A risk label is withheld until at least three reports exist.
+- Phone numbers are HMACed server-side before storage; raw phone numbers and address books are not stored.
+- RLS is enabled on all data tables, including the private secret table. Direct client table access is revoked.
+- Server-side IP/device rate limits are abuse controls, not guarantees against device farms or VPN rotation.
+- The function validates the project's public API key; owner claims additionally require a valid Supabase Auth session.
 
-## Owner-verified public name
+## Owner-verified public names
 
-The backend supports `claim` and `remove_claim` actions only after Supabase Auth confirms that the signed-in user's verified phone number exactly matches the claimed number.
+The backend supports `claim` and `remove_claim` only after Supabase Auth confirms that the signed-in user's verified phone exactly matches the claimed number. Android currently integrates lookup and reporting; owner registration/OTP UI is not yet included.
 
-The Android APK currently includes community lookup and reporting. It does not yet include the owner claim/OTP screens.
+To enable claims, configure Authentication → Providers → Phone with an SMS provider, credentials, and delivery settings. Test delivery to intended countries before launch. This can incur provider charges. Do not display a public verified name until OTP verification completes.
 
-To enable owner-verified names, configure an SMS provider in Supabase Dashboard → Authentication → Providers → Phone, supply that provider's credentials, and test delivery/verification in the target countries. SMS delivery is not enabled automatically by the Edge Function and may incur provider charges. Do not publish a name until the owner completes OTP verification.
+## Manual setup still required
+
+1. In Supabase Dashboard → Authentication → Providers → Phone, choose and configure an SMS provider that can deliver to the countries you intend to support.
+2. Test OTP delivery and verification on real target-country numbers.
+3. Implement the owner registration and OTP screens in Android before enabling public name claims.
+
+No SMS provider credentials or billing settings were supplied, so OTP delivery is not active yet.
 
 ## Privacy and accuracy
 
-- A phone number alone does not reveal the private subscriber's legal name or live location.
+- A phone number alone does not reveal a private subscriber's legal name or live location.
 - Public names are opt-in profiles, not inferred identities.
-- Community reports are user submissions, can be inaccurate or malicious, and are not proof that a call was fraudulent.
-- Numbering metadata describes the number's allocation area, not the caller's current location.
-- Provide a clear correction/removal process before public launch.
+- Community reports are user submissions and are not proof of identity or fraudulent behavior.
+- Numbering metadata describes allocation area, not the caller's current location.
+- A correction/removal process is required before public launch.
 
-## Deploy
+## Deployment
 
-Migration and Edge Function source are in this folder. The deployed function is named `community-caller`.
+The `community-caller` Edge Function is deployed with JWT gateway verification disabled because it validates the public API key itself for lookup/report actions. Owner claim actions separately validate the user's Supabase Auth bearer token and verified phone number.
