@@ -4,6 +4,7 @@ on:
     branches: [quantum-caller]
     paths:
       - "quantum-caller/android/**"
+      - "quantum-caller/index.html"
       - ".github/workflows/quantum-caller-android.yml"
   workflow_dispatch:
 permissions:
