@@ -2,10 +2,10 @@
 create table if not exists public.qc_caller_reports (
   id uuid primary key default gen_random_uuid(),
   number_hash text not null,
-  reporter_id uuid not null references auth.users(id) on delete cascade,
+  reporter_hash text not null,
   category text not null check (category in ('spam','scam','telemarketing','safe')),
   created_at timestamptz not null default now(),
-  unique (number_hash, reporter_id)
+  unique (number_hash, reporter_hash)
 );
 create index if not exists qc_caller_reports_number_hash_idx on public.qc_caller_reports(number_hash);
 create index if not exists qc_caller_reports_created_at_idx on public.qc_caller_reports(created_at);
@@ -77,3 +77,12 @@ as $$
 $$;
 revoke all on function public.qc_get_hmac_secret() from public, anon, authenticated;
 grant execute on function public.qc_get_hmac_secret() to service_role;
+
+-- Anonymous community submissions use a keyed installation hash, not account or contact-book data.
+alter table public.qc_caller_reports drop constraint if exists qc_caller_reports_reporter_id_fkey;
+alter table public.qc_caller_reports drop constraint if exists qc_caller_reports_number_hash_reporter_id_key;
+alter table public.qc_caller_reports drop column if exists reporter_id;
+alter table public.qc_caller_reports add column if not exists reporter_hash text;
+update public.qc_caller_reports set reporter_hash = encode(gen_random_bytes(16), 'hex') where reporter_hash is null;
+alter table public.qc_caller_reports alter column reporter_hash set not null;
+create unique index if not exists qc_caller_reports_number_reporter_uidx on public.qc_caller_reports(number_hash, reporter_hash);
