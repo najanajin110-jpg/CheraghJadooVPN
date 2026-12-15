@@ -106,7 +106,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var smsStatus by remember { mutableStateOf("") }
     var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
     var mapResult by remember { mutableStateOf<PhoneLookupResult?>(null) }
-    var publicLookup by remember { mutableStateOf<PublicCallerIdentity?>(null) }
+    var publicLookup by remember { mutableStateOf<CommunityCallerResult?>(null) }
     var publicLookupError by remember { mutableStateOf("") }
     var publicLookupLoading by remember { mutableStateOf(false) }
     var number by remember { mutableStateOf("") }
@@ -173,7 +173,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Text("مرکز تماس مشکوک",color=Color.White,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
                         Text("گزارش‌های محلی: ${reports.size}",color=Red)
                         Text("شماره را جست‌وجو کنید تا سابقه مخاطب و گزارش‌های ثبت‌شده بررسی شود.",color=Muted)
-                        Text("برای شناسه عمومی، شماره واردشده از طریق اینترنت به سرویس WhoCalls ارسال می‌شود. از ارسال شماره‌های حساس خودداری کنید.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                        Text("جست‌وجو در پایگاه مشترک Quantum Caller انجام می‌شود. شماره خام در پایگاه ذخیره نمی‌شود؛ برای گزارش‌دهی یک شناسه تصادفی همین دستگاه استفاده می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                         OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره همراه، ثابت یا بین‌المللی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
                         Button(onClick={
                             val n=normalizeNumber(query)
@@ -183,7 +183,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             publicLookupLoading=false
                             if(n!=null){
                                 publicLookupLoading=true
-                                CallerIdLookup.lookup(mapResult?.formatted ?: n){ result,error ->
+                                CommunityCallerLookup.lookup(context,mapResult?.formatted ?: n){ result,error ->
                                     publicLookup=result
                                     publicLookupError=error.orEmpty()
                                     publicLookupLoading=false
@@ -207,19 +207,18 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             publicLookupError.isNotBlank() -> Text(publicLookupError,color=Red)
                             publicLookup != null -> {
                                 val result=publicLookup!!
-                                Text(result.publicName ?: "نام عمومی ثبت نشده",color=if(result.publicName!=null) Green else Muted,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
-                                Text(result.message,color=Color.White)
-                                Text("وضعیت گزارش‌ها: ${result.verdict} · قدرت شواهد: ${result.evidence} (${result.evidenceStrength}/5)",color=Muted,style=MaterialTheme.typography.bodySmall)
-                                result.region?.let { Text("منطقه ثبت‌شده: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
-                                result.lineType?.let { Text("نوع خط: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
-                                result.carrier?.let { Text("اپراتور اولیه: $it",color=Muted,style=MaterialTheme.typography.bodySmall) }
-                                Text("بازخوردهای عمومی: ${result.reportCount}",color=Muted,style=MaterialTheme.typography.bodySmall)
-                                if(result.nameSource!=null) Text("منبع نام: ${result.nameSource} · نام کسب‌وکار/فهرست عمومی",color=Muted,style=MaterialTheme.typography.labelSmall)
-                                if(result.sourceUrl!=null) Text("منبع اطلاعات: ${result.sourceUrl}",color=Cyan,style=MaterialTheme.typography.labelSmall)
+                                if(result.publicName!=null && result.verifiedOwner) Text(result.publicName,color=Green,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+                                else Text("نام عمومیِ تأییدشده ثبت نشده",color=Muted,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+                                Text(if(result.verifiedOwner) "نام با تأیید مالکیت شماره ثبت شده است." else "نام افراد عادی بدون رضایت و تأیید مالکیت منتشر نمی‌شود.",color=Color.White)
+                                val riskLabel=when(result.risk){"reported_risk"->"گزارش ریسک بالا";"mostly_safe_reports"->"بیشتر گزارش‌ها عادی";"mixed_reports"->"گزارش‌های متناقض";else->"اطلاعات کافی نیست"}
+                                Text("وضعیت جامعه: $riskLabel",color=if(result.risk=="reported_risk") Red else Cyan,fontWeight=FontWeight.Bold)
+                                Text("گزارش‌های ۹۰ روز اخیر: ${result.reports90d}  |  اسپم: ${result.spamReports}  |  کلاهبرداری: ${result.scamReports}",color=Muted,style=MaterialTheme.typography.bodySmall)
+                                Text("تبلیغاتی: ${result.telemarketingReports}  |  عادی: ${result.safeReports}",color=Muted,style=MaterialTheme.typography.bodySmall)
+                                Text(result.attribution,color=Muted,style=MaterialTheme.typography.labelSmall)
                             }
                             else -> Text("پس از تحلیل شماره، نتیجه جست‌وجوی عمومی اینجا نمایش داده می‌شود.",color=Muted)
                         }
-                        Text("منبع: WhoCalls API؛ داده‌ها فقط برای استفاده غیرتجاری تحت مجوز CC BY 4.0 هستند. گزارش کاربران به معنی اثبات هویت تماس‌گیرنده نیست.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                        Text("نام عمومی فقط در صورت ثبت داوطلبانه و تأیید مالکیت شماره نمایش داده می‌شود. گزارش‌های جامعه نشانهٔ قطعی هویت یا رفتار نیستند.",color=Muted,style=MaterialTheme.typography.labelSmall)
                         Divider(color=Cyan.copy(alpha=.35f))
                         Text("دفترچه شناسه تماس",color=Cyan,fontWeight=FontWeight.Bold)
                         OutlinedTextField(saveNumber,{saveNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره برای ذخیره")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
@@ -236,10 +235,10 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Button(onClick={
                             val n=normalizeNumber(reportNumber)
                             if(n==null) reportMessage="شماره معتبر وارد کنید."
-                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش فقط روی همین دستگاه ذخیره شد."}
+                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش محلی ذخیره شد؛ در حال ارسال گزارش ناشناس به جامعه…";CommunityCallerLookup.report(context,mapResult?.formatted ?: n,"spam"){communityResult,error->reportMessage=if(error==null) "گزارش در پایگاه مشترک ثبت شد. مجموع گزارش‌های ۹۰ روزه: ${communityResult?.reports90d ?: 0}" else "گزارش محلی ذخیره شد؛ ارسال آنلاین ناموفق بود: $error";refresh++}}
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Red)){Text("ثبت گزارش مزاحمت")}
                         if(reportMessage.isNotBlank()) Text(reportMessage,color=Muted)
-                        Text("نام مالک خصوصی از روی شماره قابل استخراج نیست؛ فقط مخاطبان و داده‌های محلی نمایش داده می‌شوند.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                        Text("نام اشخاص فقط با ثبت داوطلبانه و تأیید شمارهٔ خودشان نمایش داده می‌شود؛ در غیر این صورت فقط سابقهٔ عمومی اسپم/کلاهبرداری ارائه می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Blue){
                         Text("نقشه محدوده شماره",color=Cyan,fontWeight=FontWeight.Bold)
