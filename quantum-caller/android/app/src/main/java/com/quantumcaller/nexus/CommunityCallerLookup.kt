@@ -22,9 +22,9 @@ data class CommunityCallerResult(
 )
 
 object CommunityCallerLookup {
-    private const val ENDPOINT = "https://hvjvxixeftynfbtfxxct.supabase.co/functions/v1/community-caller"
+    private const val ENDPOINT = "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller"
     // Supabase legacy anon key is a public client key; database access is still restricted by RLS.
-    private const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2anZ4aXhlZnR5bmZidGZ4eGN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjI1NzIsImV4cCI6MjExMjAzODU3Mn0.xHKdtPCCMBojdLT3UP5Usdt4AtSpxKR2hRDqVKjdrXM"
+    private const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsYnJzb3pjY2FzZmlmbWJub3QiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NzMzNTIwMSwiZXhwIjoyMTEyOTEyMDAxfQ.j-TOMjUuQlfRsLO8uH5vsl46MdvpKU7F9-Ix1jpHKCk"
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
