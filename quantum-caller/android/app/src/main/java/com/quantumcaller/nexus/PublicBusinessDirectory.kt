@@ -99,7 +99,17 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribu
 const bounds = [];
 points.forEach(function(p) {
   const marker = L.marker([p.lat,p.lon]).addTo(map);
-  marker.bindPopup(p.name + (p.address ? '<br>' + p.address : ''));
+  const popup = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = p.name;
+  popup.appendChild(title);
+  if (p.address) {
+    popup.appendChild(document.createElement('br'));
+    const address = document.createElement('span');
+    address.textContent = p.address;
+    popup.appendChild(address);
+  }
+  marker.bindPopup(popup);
   bounds.push([p.lat,p.lon]);
 });
 if (bounds.length > 1) map.fitBounds(bounds,{padding:[20,20]});
