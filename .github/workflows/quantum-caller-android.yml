@@ -30,7 +30,7 @@ jobs:
           curl --fail --silent --show-error --max-time 20 -X POST "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller" -H "apikey: sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF" -H "Content-Type: application/json" --data '{"action":"health"}' | grep -q '"ok":true'
       - name: Smoke-test public business lookup endpoint
         run: |
-          response="$(curl --silent --show-error --max-time 25 -w '\n%{http_code}' -X POST "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller" -H "apikey: sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF" -H "Content-Type: application/json" --data '{"action":"business_lookup","phone":"+19999999999"}')"
+          response="$(curl --silent --show-error --max-time 25 -w '\n%{http_code}' -X POST "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller" -H "apikey: sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF" -H "Content-Type: application/json" --data '{"action":"business_lookup","phone":"+19999999999","region":"US"}')"
           body="${response%$'\n'*}"
           status="${response##*$'\n'}"
           if [[ "$status" == "200" ]]; then
