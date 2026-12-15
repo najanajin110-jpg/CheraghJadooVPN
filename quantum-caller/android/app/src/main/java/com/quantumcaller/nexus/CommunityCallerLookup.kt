@@ -46,13 +46,15 @@ object CommunityCallerLookup {
     }
 
     fun sendOwnerOtp(context: Context, rawNumber: String, callback: (String?) -> Unit) {
-        authRequest(context, "/auth/v1/otp", JSONObject().put("phone", rawNumber), callback)
+        val phone = rawNumber.filter { it.isDigit() || it == '+' }
+        authRequest(context, "/auth/v1/otp", JSONObject().put("phone", phone), callback)
     }
 
     fun verifyOwnerOtp(context: Context, rawNumber: String, code: String, displayName: String, callback: (String?) -> Unit) {
         executor.execute {
             try {
-                val payload = JSONObject().put("phone", rawNumber).put("token", code).put("type", "sms")
+                val phone = rawNumber.filter { it.isDigit() || it == '+' }
+                val payload = JSONObject().put("phone", phone).put("token", code).put("type", "sms")
                 val connection = (URL("https://llbrsozccasfifmbnobt.supabase.co/auth/v1/verify").openConnection() as HttpURLConnection)
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 12000
