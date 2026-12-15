@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-device-id",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
 };
@@ -11,15 +11,14 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 
 async function hmac(value: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
   return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function normalizePhone(value: unknown): string {
   const phone = String(value ?? "").replace(/[\s().-]/g, "");
-  if (!/^\+[1-9]\d{6,14}$/.test(phone)) throw new Error("شماره باید با کد کشور و به قالب بین‌المللی وارد شود.");
+  if (!/^\+[1-9]\d{6,14}$/.test(phone)) throw new Error("شماره باید با کد کشور و قالب بین‌المللی وارد شود.");
   return phone;
 }
 
@@ -30,17 +29,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  if (!token || token === authHeader) return json({ error: "authentication_required" }, 401);
-
-  const authClient = createClient(supabaseUrl, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user) return json({ error: "invalid_session" }, 401);
-  const user = authData.user;
+  if (req.headers.get("apikey") !== anonKey) return json({ error: "invalid_api_key" }, 401);
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -50,9 +39,12 @@ Deno.serve(async (req: Request) => {
     let hmacSecret = Deno.env.get("QC_PHONE_HMAC_SECRET") ?? "";
     if (hmacSecret.length < 32) {
       const { data: storedSecret, error: secretError } = await admin.rpc("qc_get_hmac_secret");
-      if (secretError || typeof storedSecret !== "string" || storedSecret.length < 32) return json({ error: "backend_not_configured" }, 503);
+      if (secretError || typeof storedSecret !== "string" || storedSecret.length < 32) {
+        return json({ error: "backend_not_configured" }, 503);
+      }
       hmacSecret = storedSecret;
     }
+
     const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const ipHash = await hmac(`ip:${forwarded}`, hmacSecret);
     const { data: allowed, error: limitError } = await admin.rpc("qc_consume_rate_limit", { p_ip_hash: ipHash });
@@ -61,23 +53,27 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const action = String(body.action ?? "");
+
     if (action === "lookup" || action === "report") {
       const phone = normalizePhone(body.phone);
       const phoneHash = await hmac(`phone:${phone}`, hmacSecret);
 
       if (action === "report") {
+        const deviceId = req.headers.get("x-device-id") ?? "";
+        if (!/^[0-9a-f-]{36}$/i.test(deviceId)) return json({ error: "device_id_required" }, 400);
+        const reporterHash = await hmac(`device:${deviceId}`, hmacSecret);
         const category = String(body.category ?? "");
         if (!["spam", "scam", "telemarketing", "safe"].includes(category)) {
           return json({ error: "invalid_category" }, 400);
         }
         const { count } = await admin.from("qc_caller_reports")
           .select("id", { count: "exact", head: true })
-          .eq("reporter_id", user.id)
+          .eq("reporter_hash", reporterHash)
           .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-        if ((count ?? 0) >= 30) return json({ error: "daily_report_limit" }, 429);
+        if ((count ?? 0) >= 20) return json({ error: "daily_report_limit" }, 429);
         const { error } = await admin.from("qc_caller_reports").upsert({
-          number_hash: phoneHash, reporter_id: user.id, category, created_at: new Date().toISOString(),
-        }, { onConflict: "number_hash,reporter_id" });
+          number_hash: phoneHash, reporter_hash: reporterHash, category, created_at: new Date().toISOString(),
+        }, { onConflict: "number_hash,reporter_hash" });
         if (error) throw error;
       }
 
@@ -101,31 +97,33 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (action === "claim") {
+    if (action === "claim" || action === "remove_claim") {
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      if (!token) return json({ error: "owner_verification_required", message: "برای ثبت نام عمومی، ورود و تأیید پیامکی مالک شماره لازم است." }, 401);
+      const authClient = createClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: authData, error: authError } = await authClient.auth.getUser(token);
+      if (authError || !authData.user) return json({ error: "invalid_session" }, 401);
+      const user = authData.user;
       const phone = normalizePhone(body.phone);
       const verifiedPhone = String(user.phone ?? "").replace(/[\s().-]/g, "");
-      if (!user.phone_confirmed_at || verifiedPhone !== phone) {
-        return json({ error: "phone_not_verified", message: "برای ثبت نام عمومی، ابتدا مالکیت همین شماره باید با کد پیامکی تأیید شود." }, 403);
+      if (!user.phone_confirmed_at || verifiedPhone !== phone) return json({ error: "phone_not_verified" }, 403);
+      const phoneHash = await hmac(`phone:${phone}`, hmacSecret);
+      if (action === "remove_claim") {
+        const { error } = await admin.from("qc_caller_profiles").delete().eq("number_hash", phoneHash).eq("owner_user_id", user.id);
+        if (error) throw error;
+        return json({ ok: true, message: "پروفایل عمومی حذف شد." });
       }
       const displayName = String(body.display_name ?? "").trim();
       if (displayName.length < 1 || displayName.length > 48) return json({ error: "invalid_display_name" }, 400);
-      const phoneHash = await hmac(`phone:${phone}`, hmacSecret);
       const { error } = await admin.from("qc_caller_profiles").upsert({
         number_hash: phoneHash, owner_user_id: user.id, display_name: displayName,
         verified_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       }, { onConflict: "number_hash" });
       if (error) throw error;
       return json({ ok: true, message: "نام عمومی فقط پس از تأیید مالکیت شماره ثبت شد." });
-    }
-
-    if (action === "remove_claim") {
-      const phone = normalizePhone(body.phone);
-      const verifiedPhone = String(user.phone ?? "").replace(/[\s().-]/g, "");
-      if (!user.phone_confirmed_at || verifiedPhone !== phone) return json({ error: "phone_not_verified" }, 403);
-      const phoneHash = await hmac(`phone:${phone}`, hmacSecret);
-      const { error } = await admin.from("qc_caller_profiles").delete().eq("number_hash", phoneHash).eq("owner_user_id", user.id);
-      if (error) throw error;
-      return json({ ok: true, message: "پروفایل عمومی حذف شد." });
     }
 
     return json({ error: "unsupported_action" }, 400);
