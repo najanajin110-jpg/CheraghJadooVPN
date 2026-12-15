@@ -123,6 +123,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     var publicLookup by remember { mutableStateOf<CommunityCallerResult?>(null) }
     var publicLookupError by remember { mutableStateOf("") }
     var publicLookupLoading by remember { mutableStateOf(false) }
+    var publicBusinesses by remember { mutableStateOf(emptyList<PublicBusinessMatch>()) }
+    var publicBusinessesLoading by remember { mutableStateOf(false) }
+    var publicBusinessesError by remember { mutableStateOf("") }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var reportKind by remember { mutableStateOf("spam") }
@@ -215,12 +218,21 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             publicLookup=null
                             publicLookupError=""
                             publicLookupLoading=false
+                            publicBusinesses=emptyList()
+                            publicBusinessesError=""
+                            publicBusinessesLoading=false
                             if(n!=null){
                                 publicLookupLoading=true
                                 CommunityCallerLookup.lookup(context,mapResult?.formatted ?: n){ result,error ->
                                     publicLookup=result
                                     publicLookupError=error.orEmpty()
                                     publicLookupLoading=false
+                                }
+                                publicBusinessesLoading=true
+                                CommunityCallerLookup.lookupPublicBusinesses(context,mapResult?.formatted ?: n){ matches,error ->
+                                    publicBusinesses=matches
+                                    publicBusinessesError=error.orEmpty()
+                                    publicBusinessesLoading=false
                                 }
                             }
                             lookup=if(n==null) "فرمت شماره قابل تشخیص نیست. شماره را با کد کشور یا به شکل محلی وارد کنید."
@@ -292,6 +304,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         if(reportMessage.isNotBlank()) Text(reportMessage,color=Muted)
                         Text("نام اشخاص فقط با ثبت داوطلبانه و تأیید شمارهٔ خودشان نمایش داده می‌شود؛ در غیر این صورت فقط سابقهٔ عمومی اسپم/کلاهبرداری ارائه می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                     } }
+                    item { PublicBusinessDirectoryCard(publicBusinesses, publicBusinessesLoading, publicBusinessesError) }
                     item { NeonCard(Modifier.fillMaxWidth(),Blue){
                         Text("نقشه محدوده شماره",color=Cyan,fontWeight=FontWeight.Bold)
                         Text("این نقشه منطقه تقریبی طرح شماره‌گذاری را نشان می‌دهد، نه موقعیت زنده یا نشانی صاحب شماره. برای بیشتر شماره‌های همراه ممکن است فقط کشور مشخص شود.",color=Muted)
