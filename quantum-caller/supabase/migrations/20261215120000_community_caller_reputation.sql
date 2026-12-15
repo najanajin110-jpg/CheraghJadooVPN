@@ -37,3 +37,22 @@ alter table public.qc_request_limits enable row level security;
 revoke all on public.qc_caller_reports from anon, authenticated;
 revoke all on public.qc_caller_profiles from anon, authenticated;
 revoke all on public.qc_request_limits from anon, authenticated;
+
+create or replace function public.qc_consume_rate_limit(p_ip_hash text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare current_count integer;
+begin
+  insert into public.qc_request_limits(ip_hash, window_start, request_count)
+  values (p_ip_hash, date_trunc('minute', now()), 1)
+  on conflict (ip_hash, window_start)
+  do update set request_count = public.qc_request_limits.request_count + 1
+  returning request_count into current_count;
+  return current_count <= 30;
+end;
+$$;
+revoke all on function public.qc_consume_rate_limit(text) from public, anon, authenticated;
+grant execute on function public.qc_consume_rate_limit(text) to service_role;
