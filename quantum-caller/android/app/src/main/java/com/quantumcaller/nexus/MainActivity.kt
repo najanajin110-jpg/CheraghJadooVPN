@@ -240,7 +240,7 @@ fun normalizeNumber(raw:String):String?{
     val digits=cleaned.filter{it.isDigit()}
     return if(digits.length in 7..15) (if(cleaned.startsWith("+")) "+" else "")+digits else null
 }
-private fun sameNumber(a:String,b:String):Boolean{
+fun sameNumber(a:String,b:String):Boolean{
     val x=a.filter{it.isDigit()};val y=b.filter{it.isDigit()}
     return x==y || (x.length>=7&&y.length>=7&&(x.takeLast(10)==y.takeLast(10)||x.takeLast(7)==y.takeLast(7)))
 }
