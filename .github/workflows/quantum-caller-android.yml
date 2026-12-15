@@ -25,8 +25,12 @@ jobs:
         with:
           gradle-version: "8.7"
           arguments: -p quantum-caller/android :app:assembleDebug --no-daemon --console=plain --stacktrace
+      - name: Package Quantum Caller source
+        run: zip -r quantum-caller-source.zip quantum-caller
       - uses: actions/upload-artifact@v4
         with:
-          name: quantum-caller-debug-apk
-          path: quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
+          name: quantum-caller-package
+          path: |
+            quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
+            quantum-caller-source.zip
           if-no-files-found: error
