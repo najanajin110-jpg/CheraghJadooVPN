@@ -166,13 +166,18 @@ Deno.serve(async (request: Request) => {
 
     if (action === "business_lookup") {
       try {
-        const businesses = await lookupPublicBusinesses(phone);
+        const region = String(body.region ?? "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(region)) {
+          return json({ error: "invalid_region", message: "کد کشور شماره قابل تشخیص نیست." }, 400);
+        }
+        const businesses = await lookupPublicBusinesses(phone, region);
         return json({
           ok: true,
           businesses,
           attribution: "اطلاعات عمومی کسب‌وکارها از OpenStreetMap؛ نبود نتیجه به معنی نبود حساب یا کسب‌وکار نیست.",
         });
-      } catch (_error) {
+      } catch (error) {
+        console.error("public_directory_lookup_failed", error instanceof Error ? error.message : String(error));
         return json({
           error: "public_directory_unavailable",
           message: "فهرست عمومی کسب‌وکارها موقتاً در دسترس نیست.",
