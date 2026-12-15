@@ -227,6 +227,18 @@ Deno.serve(async (request: Request) => {
       if (row.category in counts) counts[row.category as keyof typeof counts]++;
     }
 
+    const profileResponse = await fetch(
+      base + "/rest/v1/qc_caller_profiles?select=display_name,verified_at&number_hash=eq." + phoneHash
+        + "&verified_at=not.is.null&limit=1",
+      { headers },
+    );
+    if (!profileResponse.ok) return json({ error: "profile_lookup_failed" }, 502);
+    const profileRows = await profileResponse.json();
+    const verifiedRow = Array.isArray(profileRows) ? profileRows[0] : null;
+    const profile = verifiedRow?.verified_at && typeof verifiedRow.display_name === "string"
+      ? { display_name: verifiedRow.display_name, verified_owner: true }
+      : null;
+
     const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
     const negative = counts.spam + counts.scam + counts.telemarketing;
     const risk = total < 3
@@ -239,7 +251,7 @@ Deno.serve(async (request: Request) => {
 
     return json({
       ok: true,
-      profile: null,
+      profile,
       reputation: { reports_90d: total, ...counts, risk },
       attribution: "گزارش‌های داوطلبانه کاربران؛ اثبات هویت یا رفتار قطعی تماس‌گیرنده نیست.",
     });
