@@ -30,8 +30,11 @@ jobs:
         run: zip -r quantum-caller-source.zip quantum-caller
       - uses: actions/upload-artifact@v4
         with:
-          name: quantum-caller-package
-          path: |
-            quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
-            quantum-caller-source.zip
+          name: quantum-caller-android-apk
+          path: quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-caller-source
+          path: quantum-caller-source.zip
           if-no-files-found: error
