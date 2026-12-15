@@ -372,8 +372,17 @@ fun normalizeNumber(raw:String):String?{
     return if(digits.length in 7..15) (if(cleaned.startsWith("+")) "+" else "")+digits else null
 }
 fun sameNumber(a:String,b:String):Boolean{
+    fun canonical(raw:String):String? = try {
+        val util = com.google.i18n.phonenumbers.PhoneNumberUtil.getInstance()
+        val region = Locale.getDefault().country.takeIf { it.isNotBlank() } ?: "DE"
+        val parsed = util.parse(raw, region)
+        if (util.isValidNumber(parsed)) util.format(parsed, com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat.E164) else null
+    } catch (_:Exception) { null }
+    val left = canonical(a)
+    val right = canonical(b)
+    if (left != null && right != null) return left == right
     val x=a.filter{it.isDigit()};val y=b.filter{it.isDigit()}
-    return x==y || (x.length>=7&&y.length>=7&&(x.takeLast(10)==y.takeLast(10)||x.takeLast(7)==y.takeLast(7)))
+    return x.isNotBlank() && x==y
 }
 
 private data class DeviceSms(val address:String,val body:String,val kind:String,val date:String)
