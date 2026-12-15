@@ -23,8 +23,8 @@ data class CommunityCallerResult(
 
 object CommunityCallerLookup {
     private const val ENDPOINT = "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller"
-    // Supabase legacy anon key is a public client key; database access is still restricted by RLS.
-    private const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsYnJzb3pjY2FzZmlmbmJub3QiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NzMzNTIwMSwiZXhwIjoyMTEyOTExMjAxfQ.j-TOMjUuQlfRsLO8uH5vsl46MdvpKU7F9-Ix1jpHKCk"
+    // Supabase publishable key: public client identifier, never a service-role secret.
+    private const val API_KEY = "sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF"
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -66,7 +66,10 @@ object CommunityCallerLookup {
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 val root = if (body.isNotBlank()) JSONObject(body) else JSONObject()
                 if (status !in 200..299 || !root.optBoolean("ok", false)) {
-                    throw IllegalStateException(root.optString("message").ifBlank { "سرویس آنلاین پاسخ معتبر نداد (HTTP $status)." })
+                    val detail = root.optString("message").ifBlank { root.optString("error") }
+                    val gatewayCode = connection.getHeaderField("sb-error-code")?.takeIf { it.isNotBlank() }
+                    val diagnostic = listOfNotNull(detail.takeIf { it.isNotBlank() }, gatewayCode).joinToString("؛ ")
+                    throw IllegalStateException(if (diagnostic.isNotBlank()) "$diagnostic (HTTP $status)." else "سرویس آنلاین پاسخ معتبر نداد (HTTP $status).")
                 }
                 main.post { callback(true, "پایگاه جامعه متصل است؛ ارتباط با HTTPS رمزنگاری می‌شود.") }
             } catch (e: Exception) {
