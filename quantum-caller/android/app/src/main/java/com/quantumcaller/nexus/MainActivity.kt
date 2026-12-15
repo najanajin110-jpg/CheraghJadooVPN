@@ -59,7 +59,7 @@ private fun CallerScreen(screeningEnabled: Boolean, enableScreening: () -> Unit)
             NavigationBar {
                 NavigationBarItem(selected=tab==0,onClick={tab=0},icon={Icon(Icons.Default.Search,null)},label={Text("جست‌وجو")})
                 NavigationBarItem(selected=tab==1,onClick={tab=1},icon={Icon(Icons.Default.Person,null)},label={Text("دفترچه")})
-                NavigationBarItem(selected=tab==2,onClick={ {tab=2} },icon={Icon(Icons.Default.Security,null)},label={Text("گزارش‌ها")})
+                NavigationBarItem(selected=tab==2,onClick={tab=2},icon={Icon(Icons.Default.Security,null)},label={Text("گزارش‌ها")})
             }
         }) { padding ->
             Column(Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement=Arrangement.spacedBy(12.dp)) {
