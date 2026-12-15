@@ -34,10 +34,38 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const base = Deno.env.get("SUPABASE_URL");
-  const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!base || !anon || !service) return json({ error: "backend_not_configured" }, 503);
-  if (request.headers.get("apikey") !== anon) return json({ error: "invalid_api_key" }, 401);
+  if (!base || !service) return json({ error: "backend_not_configured" }, 503);
+
+  // Supabase now provides publishable client keys separately from legacy anon JWT keys.
+  // Accept the active publishable key set and legacy anon key during migration.
+  const allowedClientKeys = new Set<string>();
+  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (publishableKeysRaw) {
+    try {
+      const parsed = JSON.parse(publishableKeysRaw) as Record<string, unknown>;
+      for (const value of Object.values(parsed)) {
+        if (typeof value === "string" && value.startsWith("sb_publishable_")) {
+          allowedClientKeys.add(value);
+        }
+      }
+    } catch {
+      return json({ error: "backend_key_configuration_invalid" }, 503);
+    }
+  }
+  const singlePublishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  if (singlePublishableKey?.startsWith("sb_publishable_")) {
+    allowedClientKeys.add(singlePublishableKey);
+  }
+  const legacyAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (legacyAnonKey) allowedClientKeys.add(legacyAnonKey);
+
+  if (allowedClientKeys.size === 0) {
+    return json({ error: "backend_key_configuration_missing" }, 503);
+  }
+  if (!allowedClientKeys.has(request.headers.get("apikey") ?? "")) {
+    return json({ error: "invalid_api_key", message: "کلید عمومی برنامه با تنظیمات سرور مطابقت ندارد." }, 401);
+  }
 
   const headers = {
     apikey: service,
