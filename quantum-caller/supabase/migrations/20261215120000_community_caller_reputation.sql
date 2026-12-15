@@ -86,3 +86,6 @@ alter table public.qc_caller_reports add column if not exists reporter_hash text
 update public.qc_caller_reports set reporter_hash = encode(gen_random_bytes(16), 'hex') where reporter_hash is null;
 alter table public.qc_caller_reports alter column reporter_hash set not null;
 create unique index if not exists qc_caller_reports_number_reporter_uidx on public.qc_caller_reports(number_hash, reporter_hash);
+
+create unique index if not exists qc_request_limits_ip_window_uidx
+  on public.qc_request_limits(ip_hash, window_start);
