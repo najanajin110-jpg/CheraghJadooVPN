@@ -70,6 +70,11 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     val context=androidx.compose.ui.platform.LocalContext.current
     var tab by remember { mutableIntStateOf(2) }
     var query by remember { mutableStateOf("") }
+    var saveNumber by remember { mutableStateOf("") }
+    var saveName by remember { mutableStateOf("") }
+    var reportNumber by remember { mutableStateOf("") }
+    var reportDetails by remember { mutableStateOf("") }
+    var reportMessage by remember { mutableStateOf("") }
     var lookup by remember { mutableStateOf("شماره را وارد کنید تا مخاطبان و گزارش‌های همین دستگاه بررسی شوند.") }
     var number by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
@@ -134,13 +139,33 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                             lookup=if(n==null) "فرمت شماره قابل تشخیص نیست. شماره را با کد کشور یا به شکل محلی وارد کنید."
                             else {
                                 val contact=if(hasContactsPermission) findContact(context,n) else null
+                                val saved=LocalData.entries(context).firstOrNull{sameNumber(it.number,n)}
                                 val count=LocalData.reports(context).count{sameNumber(it.number,n)}
-                                (if(contact!=null) "مخاطب دفترچه: $contact" else if(hasContactsPermission) "این شماره در مخاطبان ذخیره‌شده پیدا نشد." else "برای جست‌وجوی مخاطبان، مجوز مخاطبان را در تنظیمات فعال کنید.")+
+                                (if(saved!=null) "نام ذخیره‌شده در Quantum Caller: ${saved.name}" else if(contact!=null) "مخاطب دفترچه: $contact" else if(hasContactsPermission) "این شماره در مخاطبان ذخیره‌شده پیدا نشد." else "برای جست‌وجوی مخاطبان، مجوز مخاطبان را در تنظیمات فعال کنید.")+
                                 "\\nگزارش‌های محلی: $count مورد"+if(count>0) " (گزارش کاربران همین دستگاه؛ تأیید مستقل نشده)" else ""
                             }
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text("تحلیل شماره")}
                         Text(lookup,color=Color.White,style=MaterialTheme.typography.bodyMedium)
-                        Text("نام مالک خصوصی از روی شماره قابل استخراج نیست؛ فقط مخاطبان و داده‌های معتبر/محلی نمایش داده می‌شوند.",color=Muted,style=MaterialTheme.typography.labelSmall)
+                        Divider(color=Cyan.copy(alpha=.35f))
+                        Text("دفترچه شناسه تماس",color=Cyan,fontWeight=FontWeight.Bold)
+                        OutlinedTextField(saveNumber,{saveNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره برای ذخیره")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
+                        OutlinedTextField(saveName,{saveName=it},modifier=Modifier.fillMaxWidth(),label={Text("نام یا عنوان")},singleLine=true)
+                        Button(onClick={
+                            val n=normalizeNumber(saveNumber)
+                            if(n==null || saveName.isBlank()) lookup="شماره یا نام معتبر وارد کنید."
+                            else { LocalData.addEntry(context,CallerEntry(n,saveName.trim(),"محلی")); saveNumber="";saveName="";refresh++;lookup="شناسه به‌صورت محلی ذخیره شد." }
+                        },modifier=Modifier.fillMaxWidth()){Text("ذخیره شناسه روی دستگاه")}
+                        Divider(color=Red.copy(alpha=.35f))
+                        Text("گزارش شماره مزاحم",color=Red,fontWeight=FontWeight.Bold)
+                        OutlinedTextField(reportNumber,{reportNumber=it},modifier=Modifier.fillMaxWidth(),label={Text("شماره گزارش‌شده")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
+                        OutlinedTextField(reportDetails,{reportDetails=it},modifier=Modifier.fillMaxWidth(),label={Text("توضیح اختیاری")},minLines=2)
+                        Button(onClick={
+                            val n=normalizeNumber(reportNumber)
+                            if(n==null) reportMessage="شماره معتبر وارد کنید."
+                            else {LocalData.addReport(context,CallerReport(n,"مزاحم / تبلیغاتی",reportDetails.trim()));reportNumber="";reportDetails="";refresh++;reportMessage="گزارش فقط روی همین دستگاه ذخیره شد."}
+                        },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Red)){Text("ثبت گزارش مزاحمت")}
+                        if(reportMessage.isNotBlank()) Text(reportMessage,color=Muted)
+                        Text("نام مالک خصوصی از روی شماره قابل استخراج نیست؛ فقط مخاطبان و داده‌های محلی نمایش داده می‌شوند.",color=Muted,style=MaterialTheme.typography.labelSmall)
                     } }
                     item { NeonCard(Modifier.fillMaxWidth(),Blue){
                         Text("نقشه هوشمند",color=Cyan,fontWeight=FontWeight.Bold)
