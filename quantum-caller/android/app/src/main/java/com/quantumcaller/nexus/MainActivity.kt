@@ -14,6 +14,7 @@ import android.provider.CallLog
 import android.provider.ContactsContract
 import android.telephony.PhoneNumberUtils
 import android.telephony.SmsManager
+import android.provider.Telephony
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,7 +76,9 @@ class MainActivity : ComponentActivity() {
             else -> roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
         }
     }
-    private fun isDefaultSmsApp():Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_SMS) && it.isRoleHeld(RoleManager.ROLE_SMS) }
+    private fun isDefaultSmsApp():Boolean = if (Build.VERSION.SDK_INT >= 29) {
+        getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_SMS) && it.isRoleHeld(RoleManager.ROLE_SMS) }
+    } else Telephony.Sms.getDefaultSmsPackage(this) == packageName
     private fun enableSmsRole(){
         if(Build.VERSION.SDK_INT>=29){
             val rm=getSystemService(RoleManager::class.java)
@@ -84,7 +87,13 @@ class MainActivity : ComponentActivity() {
                 rm.isRoleHeld(RoleManager.ROLE_SMS) -> Toast.makeText(this, "نقش پیامک از قبل فعال است.", Toast.LENGTH_SHORT).show()
                 else -> smsRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
             }
-        } else Toast.makeText(this, "برای فعال‌سازی این قابلیت به Android 10 یا بالاتر نیاز است.", Toast.LENGTH_LONG).show()
+        } else if (Telephony.Sms.getDefaultSmsPackage(this) == packageName) {
+            Toast.makeText(this, "Quantum Caller برنامه پیش‌فرض پیامک است.", Toast.LENGTH_SHORT).show()
+        } else {
+            val intent = android.content.Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+                .putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)
+            smsRoleLauncher.launch(intent)
+        }
     }
 }
 
