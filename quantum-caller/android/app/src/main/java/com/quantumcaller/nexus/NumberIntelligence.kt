@@ -21,6 +21,7 @@ import java.util.Locale
 data class PhoneLookupResult(
     val formatted: String,
     val country: String,
+    val regionCode: String,
     val area: String,
     val lineType: String,
     val carrier: String,
@@ -93,6 +94,7 @@ fun analyzePhoneNumber(raw: String): PhoneLookupResult? {
             PhoneLookupResult(
                 formatted = util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL),
                 country = country,
+                regionCode = region,
                 area = area,
                 lineType = lineType,
                 carrier = carrier,
