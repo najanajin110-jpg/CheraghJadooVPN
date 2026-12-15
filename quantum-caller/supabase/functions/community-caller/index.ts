@@ -29,6 +29,56 @@ function normalizePhone(value: unknown) {
   return phone;
 }
 
+function phonePattern(phone: string) {
+  return phone.replace(/\D/g, "").split("").join("[ .()/-]*");
+}
+
+async function lookupPublicBusinesses(phone: string) {
+  const pattern = phonePattern(phone);
+  const phoneTags = ["phone", "contact:phone", "mobile"];
+  const businessTags = ["amenity", "shop", "office", "tourism", "craft", "healthcare"];
+  const clauses = phoneTags.flatMap((phoneTag) =>
+    businessTags.map((businessTag) =>
+      'nwr["' + phoneTag + '"~"' + pattern + '"]["name"]["' + businessTag + '"];'
+    )
+  );
+  const query = "[out:json][timeout:15];(" + clauses.join("") + ");out center tags 10;";
+  const response = await fetch("https://overpass-api.de/api/interpreter", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      "User-Agent": "QuantumCaller/1.1 (public business directory lookup)",
+      "Accept": "application/json",
+    },
+    body: "data=" + encodeURIComponent(query),
+    signal: AbortSignal.timeout(18000),
+  });
+  if (!response.ok) throw new Error("public_directory_http_" + response.status);
+  const payload = await response.json();
+  if (payload.remark) throw new Error("public_directory_temporarily_unavailable");
+  const elements = Array.isArray(payload.elements) ? payload.elements : [];
+  const businesses = elements.map((element: any) => {
+    const tags = element.tags ?? {};
+    const latitude = Number(element.lat ?? element.center?.lat);
+    const longitude = Number(element.lon ?? element.center?.lon);
+    const address = [
+      tags["addr:street"], tags["addr:housenumber"], tags["addr:city"],
+      tags["addr:postcode"], tags["addr:country"],
+    ].filter((part: unknown) => typeof part === "string" && part.length > 0).join(", ");
+    const category = tags.amenity ?? tags.shop ?? tags.office ?? tags.tourism ?? tags.craft ?? tags.healthcare ?? "کسب‌وکار";
+    return {
+      name: String(tags.name ?? "").slice(0, 100),
+      category: String(category).slice(0, 60),
+      address: String(address).slice(0, 180),
+      latitude, longitude, source: "OpenStreetMap",
+    };
+  }).filter((item: any) =>
+    item.name && Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+    Math.abs(item.latitude) <= 90 && Math.abs(item.longitude) <= 180
+  );
+  return businesses.slice(0, 10);
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -104,12 +154,28 @@ Deno.serve(async (request: Request) => {
       return json({ ok: true, service: "community-caller", transport: "https" });
     }
 
-    if (!["lookup", "report"].includes(action)) {
+    if (!["lookup", "report", "business_lookup"].includes(action)) {
       return json({ error: "unsupported_action" }, 400);
     }
 
     const phone = normalizePhone(body.phone);
     const phoneHash = await hmac("phone:" + phone, secret);
+
+    if (action === "business_lookup") {
+      try {
+        const businesses = await lookupPublicBusinesses(phone);
+        return json({
+          ok: true,
+          businesses,
+          attribution: "اطلاعات عمومی کسب‌وکارها از OpenStreetMap؛ نبود نتیجه به معنی نبود حساب یا کسب‌وکار نیست.",
+        });
+      } catch (_error) {
+        return json({
+          error: "public_directory_unavailable",
+          message: "فهرست عمومی کسب‌وکارها موقتاً در دسترس نیست.",
+        }, 502);
+      }
+    }
 
     if (action === "report") {
       const deviceId = request.headers.get("x-device-id") ?? "";
