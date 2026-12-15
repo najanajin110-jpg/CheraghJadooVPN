@@ -122,7 +122,7 @@ fun PhoneAreaMap(result: PhoneLookupResult) {
             modifier = Modifier.fillMaxWidth().height(230.dp),
             factory = { context ->
                 WebView(context).apply {
-                    settings.javaScriptEnabled = false
+                    settings.javaScriptEnabled = true
                     settings.domStorageEnabled = false
                     webViewClient = WebViewClient()
                     val delta = if (result.zoom >= 9) 0.12 else if (result.zoom >= 6) 1.0 else 6.0
