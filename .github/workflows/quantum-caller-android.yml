@@ -28,6 +28,51 @@ jobs:
       - name: Verify Quantum Caller backend health
         run: |
           curl --fail --silent --show-error --max-time 20 -X POST "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller" -H "apikey: sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF" -H "Content-Type: application/json" --data '{"action":"health"}' | grep -q '"ok":true'
+      - name: Smoke-test public business lookup endpoint
+        run: |
+          response="$(curl --silent --show-error --max-time 25 -w '\n%{http_code}' -X POST "https://llbrsozccasfifmbnobt.supabase.co/functions/v1/community-caller" -H "apikey: sb_publishable_UtuIJOx1Ejyt7GJvwd0kWA_iVK74sAF" -H "Content-Type: application/json" --data '{"action":"business_lookup","phone":"+19999999999"}')"
+          body="${response%      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.7"
+          arguments: -p quantum-caller/android :app:assembleDebug --no-daemon --console=plain --stacktrace
+      - name: Package Quantum Caller source
+        run: zip -r quantum-caller-source.zip quantum-caller
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-caller-android-apk
+          path: quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-caller-source
+          path: quantum-caller-source.zip
+          if-no-files-found: error
+\n'*}"
+          status="${response##*      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.7"
+          arguments: -p quantum-caller/android :app:assembleDebug --no-daemon --console=plain --stacktrace
+      - name: Package Quantum Caller source
+        run: zip -r quantum-caller-source.zip quantum-caller
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-caller-android-apk
+          path: quantum-caller/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantum-caller-source
+          path: quantum-caller-source.zip
+          if-no-files-found: error
+\n'}"
+          if [[ "$status" == "200" ]]; then
+            echo "$body" | grep -q '"ok":true'
+          elif [[ "$status" == "502" ]]; then
+            echo "Public map directory is temporarily unavailable; API returned its handled error."
+          else
+            echo "Unexpected business lookup response (HTTP $status): $body"
+            exit 1
+          fi
       - uses: gradle/gradle-build-action@v3
         with:
           gradle-version: "8.7"
