@@ -27,6 +27,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +63,29 @@ class MainActivity : ComponentActivity() {
         setContent { QuantumHome(isScreeningEnabled(), { enableScreening() }, isDefaultSmsApp(), { enableSmsRole() }) }
     }
     private fun isScreeningEnabled(): Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && it.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) }
-    private fun enableScreening() { if (Build.VERSION.SDK_INT >= 29) { val rm=getSystemService(RoleManager::class.java); if (rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) } }
+    private fun enableScreening() {
+        if (Build.VERSION.SDK_INT < 29) {
+            Toast.makeText(this, "شناسه تماس به Android 10 یا بالاتر نیاز دارد.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val rm=getSystemService(RoleManager::class.java)
+        when {
+            !rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) -> Toast.makeText(this, "این دستگاه نقش غربالگری تماس را پشتیبانی نمی‌کند.", Toast.LENGTH_LONG).show()
+            rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) -> Toast.makeText(this, "شناسه تماس از قبل فعال است.", Toast.LENGTH_SHORT).show()
+            else -> roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+        }
+    }
     private fun isDefaultSmsApp():Boolean = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_SMS) && it.isRoleHeld(RoleManager.ROLE_SMS) }
-    private fun enableSmsRole(){ if(Build.VERSION.SDK_INT>=29){val rm=getSystemService(RoleManager::class.java);if(rm.isRoleAvailable(RoleManager.ROLE_SMS)&&!rm.isRoleHeld(RoleManager.ROLE_SMS))smsRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))} }
+    private fun enableSmsRole(){
+        if(Build.VERSION.SDK_INT>=29){
+            val rm=getSystemService(RoleManager::class.java)
+            when {
+                !rm.isRoleAvailable(RoleManager.ROLE_SMS) -> Toast.makeText(this, "نقش برنامه پیامک در این دستگاه در دسترس نیست.", Toast.LENGTH_LONG).show()
+                rm.isRoleHeld(RoleManager.ROLE_SMS) -> Toast.makeText(this, "نقش پیامک از قبل فعال است.", Toast.LENGTH_SHORT).show()
+                else -> smsRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
+            }
+        } else Toast.makeText(this, "برای فعال‌سازی این قابلیت به Android 10 یا بالاتر نیاز است.", Toast.LENGTH_LONG).show()
+    }
 }
 
 private data class DeviceCall(val number:String,val type:String,val date:String)
@@ -70,6 +94,7 @@ private data class DeviceCall(val number:String,val type:String,val date:String)
 private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSmsDefault:Boolean, enableSmsRole:()->Unit) {
     val context=androidx.compose.ui.platform.LocalContext.current
     var tab by remember { mutableIntStateOf(2) }
+    var menuExpanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var saveNumber by remember { mutableStateOf("") }
     var saveName by remember { mutableStateOf("") }
@@ -102,7 +127,14 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
     MaterialTheme(colorScheme=darkColorScheme(primary=Cyan,secondary=Violet,background=Night,surface=Panel,onSurface=Color.White)) {
         Scaffold(containerColor=Night, topBar={
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF03132B),Color(0xFF071C42),Color(0xFF020817)))).padding(horizontal=14.dp, vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                Icon(Icons.Default.Menu,null,tint=Cyan)
+                Box {
+                    IconButton(onClick={menuExpanded=true}) { Icon(Icons.Default.Menu,contentDescription="باز کردن منو",tint=Cyan) }
+                    DropdownMenu(expanded=menuExpanded,onDismissRequest={menuExpanded=false}) {
+                        listOf("تنظیمات","آزمایشگاه","خانه","تماس‌ها","امنیت").forEachIndexed { index,label ->
+                            DropdownMenuItem(text={Text(label)},onClick={menuExpanded=false;tab=index})
+                        }
+                    }
+                }
                 Column(horizontalAlignment=Alignment.CenterHorizontally){
                     Text("◈  QUANTUM CALLER  ◈",color=Cyan,fontWeight=FontWeight.Black)
                     Text("NEXT-GEN SECURITY",color=Color.White.copy(alpha=.8f),style=MaterialTheme.typography.labelSmall)
@@ -201,7 +233,9 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         }
                         Button(onClick=enableScreening,modifier=Modifier.fillMaxWidth()){Text("تنظیم شناسه تماس")}
                         Button(onClick={permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG,Manifest.permission.READ_CONTACTS))},modifier=Modifier.fillMaxWidth()){Text("مجوز تماس‌ها و مخاطبان")}
-                        Text("دسترسی پیامک و مسدودسازی خودکار هنوز در این نسخه فعال نشده است.",color=Red)
+                        Text("وضعیت پیامک: ${if(isSmsDefault) "نقش پیش‌فرض فعال" else "برای پیامک به آزمایشگاه بروید و نقش پیامک را فعال کنید."}",color=if(isSmsDefault) Green else Muted)
+                        Text("وضعیت مجوز مخاطبان: ${if(hasContactsPermission) "فعال" else "غیرفعال"}  |  تاریخچه تماس: ${if(hasCallPermission) "فعال" else "غیرفعال"}",color=Muted)
+                        Text("تغییر نقش‌ها و مجوزها با پنجره تأیید خود اندروید انجام می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                     } }
                 }
                 if(tab==1){
