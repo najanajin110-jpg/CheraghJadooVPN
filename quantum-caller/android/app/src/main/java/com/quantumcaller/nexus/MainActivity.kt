@@ -73,6 +73,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit) {
     var reportKind by remember { mutableStateOf("مزاحم / تبلیغاتی") }
     var refresh by remember { mutableIntStateOf(0) }
     var permissionText by remember { mutableStateOf("برای مشاهده تاریخچه تماس، دسترسی لازم را فعال کنید.") }
+    var autoBlock by remember { mutableStateOf(LocalData.autoBlock(context)) }
     val entries=remember(refresh){LocalData.entries(context)}
     val reports=remember(refresh){LocalData.reports(context)}
     var calls by remember { mutableStateOf(emptyList<DeviceCall>()) }
@@ -161,6 +162,10 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit) {
                     item { NeonCard(Modifier.fillMaxWidth(),Violet){
                         Text("تنظیمات و مجوزها",color=Cyan,fontWeight=FontWeight.Bold)
                         Text("غربالگری تماس: ${if(screeningEnabled)"فعال" else "غیرفعال"}",color=Muted)
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                            Column(Modifier.weight(1f)){Text("مسدودسازی خودکار شماره‌های گزارش‌شده",color=Color.White);Text("فقط گزارش‌های محلی همین گوشی؛ با امکان خاموش‌کردن",color=Muted,style=MaterialTheme.typography.labelSmall)}
+                            Switch(checked=autoBlock,onCheckedChange={autoBlock=it;LocalData.setAutoBlock(context,it)})
+                        }
                         Button(onClick=enableScreening,modifier=Modifier.fillMaxWidth()){Text("تنظیم شناسه تماس")}
                         Button(onClick={permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG,Manifest.permission.READ_CONTACTS))},modifier=Modifier.fillMaxWidth()){Text("مجوز تماس‌ها و مخاطبان")}
                         Text("دسترسی پیامک و مسدودسازی خودکار هنوز در این نسخه فعال نشده است.",color=Red)
@@ -213,6 +218,8 @@ object LocalData{
     fun reports(c:Context):List<CallerReport> = try{val a=JSONArray(prefs(c).getString("reports","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CallerReport(o.getString("number"),o.getString("kind"),o.optString("details"))}}catch(_:Exception){emptyList()}
     fun addEntry(c:Context,e:CallerEntry){val a=JSONArray();(entries(c).filterNot{it.number==e.number}+e).takeLast(500).forEach{a.put(JSONObject().put("number",it.number).put("name",it.name).put("kind",it.kind))};prefs(c).edit().putString("entries",a.toString()).apply()}
     fun addReport(c:Context,r:CallerReport){val a=JSONArray();(reports(c)+r).takeLast(500).forEach{a.put(JSONObject().put("number",it.number).put("kind",it.kind).put("details",it.details))};prefs(c).edit().putString("reports",a.toString()).apply()}
+    fun autoBlock(c:Context)=prefs(c).getBoolean("auto_block_reported",false)
+    fun setAutoBlock(c:Context,enabled:Boolean){prefs(c).edit().putBoolean("auto_block_reported",enabled).apply()}
 }
 fun normalizeNumber(raw:String):String?{
     val cleaned=PhoneNumberUtils.normalizeNumber(raw).filter{it.isDigit()||it=='+'}
