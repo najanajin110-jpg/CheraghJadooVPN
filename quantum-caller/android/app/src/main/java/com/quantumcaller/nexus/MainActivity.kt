@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
@@ -233,6 +234,17 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0756A7))){Text("تحلیل شماره")}
                         Text(lookup,color=Color.White,style=MaterialTheme.typography.bodyMedium)
                         mapResult?.let { Text(it.summary,color=Cyan,style=MaterialTheme.typography.bodySmall) }
+                        Button(onClick={
+                            val publicNumber = mapResult?.formatted ?: query.trim()
+                            if(normalizeNumber(publicNumber)==null) {
+                                lookup = "ابتدا یک شماره معتبر را تحلیل کنید."
+                            } else {
+                                val searchText = "\"$publicNumber\" کسب‌وکار"
+                                val url = "https://www.google.com/search?q=" + Uri.encode(searchText)
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                        },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF124A77))){Text("جست‌وجوی شماره در فهرست عمومی کسب‌وکارها")}
+                        Text("این جست‌وجو فقط نتایج عمومی وب را نشان می‌دهد و نام مالک را اثبات نمی‌کند؛ با لمس دکمه، شماره برای موتور جست‌وجو ارسال می‌شود.",color=Muted,style=MaterialTheme.typography.labelSmall)
                         Divider(color=Violet.copy(alpha=.35f))
                         Text("شناسه تماس عمومی",color=Cyan,fontWeight=FontWeight.Bold)
                         when {
@@ -355,6 +367,7 @@ private fun QuantumHome(screeningEnabled:Boolean, enableScreening:()->Unit, isSm
                         Text("آزمایشگاه مخابرات",color=Cyan,fontWeight=FontWeight.Bold)
                         Text("آزمون‌های شبکه و DNS در مرحله توسعه بعدی تکمیل می‌شوند.",color=Muted)
                     } }
+                    item { NeonCard(Modifier.fillMaxWidth(),Violet){ MessengerDirectoryCard() } }
                 }
             }
         }
