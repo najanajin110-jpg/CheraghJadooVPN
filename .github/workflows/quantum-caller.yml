@@ -23,7 +23,7 @@ jobs:
       - name: Build debug APK
         working-directory: QuantumCaller
         run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: QuantumCaller-debug-apk
           path: QuantumCaller/app/build/outputs/apk/debug/app-debug.apk

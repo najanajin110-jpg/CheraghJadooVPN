@@ -36,7 +36,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Upload debug-signed APK for personal testing
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NovaShield2090-v3.4.0-debug-signed
           path: app/build/outputs/apk/debug/*.apk
@@ -98,7 +98,7 @@ jobs:
           EOF
 
       - name: Upload temporary test-signed APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NovaShield2090-v3.4.0-TEMPORARY-TEST-SIGNED
           path: |
@@ -196,7 +196,7 @@ jobs:
           (cd dist && zip -9 -j ../NovaShield2090-v3.4.0.zip NovaShield2090-v3.4.0.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Upload install files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NovaShield2090-v3.4.0-signed-install-files
           path: |
