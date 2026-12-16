@@ -179,7 +179,8 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();\n        if (requestCode == PHONE_STATE_PERMISSION_REQUEST && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(new NativeTools().deviceTelemetry()) + ");"); }
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == PHONE_STATE_PERMISSION_REQUEST && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(new NativeTools().deviceTelemetry()) + ");"); }
         if (requestCode == VOICE_PERMISSION_REQUEST) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();
             else sendJs("onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');");
@@ -445,7 +446,8 @@ public class MainActivity extends Activity {
                     TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
                     if (tm != null) {
                         int type = Build.VERSION.SDK_INT >= 24 ? tm.getDataNetworkType() : tm.getNetworkType();
-                        if (!telephonyDisplayNetwork.isEmpty()) mobile = telephonyDisplayNetwork;\n                        else if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR-SA)";
+                        if (!telephonyDisplayNetwork.isEmpty()) mobile = telephonyDisplayNetwork;
+                        else if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR-SA)";
                         else if (type == TelephonyManager.NETWORK_TYPE_LTE) mobile = "4G LTE";
                         else if (type == TelephonyManager.NETWORK_TYPE_HSPAP || type == TelephonyManager.NETWORK_TYPE_HSPA) mobile = "3G HSPA";
                         else if (type == TelephonyManager.NETWORK_TYPE_EDGE || type == TelephonyManager.NETWORK_TYPE_GPRS) mobile = "2G";
@@ -821,7 +823,8 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         stopVoiceRecognition();
         if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
-        if (Build.VERSION.SDK_INT >= 31 && telephonyCallback != null) { try { ((TelephonyManager)getSystemService(TELEPHONY_SERVICE)).unregisterTelephonyCallback(telephonyCallback); } catch (Exception ignored) {} telephonyCallback = null; }\n        if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
+        if (Build.VERSION.SDK_INT >= 31 && telephonyCallback != null) { try { ((TelephonyManager)getSystemService(TELEPHONY_SERVICE)).unregisterTelephonyCallback(telephonyCallback); } catch (Exception ignored) {} telephonyCallback = null; }
+        if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
