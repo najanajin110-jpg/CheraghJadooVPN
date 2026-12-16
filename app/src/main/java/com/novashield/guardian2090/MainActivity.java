@@ -521,9 +521,17 @@ public class MainActivity extends Activity {
                         if (pi.applicationInfo.splitSourceDirs != null) {
                             java.util.Collections.addAll(apkPaths, pi.applicationInfo.splitSourceDirs);
                         }
-                        if (apkPaths.isEmpty()) { errors++; continue; }
+                        if (apkPaths.isEmpty()) {
+                            errors++;
+                            scanned++;
+                            sendScanProgress(scanned, totalVisible, "مسیر APK برای " + pi.packageName + " در دسترس نیست");
+                            continue;
+                        }
                         boolean packageReported = false;
                         for (String apkPath : apkPaths) {
+                            sendScanProgress(scanned, totalVisible,
+                                    "در حال بررسی " + getPackageManager().getApplicationLabel(pi.applicationInfo)
+                                            + " / " + new java.io.File(apkPath).getName());
                             try {
                                 ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
                                 scannedApks++;
