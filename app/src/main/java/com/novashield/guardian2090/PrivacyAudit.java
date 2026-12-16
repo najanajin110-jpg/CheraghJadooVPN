@@ -63,10 +63,10 @@ public final class PrivacyAudit {
             if (hasCallLog) callLog++;
         }
 
-        // Heuristic UI index; never use this number as a malware verdict.
-        int index = 100 - Math.min(35, withSensitive * 2)
-                - Math.min(25, multiSensitive * 5)
-                - Math.min(20, debuggable * 5);
+        // Heuristic exposure indicator; higher means more permission exposure, not malware likelihood.
+        int index = Math.min(35, withSensitive * 2)
+                + Math.min(25, multiSensitive * 5)
+                + Math.min(20, debuggable * 5);
         index = Math.max(0, Math.min(100, index));
 
         JSONObject result = new JSONObject();
