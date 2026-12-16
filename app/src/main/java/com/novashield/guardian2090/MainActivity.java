@@ -12,6 +12,8 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.telephony.TelephonyManager;
 import android.provider.Settings;
 import android.content.pm.PackageInfo;
 import android.content.pm.ApplicationInfo;
@@ -44,6 +46,7 @@ public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
     private static final int VPN_REQUEST = 1002;
     private static final int SMS_PERMISSION_REQUEST = 2091;
+    private static final int PHONE_STATE_PERMISSION_REQUEST = 2094;
     private static final int CALL_SCREENING_REQUEST = 2092;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
@@ -172,7 +175,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();
         if (requestCode == VOICE_PERMISSION_REQUEST) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();
             else sendJs("onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');");
@@ -389,7 +392,60 @@ public class MainActivity extends Activity {
             sendJs("onSecurityAlertsLoaded('[]');");
         }
 
-        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); startService(i); sendJs("onMonitorState(true);"); }); }
+        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(MainActivity.this, MonitorService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                sendJs("onMonitorState(true);");
+            } catch (Exception e) { sendJs("onMonitorState(false);msg('شروع پایش پس‌زمینه ممکن نشد؛ مجوز اعلان‌ها و محدودیت‌های باتری را بررسی کن.');"); }
+        }); }
+        @JavascriptInterface public void requestPhoneStatePermission() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.READ_PHONE_STATE"}, PHONE_STATE_PERMISSION_REQUEST);
+                else sendJs("networkCheck();");
+            });
+        }
+        @JavascriptInterface public String deviceTelemetry() {
+            JSONObject out = new JSONObject();
+            try {
+                ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                Network n = cm == null ? null : cm.getActiveNetwork();
+                NetworkCapabilities caps = n == null || cm == null ? null : cm.getNetworkCapabilities(n);
+                out.put("network", caps == null ? "بدون اتصال فعال" :
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" :
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "داده همراه" : "شبکه دیگر");
+                String mobile = "برای تشخیص نوع شبکه همراه، اجازه تلفن لازم است.";
+                if (checkSelfPermission("android.permission.READ_PHONE_STATE") == PackageManager.PERMISSION_GRANTED) {
+                    TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
+                    if (tm != null) {
+                        int type = tm.getDataNetworkType();
+                        if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR)";
+                        else if (type == TelephonyManager.NETWORK_TYPE_LTE) mobile = "4G LTE";
+                        else if (type == TelephonyManager.NETWORK_TYPE_HSPAP || type == TelephonyManager.NETWORK_TYPE_HSPA) mobile = "3G HSPA";
+                        else if (type == TelephonyManager.NETWORK_TYPE_EDGE || type == TelephonyManager.NETWORK_TYPE_GPRS) mobile = "2G";
+                        else mobile = "نوع شبکه همراه: " + type;
+                    }
+                }
+                out.put("mobileNetwork", mobile);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    PowerManager pm = (PowerManager)getSystemService(POWER_SERVICE);
+                    int t = pm == null ? 0 : pm.getCurrentThermalStatus();
+                    String[] levels = {"عادی","خفیف","متوسط","شدید","بحرانی","اضطراری","خاموشی"};
+                    out.put("thermal", levels[Math.max(0, Math.min(t, levels.length - 1))]);
+                    out.put("thermalApi", true);
+                } else {
+                    out.put("thermal", "API حرارتی دستگاه در این نسخه اندروید موجود نیست");
+                    out.put("thermalApi", false);
+                }
+                Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (battery != null && battery.hasExtra("temperature"))
+                    out.put("batteryTempC", battery.getIntExtra("temperature", -1) / 10.0);
+                else out.put("batteryTempC", JSONObject.NULL);
+                out.put("androidApi", Build.VERSION.SDK_INT);
+            } catch (Exception e) { try { out.put("error", "اطلاعات کامل دستگاه در دسترس نیست"); } catch (Exception ignored) {} }
+            return out.toString();
+        }
         @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
