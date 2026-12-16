@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
             sendJs("onSecurityAlertsLoaded('[]');");
         }
 
-        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
+        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); startService(i); sendJs("onMonitorState(true);"); }); }
         @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
