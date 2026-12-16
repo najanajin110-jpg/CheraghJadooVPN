@@ -21,7 +21,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.webkit.WebViewClient;\nimport android.speech.SpeechRecognizer;\nimport android.speech.RecognizerIntent;\nimport android.speech.RecognitionListener;\nimport android.os.Bundle;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     };
     private boolean dnsReceiverRegistered = false;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private WebView webView;
+    private WebView webView;\n    private SpeechRecognizer voiceRecognizer;\n    private static final int VOICE_PERMISSION_REQUEST = 2093;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         sendJs("onMonitoringPermissionStatus(" + notifications + "," + listener + "," + sms + "," + calls + ");");
     }
 
-    @Override protected void onResume() {
+    @Override protected void onDestroy() { stopVoiceRecognition(); super.onDestroy(); }\n\n    @Override protected void onResume() {
         super.onResume();
         if (webView != null) webView.postDelayed(() -> {
             refreshPermissionStatus();
@@ -167,7 +167,55 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();\n        if (requestCode == VOICE_PERMISSION_REQUEST) {\n            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();\n            else sendJs(\"onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');\");\n        }
+    }
+
+    private void beginVoiceRecognition() {
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                sendJs("onVoiceError('سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.');");
+                return;
+            }
+            stopVoiceRecognition();
+            voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            voiceRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { sendJs("onVoiceStatus('آماده‌ام؛ فرمان را بگو.');"); }
+                @Override public void onBeginningOfSpeech() { sendJs("onVoiceStatus('در حال تشخیص فرمان…');"); }
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { sendJs("onVoiceStatus('در حال پردازش فرمان…');"); }
+                @Override public void onError(int error) {
+                    stopVoiceRecognition();
+                    sendJs("onVoiceError('تشخیص گفتار پایان یافت یا موفق نبود. دوباره تلاش کن.');");
+                }
+                @Override public void onResults(Bundle results) {
+                    java.util.ArrayList<String> matches = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String phrase = matches == null || matches.isEmpty() ? "" : matches.get(0);
+                    stopVoiceRecognition();
+                    sendJs("onVoiceResult(" + JSONObject.quote(phrase) + ");");
+                }
+                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            voiceRecognizer.startListening(intent);
+            sendJs("onVoiceStatus('میکروفون فقط برای همین فرمان فعال است.');");
+        } catch (Exception e) {
+            stopVoiceRecognition();
+            sendJs("onVoiceError('راه‌اندازی تشخیص گفتار ممکن نشد.');");
+        }
+    }
+
+    private void stopVoiceRecognition() {
+        if (voiceRecognizer != null) {
+            try { voiceRecognizer.cancel(); } catch (Exception ignored) {}
+            try { voiceRecognizer.destroy(); } catch (Exception ignored) {}
+            voiceRecognizer = null;
+        }
     }
 
     private static String sha256File(String path) {
@@ -205,7 +253,7 @@ public class MainActivity extends Activity {
         return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
     }
 
-    private final class NativeTools {
+    private final class NativeTools {\n        @JavascriptInterface public void startVoiceRecognition() {\n            runOnUiThread(() -> {\n                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {\n                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION_REQUEST);\n                    return;\n                }\n                beginVoiceRecognition();\n            });\n        }\n        @JavascriptInterface public void cancelVoiceRecognition() { runOnUiThread(() -> stopVoiceRecognition()); }
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
                 Intent consent = android.net.VpnService.prepare(MainActivity.this);
