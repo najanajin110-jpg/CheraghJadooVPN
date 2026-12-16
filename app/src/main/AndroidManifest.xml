@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_SMS"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
@@ -19,7 +21,14 @@
                 <data android:scheme="https"/>
             </intent-filter>
         </activity>
-        <service android:name=".MonitorService" android:exported="false" android:stopWithTask="false">
+        <service
+            android:name=".MonitorService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started local network connectivity status monitoring with an ongoing notification."/>
         </service>
         <receiver android:name=".PackageInstallReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
@@ -39,6 +48,13 @@
         <service android:name=".ThreatNotificationListener" android:label="NovaShield threat alerts" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
-    <service android:name=".DnsGuardVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="true" android:stopWithTask="false"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>
+        <service
+            android:name=".DnsGuardVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true"
+            android:stopWithTask="false"
+            android:foregroundServiceType="systemExempted">
+            <intent-filter><action android:name="android.net.VpnService"/></intent-filter>
+        </service>
     </application>
 </manifest>
