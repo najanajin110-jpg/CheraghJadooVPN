@@ -1,9 +1,9 @@
-# NovaShield 2090 — Android 3.4.1
+# NovaShield 2090 — Android 3.4.2
 
 NovaShield 2090 یک ابزار دفاعی اندروید برای **غربالگری ایستای APK، بررسی محدود برنامه‌های نصب‌شده، هشدارهای مبتنی بر شاخص تهدید و فیلتر محدود DNS** است.
 
 - شناسه برنامه: `com.novashield.guardian2090`
-- نسخه: `3.4.1` (versionCode: 30)
+- نسخه: `3.4.2` (versionCode: 31)
 - حداقل اندروید: 7.0 / API 24
 - Target SDK: API 34 (مایکت)\n- Compile SDK: API 35
 
