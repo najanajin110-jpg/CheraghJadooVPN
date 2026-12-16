@@ -428,7 +428,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{"android.permission.READ_PHONE_STATE"}, PHONE_STATE_PERMISSION_REQUEST);
-                else { registerTelephonyDisplayCallback(); sendJs("deviceTelemetryCheck();"); }
+                else { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(deviceTelemetry()) + ");"); }
             });
         }
         @JavascriptInterface public String deviceTelemetry() {
