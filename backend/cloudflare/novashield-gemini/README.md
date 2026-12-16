@@ -9,7 +9,6 @@ Deploy `worker.js` as a Cloudflare Worker named `novashield-gemini-api`. Enable 
 In the Cloudflare dashboard, open the Worker, then **Settings → Variables and Secrets → Add** a secret named `GEMINI_API_KEY`. The value must be a Google Gemini Developer API key. Never paste the key into ChatGPT, GitHub, the app, or a public issue.
 
 Optional non-secret variable:
-- `GEMINI_MODEL`: defaults to `gemini-3.8-flash`.
 
 The app calls:
 - `GET /health` — reports whether the secret is configured.
