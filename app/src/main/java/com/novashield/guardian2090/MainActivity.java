@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.telephony.TelephonyManager;
+import android.telephony.TelephonyCallback;
+import android.telephony.TelephonyDisplayInfo;
 import android.provider.Settings;
 import android.content.pm.PackageInfo;
 import android.content.pm.ApplicationInfo;
@@ -65,6 +67,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SpeechRecognizer voiceRecognizer;
     private static final int VOICE_PERMISSION_REQUEST = 2093;
+    private NovaTelephonyCallback telephonyCallback;
+    private volatile String telephonyDisplayNetwork = "";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -175,11 +179,32 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();\n        if (requestCode == PHONE_STATE_PERMISSION_REQUEST && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(new NativeTools().deviceTelemetry()) + ");"); }
         if (requestCode == VOICE_PERMISSION_REQUEST) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();
             else sendJs("onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');");
         }
+    }
+
+    private final class NovaTelephonyCallback extends TelephonyCallback implements TelephonyCallback.DisplayInfoListener {
+        @Override public void onDisplayInfoChanged(TelephonyDisplayInfo info) {
+            if (info == null) return;
+            int override = info.getOverrideNetworkType();
+            if (override == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA
+                    || override == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED) telephonyDisplayNetwork = "5G (NR-NSA)";
+            else telephonyDisplayNetwork = "";
+        }
+    }
+
+    private void registerTelephonyDisplayCallback() {
+        if (Build.VERSION.SDK_INT < 31 || checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
+            if (tm != null && telephonyCallback == null) {
+                telephonyCallback = new NovaTelephonyCallback();
+                tm.registerTelephonyCallback(getMainExecutor(), telephonyCallback);
+            }
+        } catch (RuntimeException ignored) {}
     }
 
     private void beginVoiceRecognition() {
@@ -403,7 +428,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{"android.permission.READ_PHONE_STATE"}, PHONE_STATE_PERMISSION_REQUEST);
-                else sendJs("networkCheck();");
+                else { registerTelephonyDisplayCallback(); sendJs("deviceTelemetryCheck();"); }
             });
         }
         @JavascriptInterface public String deviceTelemetry() {
@@ -420,7 +445,7 @@ public class MainActivity extends Activity {
                     TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
                     if (tm != null) {
                         int type = tm.getDataNetworkType();
-                        if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR)";
+                        if (!telephonyDisplayNetwork.isEmpty()) mobile = telephonyDisplayNetwork;\n                        else if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR-SA)";
                         else if (type == TelephonyManager.NETWORK_TYPE_LTE) mobile = "4G LTE";
                         else if (type == TelephonyManager.NETWORK_TYPE_HSPAP || type == TelephonyManager.NETWORK_TYPE_HSPA) mobile = "3G HSPA";
                         else if (type == TelephonyManager.NETWORK_TYPE_EDGE || type == TelephonyManager.NETWORK_TYPE_GPRS) mobile = "2G";
@@ -796,7 +821,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         stopVoiceRecognition();
         if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
-        if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
+        if (Build.VERSION.SDK_INT >= 31 && telephonyCallback != null) { try { ((TelephonyManager)getSystemService(TELEPHONY_SERVICE)).unregisterTelephonyCallback(telephonyCallback); } catch (Exception ignored) {} telephonyCallback = null; }\n        if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
