@@ -3,23 +3,47 @@ import android.app.*;
 import android.content.*;
 import android.net.*;
 import android.os.*;
-public class MonitorService extends Service {
+
+/** Best-effort, user-requested connectivity observer; not a foreground service. */
+public final class MonitorService extends Service {
  private static final String CHANNEL="novashield_monitor";
- private final Handler handler=new Handler(Looper.getMainLooper());
- private boolean previous;
- private final Runnable poll=new Runnable(){public void run(){
-  boolean current=connected();
-  if(current!=previous){
-   previous=current;
-   NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-   nm.notify(2091,notification(current?"اتصال شبکه برقرار شد":"هشدار: اتصال شبکه قطع شد"));
-  }
-  handler.postDelayed(this,30000);
- }};
- @Override public void onCreate(){super.onCreate();if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"پایش NovaShield",NotificationManager.IMPORTANCE_LOW);c.setDescription("اعلان دائمی پایش محلی");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}}
- @Override public int onStartCommand(Intent i,int flags,int id){previous=connected();startForeground(2090,notification("پایش محلی فعال است؛ بررسی شبکه هر ۳۰ ثانیه"));handler.removeCallbacks(poll);handler.postDelayed(poll,30000);return START_STICKY;}
- private boolean connected(){try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network n=cm.getActiveNetwork();NetworkCapabilities c=n==null?null:cm.getNetworkCapabilities(n);return c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);}catch(Exception e){return false;}}
- private Notification notification(String msg){Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);return b.setContentTitle("NovaShield 2090").setContentText(msg).setSmallIcon(android.R.drawable.ic_lock_lock).setOngoing(true).setOnlyAlertOnce(true).build();}
- @Override public void onDestroy(){handler.removeCallbacks(poll);super.onDestroy();}
- @Override public IBinder onBind(Intent i){return null;}
+ private static final int NOTIFICATION_ID=2091;
+ private ConnectivityManager connectivity;
+ private ConnectivityManager.NetworkCallback callback;
+ private boolean previous, registered;
+ @Override public int onStartCommand(Intent intent,int flags,int startId) {
+  connectivity=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+  if(connectivity==null){stopSelf(startId);return START_NOT_STICKY;}
+  if(registered)return START_NOT_STICKY;
+  previous=connected();
+  callback=new ConnectivityManager.NetworkCallback(){
+   @Override public void onAvailable(Network n){publish(true);}
+   @Override public void onLost(Network n){publish(connected());}
+   @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities c){publish(c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));}
+  };
+  try {
+   if(Build.VERSION.SDK_INT>=24) connectivity.registerDefaultNetworkCallback(callback);
+   else connectivity.registerNetworkCallback(new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback);
+   registered=true; ensureChannel(); notifyState(previous?"پایش وضعیت شبکه فعال است":"اتصال اینترنت شناسایی نشد");
+  } catch(RuntimeException e){stopSelf(startId);}
+  return START_NOT_STICKY;
+ }
+ private boolean connected(){
+  try{Network n=connectivity.getActiveNetwork();NetworkCapabilities c=n==null?null:connectivity.getNetworkCapabilities(n);return c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);}
+  catch(RuntimeException e){return false;}
+ }
+ private void publish(boolean value){if(value==previous)return;previous=value;notifyState(value?"اتصال شبکه برقرار شد":"اتصال شبکه قطع شد");}
+ private void ensureChannel(){
+  if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"پایش NovaShield",NotificationManager.IMPORTANCE_LOW);c.setDescription("اعلان تغییر وضعیت اتصال شبکه");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}
+ }
+ private void notifyState(String text){
+  Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
+  Notification n=b.setContentTitle("NovaShield 2090").setContentText(text).setSmallIcon(android.R.drawable.ic_lock_lock).setOnlyAlertOnce(true).build();
+  ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID,n);
+ }
+ @Override public void onDestroy(){
+  if(registered&&connectivity!=null&&callback!=null){try{connectivity.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}}
+  registered=false;((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIFICATION_ID);super.onDestroy();
+ }
+ @Override public IBinder onBind(Intent intent){return null;}
 }
