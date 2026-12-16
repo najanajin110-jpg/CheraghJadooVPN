@@ -26,6 +26,9 @@ public final class ThreatIntel {
     private static final String DOMAINS = "urlhaus_domains";
     private static final int CONNECT_TIMEOUT_MS = 12000;
     private static final int READ_TIMEOUT_MS = 20000;
+    // Recent feeds are time-bounded; expired indicators must never be treated as current.
+    private static final long HASH_FEED_MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L;
+    private static final long DOMAIN_FEED_MAX_AGE_MS = 48L * 60L * 60L * 1000L;
     private ThreatIntel() {}
 
     public static final class UpdateResult {
@@ -65,9 +68,10 @@ public final class ThreatIntel {
         }
         if (hashes.isEmpty()) throw new IllegalStateException("فهرست هش معتبر دریافت نشد.");
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Set<String> merged = new HashSet<>(prefs.getStringSet(HASHES, java.util.Collections.emptySet()));
-        merged.addAll(hashes);
-        prefs.edit().putStringSet(HASHES, merged).putLong("hashes_updated", System.currentTimeMillis())
+        // Replace the previous feed snapshot: merging would silently refresh expired indicators.
+        // Exact direct lookups are stored separately with their own timestamps below.
+        prefs.edit().putStringSet(HASHES, new java.util.LinkedHashSet<>(hashes))
+                .putLong("hashes_updated", System.currentTimeMillis())
                 .putInt("hashes_last_batch", hashes.size()).putInt("hashes_labelled_batch", labelled).apply();
         return new UpdateResult(hashes.size(), "فهرست ترکیبی شامل " + labelled + " تشخیص برچسب‌خورده در بازه ۷ روزه و آخرین افزوده‌ها دریافت شد.");
     }
@@ -121,12 +125,18 @@ public final class ThreatIntel {
         JSONArray data = root.optJSONArray("data");
         JSONObject item = data == null || data.length() == 0 ? null : data.optJSONObject(0);
         if (item == null) throw new IllegalStateException("گزارش معتبر برای هش دریافت نشد.");
+        String returnedHash = item.optString("sha256_hash", "").toLowerCase(Locale.ROOT);
+        if (!sha256.equalsIgnoreCase(returnedHash)) throw new IllegalStateException("هش پاسخ سرور با فایل درخواستی مطابقت ندارد؛ نتیجه رد شد.");
         String family = item.optString("signature", "نامشخص");
         String fileType = item.optString("file_type", "نامشخص");
         String firstSeen = item.optString("first_seen", "نامشخص");
         String tags = item.optJSONArray("tags") == null ? "" : item.optJSONArray("tags").toString();
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("lookup_" + sha256.toLowerCase(Locale.ROOT), family + "|" + fileType + "|" + firstSeen).apply();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String normalizedHash = sha256.toLowerCase(Locale.ROOT);
+        prefs.edit()
+                .putString("lookup_" + normalizedHash, family + "|" + fileType + "|" + firstSeen)
+                .putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())
+                .apply();
         return "هش دقیق در MalwareBazaar پیدا شد.\nخانواده/امضا: " + family + "\nنوع فایل: " + fileType
                 + "\nاولین مشاهده: " + firstSeen + (tags.isEmpty() ? "" : "\nبرچسب‌ها: " + tags)
                 + "\nاین تطبیق دقیق، هشدار قوی درباره فایل است؛ فایل را اجرا نکن.";
@@ -134,23 +144,34 @@ public final class ThreatIntel {
 
     public static boolean isKnownMalwareHash(Context context, String sha256) {
         if (sha256 == null || !sha256.matches("(?i)[0-9a-f]{64}")) return false;
-        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getStringSet(HASHES, java.util.Collections.emptySet());
-        return hashes != null && hashes.contains(sha256.toLowerCase(Locale.ROOT));
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String normalizedHash = sha256.toLowerCase(Locale.ROOT);
+        if (isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)) return true;
+        if (!isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)) return false;
+        Set<String> hashes = prefs.getStringSet(HASHES, java.util.Collections.emptySet());
+        return hashes != null && hashes.contains(normalizedHash);
     }
 
     public static Set<String> getThreatDomains(Context context) {
-        Set<String> domains = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getStringSet(DOMAINS, java.util.Collections.emptySet());
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isFresh(prefs.getLong("domains_updated", 0L), DOMAIN_FEED_MAX_AGE_MS)) return new HashSet<>();
+        Set<String> domains = prefs.getStringSet(DOMAINS, java.util.Collections.emptySet());
         return domains == null ? new HashSet<>() : new HashSet<>(domains);
     }
 
     public static int getHashCount(Context context) {
-        Set<String> hashes = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(HASHES, java.util.Collections.emptySet());
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isFresh(prefs.getLong("hashes_updated", 0L), HASH_FEED_MAX_AGE_MS)) return 0;
+        Set<String> hashes = prefs.getStringSet(HASHES, java.util.Collections.emptySet());
         return hashes == null ? 0 : hashes.size();
     }
 
     public static int getDomainCount(Context context) { return getThreatDomains(context).size(); }
+
+    private static boolean isFresh(long updatedAt, long maxAge) {
+        long now = System.currentTimeMillis();
+        return updatedAt > 0L && updatedAt <= now && now - updatedAt <= maxAge;
+    }
 
     private static byte[] postForm(String endpoint, String form, String authKey) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();

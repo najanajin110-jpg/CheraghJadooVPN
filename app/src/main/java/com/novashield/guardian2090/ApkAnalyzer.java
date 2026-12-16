@@ -16,27 +16,31 @@ import java.util.List;
 public final class ApkAnalyzer {
     private ApkAnalyzer() {}
 
+    private static final long MAX_APK_BYTES = 256L * 1024L * 1024L;
+
     public static String analyze(Context context, Uri uri) throws Exception {
-        MessageDigest sha = MessageDigest.getInstance("SHA-256");
-        long size = 0;
-        byte[] buffer = new byte[16384];
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new IllegalStateException("Cannot open selected file");
-            int n;
-            while ((n = in.read(buffer)) != -1) {
-                sha.update(buffer, 0, n);
-                size += n;
-            }
-        }
-        String fileHash = hex(sha.digest());
         java.io.File temp = java.io.File.createTempFile("novashield-", ".apk", context.getCacheDir());
         try {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            long size = 0L;
+            byte[] buffer = new byte[16384];
             try (InputStream in = context.getContentResolver().openInputStream(uri);
                  java.io.FileOutputStream out = new java.io.FileOutputStream(temp)) {
-                if (in == null) throw new IllegalStateException("Cannot reopen selected file");
+                if (in == null) throw new IllegalStateException("Cannot open selected file");
                 int n;
-                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                while ((n = in.read(buffer)) != -1) {
+                    size += n;
+                    if (size > MAX_APK_BYTES) {
+                        throw new IllegalArgumentException("فایل بزرگ‌تر از سقف اسکن ایمن ۲۵۶ مگابایت است؛ نتیجه سالم صادر نمی‌شود.");
+                    }
+                    sha.update(buffer, 0, n);
+                    out.write(buffer, 0, n);
+                }
             }
+            if (size == 0L || temp.length() != size) {
+                throw new IllegalStateException("فایل انتخاب‌شده خالی یا هنگام خواندن تغییر کرده است.");
+            }
+            String fileHash = hex(sha.digest());
             PackageManager pm = context.getPackageManager();
             PackageInfo pi;
             if (Build.VERSION.SDK_INT >= 28) {

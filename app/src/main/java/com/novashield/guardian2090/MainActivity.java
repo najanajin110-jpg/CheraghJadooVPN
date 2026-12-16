@@ -40,6 +40,8 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
     private static final int VPN_REQUEST = 1002;
+    private static final int SMS_PERMISSION_REQUEST = 2091;
+    private static final int CALL_SCREENING_REQUEST = 2092;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
     private static final String ACTION_DNS_STATE = "com.novashield.guardian2090.DNS_STATE";
@@ -49,7 +51,7 @@ public class MainActivity extends Activity {
             String detail = intent.getStringExtra("detail");
             if (detail == null) detail = active ? "محافظ DNS فعال است." : "محافظ DNS فعال نیست.";
             String encoded = android.util.Base64.encodeToString(detail.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-            sendJs("onDnsGuardState(" + active + ", atob('" + encoded + "'));");
+            sendJs("onDnsGuardState(" + active + ", decodeBase64Utf8(atob('" + encoded + "')));");
         }
     };
     private boolean dnsReceiverRegistered = false;
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ThreatIntelUpdateScheduler.schedule(this);
         IntentFilter dnsFilter = new IntentFilter(ACTION_DNS_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(dnsStateReceiver, dnsFilter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(dnsStateReceiver, dnsFilter);
@@ -72,6 +75,14 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 promptNotificationPermissionOnce();
                 refreshPermissionStatus();
+                sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP) + "')));");
+                handleIncomingSharedText(getIntent());
+                if (getIntent() != null && getIntent().getBooleanExtra("open_security_alerts", false)) {
+                    String focus = getIntent().getStringExtra("alert_package");
+                    String encodedFocus = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onSecurityAlertFocus(decodeBase64Utf8(atob('" + encodedFocus + "')));");
+                    getIntent().removeExtra("open_security_alerts");
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -85,6 +96,12 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(false);
         webView.getSettings().setAllowFileAccessFromFileURLs(false);
         webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+        webView.getSettings().setSupportMultipleWindows(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            webView.getSettings().setSafeBrowsingEnabled(true);
+        }
         webView.addJavascriptInterface(new NativeTools(), "NovaNative");
         setContentView(webView);
         boolean restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null;
@@ -121,17 +138,36 @@ public class MainActivity extends Activity {
         boolean notifications = Build.VERSION.SDK_INT < 33
                 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
         boolean listener = hasNotificationAccess();
+        boolean sms = Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.RECEIVE_SMS") == PackageManager.PERMISSION_GRANTED;
+        boolean calls = new NativeTools().isCallScreeningRoleHeld();
         sendJs("onPermissionStatus(" + notifications + "," + listener + ");");
+        sendJs("onMonitoringPermissionStatus(" + notifications + "," + listener + "," + sms + "," + calls + ");");
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (webView != null) webView.postDelayed(() -> refreshPermissionStatus(), 250);
+        if (webView != null) webView.postDelayed(() -> {
+            refreshPermissionStatus();
+            String encoded = Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + encoded + "')));");
+        }, 250);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingSharedText(intent);
+        if (webView != null && intent != null && intent.getBooleanExtra("open_security_alerts", false)) {
+            String focus = intent.getStringExtra("alert_package");
+            String encoded = Base64.encodeToString((focus == null ? "" : focus).getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onSecurityAlertFocus(decodeBase64Utf8(atob('" + encoded + "')));");
+            intent.removeExtra("open_security_alerts");
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
     }
 
     private static String sha256File(String path) {
@@ -147,6 +183,26 @@ public class MainActivity extends Activity {
             for (byte b : bytes) hex.append(String.format(java.util.Locale.US, "%02x", b & 255));
             return hex.toString();
         } catch (Exception e) { return ""; }
+    }
+
+    private void handleIncomingSharedText(Intent intent) {
+        if (intent == null) return;
+        String shared = null;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+        else if (Intent.ACTION_PROCESS_TEXT.equals(intent.getAction())) shared = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) == null ? null : intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString();
+        else if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            shared = intent.getData().toString();
+            intent.setData(null);
+        }
+        if (shared == null || shared.trim().isEmpty()) return;
+        final String value = shared.trim();
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        intent.removeExtra(Intent.EXTRA_PROCESS_TEXT);
+        sendJs("onSharedLinkReceived(" + JSONObject.quote(value) + ");");
+    }
+
+    private String getSecurityAlertsJson() {
+        return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
     }
 
     private final class NativeTools {
@@ -177,6 +233,80 @@ public class MainActivity extends Activity {
             JSONArray arr = new JSONArray();
             for (String d : p.getStringSet("blocked_domains", java.util.Collections.emptySet())) arr.put(d);
             return arr.toString();
+        }
+
+        private String getSecurityAlertsJson() {
+            return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
+        }
+        @JavascriptInterface public String getSecurityAlerts() { return getSecurityAlertsJson(); }
+        @JavascriptInterface public void openPackageSecuritySettings(String packageName) {
+            if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName))); }
+                catch (Exception ignored) { sendJs("msg('صفحه اطلاعات برنامه باز نشد.');"); }
+            });
+        }
+        private JSONObject assessSharedLink(String raw) {
+            JSONObject out = new JSONObject();
+            try {
+                String value = raw == null ? "" : raw.trim();
+                if (value.length() > 4096) throw new IllegalArgumentException("پیوند بیش از حد طولانی است.");
+                Uri uri = Uri.parse(value);
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+                if (scheme == null || host == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                        || uri.getUserInfo() != null || uri.getPort() > 65535 || host.length() > 253) {
+                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS قابل بررسی است.");
+                }
+                host = java.net.IDN.toASCII(host.toLowerCase(java.util.Locale.ROOT));
+                if (!host.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) {
+                    throw new IllegalArgumentException("نام دامنه معتبر نیست.");
+                }
+                boolean ipHost = host.matches("\\d{1,3}(\\.\\d{1,3}){3}") || host.contains(":");
+                boolean known = false;
+                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
+                if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
+                // Uri.getUserInfo() was rejected above; avoid backtracking regexes on untrusted URLs.
+                String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
+                boolean credentialLike = uri.getUserInfo() != null;
+                boolean keywordLike = lowerHost.contains("login") || lowerHost.contains("verify")
+                        || lowerHost.contains("secure") || lowerHost.contains("account")
+                        || lowerHost.contains("wallet") || lowerHost.contains("update")
+                        || lowerHost.contains("support");
+                boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
+                        || credentialLike || keywordLike;
+                String verdict = known ? "blocked" : suspicious ? "review" : "clear";
+                String reason = known ? "این دامنه در فهرست تهدیدهای شناخته‌شده یا مسدودسازی محلی است."
+                        : suspicious ? "نشانه‌های فریب دامنه یا نشانی IP دیده شد؛ هویت سایت تأیید نشده است."
+                        : "در فهرست‌های محلی فعلی تهدید شناخته‌شده‌ای پیدا نشد؛ این نتیجه تضمین سلامت سایت نیست.";
+                out.put("verdict", verdict); out.put("host", host); out.put("reason", reason); out.put("url", value);
+                if (known) {
+                    java.util.Set<String> updated = new java.util.HashSet<>(local); updated.add(host);
+                    getSharedPreferences("novashield_dns", MODE_PRIVATE).edit().putStringSet("blocked_domains", updated).apply();
+                }
+            } catch (Exception e) {
+                try { out.put("verdict", "invalid"); out.put("reason", e.getMessage() == null ? "نشانی قابل بررسی نیست." : e.getMessage()); } catch (Exception ignored) {}
+            }
+            return out;
+        }
+        @JavascriptInterface public String inspectSharedLink(String raw) { return assessSharedLink(raw).toString(); }
+        @JavascriptInterface public void openApprovedLink(String raw) {
+            JSONObject assessment = assessSharedLink(raw);
+            if (!"clear".equals(assessment.optString("verdict"))) {
+                sendJs("msg('این پیوند تأیید نشده یا مسدود است؛ بازکردن آن مجاز نشد.');");
+                return;
+            }
+            try {
+                Uri uri = Uri.parse(assessment.getString("url"));
+                Intent view = new Intent(Intent.ACTION_VIEW, uri);
+                startActivity(Intent.createChooser(view, "بازکردن پیوند پس از تأیید شما"));
+            } catch (Exception e) { sendJs("msg('بازکردن پیوند ممکن نشد.');"); }
+        }
+
+        @JavascriptInterface public void clearSecurityAlerts() {
+            getSharedPreferences("novashield_alerts", MODE_PRIVATE).edit().putString("items", "[]").apply();
+            sendJs("onSecurityAlertsLoaded('[]');");
         }
 
         @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
@@ -217,6 +347,46 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); } });
         }
 
+        @JavascriptInterface public void requestSmsMonitoring() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECEIVE_SMS") != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.RECEIVE_SMS"}, SMS_PERMISSION_REQUEST);
+                } else refreshPermissionStatus();
+            });
+        }
+
+        @JavascriptInterface public boolean hasSmsMonitoring() {
+            return Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.RECEIVE_SMS") == PackageManager.PERMISSION_GRANTED;
+        }
+
+        private boolean isCallScreeningRoleHeld() {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+            return roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)
+                    && roles.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING);
+        }
+
+        @JavascriptInterface public boolean hasCallScreeningRole() { return isCallScreeningRoleHeld(); }
+
+        @JavascriptInterface public void requestCallScreeningRole() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < 29) {
+                    sendJs("msg('برای بررسی تماس به Android 10 یا جدیدتر نیاز است.');");
+                    return;
+                }
+                android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+                if (roles == null || !roles.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                    sendJs("msg('نقش غربالگری تماس در این نسخه اندروید در دسترس نیست.');");
+                    return;
+                }
+                if (roles.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                    refreshPermissionStatus();
+                    return;
+                }
+                startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), CALL_SCREENING_REQUEST);
+            });
+        }
+
         @JavascriptInterface public String listInstalledApps() {
             JSONArray out = new JSONArray();
             String[] sensitive = new String[]{ "android.permission.READ_CONTACTS", "android.permission.READ_SMS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION", "android.permission.READ_CALL_LOG", "android.permission.READ_PHONE_STATE", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO" };
@@ -250,37 +420,52 @@ public class MainActivity extends Activity {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 try {
-                    java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(PackageManager.GET_PERMISSIONS);
+                    int scannedApks = 0;
+                    java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
+                            PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
                     for (PackageInfo pi : packages) {
                         if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-                        String apkPath = pi.applicationInfo.sourceDir;
-                        if (apkPath == null) { errors++; continue; }
-                        try {
-                            ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
-                            scanned++;
-                            boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
-                            if (knownMalware) knownMatches++;
-                            if (knownMalware || result.score >= 40) high++;
-                            else if (result.score >= 20) suspicious++;
-                            if ((knownMalware || result.score >= 20) && scanned <= 120) {
-                                report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                    .append(" (").append(pi.packageName).append(")\n");
-                                if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
-                                report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
-                                for (String finding : result.findings) report.append("• ").append(finding).append("\n");
-                            }
-                        } catch (Exception e) { errors++; }
+                        java.util.List<String> apkPaths = new java.util.ArrayList<>();
+                        if (pi.applicationInfo.sourceDir != null) apkPaths.add(pi.applicationInfo.sourceDir);
+                        if (pi.applicationInfo.splitSourceDirs != null) {
+                            java.util.Collections.addAll(apkPaths, pi.applicationInfo.splitSourceDirs);
+                        }
+                        if (apkPaths.isEmpty()) { errors++; continue; }
+                        boolean packageReported = false;
+                        for (String apkPath : apkPaths) {
+                            try {
+                                ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
+                                scannedApks++;
+                                boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
+                                if (knownMalware) knownMatches++;
+                                if (knownMalware || result.score >= 40) high++;
+                                else if (result.score >= 20) suspicious++;
+                                if ((knownMalware || result.score >= 20) && scanned <= 120) {
+                                    if (!packageReported) {
+                                        report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
+                                            .append(" (").append(pi.packageName).append(")\n");
+                                        packageReported = true;
+                                    }
+                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("\n");
+                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
+                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
+                                    for (String finding : result.findings) report.append("• ").append(finding).append("\n");
+                                }
+                            } catch (Exception e) { errors++; }
+                        }
+                        scanned++;
                     }
-                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
+                    report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
+                            + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
                             + "\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
                             + "\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\n\n");
                     if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
-                    report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا، split APKها و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
+                    report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
                 } catch (Exception e) {
                     report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
                 String encoded = Base64.encodeToString(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onInstalledThreatScan(atob('" + encoded + "'));");
+                sendJs("onInstalledThreatScan(decodeBase64Utf8(atob('" + encoded + "')));");
             });
         }
 
@@ -317,7 +502,7 @@ public class MainActivity extends Activity {
                     result = ThreatIntel.lookupMalwareHash(MainActivity.this, key, sha256);
                 } catch (Exception e) { result = "جست‌وجوی آنلاین انجام نشد: " + e.getMessage(); }
                 String encoded = Base64.encodeToString(result.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onMalwareHashLookup(atob('" + encoded + "'));");
+                sendJs("onMalwareHashLookup(decodeBase64Utf8(atob('" + encoded + "')));");
             });
         }
 
@@ -339,7 +524,7 @@ public class MainActivity extends Activity {
                         .append(" | دامنه‌های تهدید: ").append(ThreatIntel.getDomainCount(MainActivity.this));
                 } catch (Exception e) { status.append("به‌روزرسانی اطلاعات تهدید انجام نشد: ").append(e.getMessage()); }
                 String encoded = Base64.encodeToString(status.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                sendJs("onThreatIntelUpdate(atob('" + encoded + "'));");
+                sendJs("onThreatIntelUpdate(decodeBase64Utf8(atob('" + encoded + "')));");
             });
         }
 
@@ -389,7 +574,7 @@ public class MainActivity extends Activity {
                         new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
                     String note = new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
                     String encoded = Base64.encodeToString(note.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                    sendJs("onVaultLoaded(atob('" + encoded + "'));");
+                    sendJs("onVaultLoaded(decodeBase64Utf8(atob('" + encoded + "')));");
                 } catch (Exception e) { sendJs("onNativeResult('خواندن گاوصندوق ممکن نشد؛ ممکن است کلید دستگاه تغییر کرده باشد.');"); }
             });
         }
@@ -425,13 +610,18 @@ public class MainActivity extends Activity {
             else sendJs("onDnsGuardState(false,'اجازه VPN داده نشد؛ محافظ DNS فعال نیست.');");
             return;
         }
+        if (requestCode == CALL_SCREENING_REQUEST) {
+            refreshPermissionStatus();
+            sendJs(resultCode == RESULT_OK ? "msg('نقش غربالگری تماس بررسی شد.');" : "msg('دسترسی غربالگری تماس فعال نشد.');");
+            return;
+        }
         if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             executor.execute(() -> {
                 try {
                     String report = ApkAnalyzer.analyze(MainActivity.this, uri);
                     String encoded = Base64.encodeToString(report.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-                    sendJs("onFileInspection(atob('" + encoded + "'));");
+                    sendJs("onFileInspection(decodeBase64Utf8(atob('" + encoded + "')));");
                 } catch (Exception e) { sendJs("onFileInspection('خواندن یا بررسی فایل ناموفق بود.');"); }
             });
         }
