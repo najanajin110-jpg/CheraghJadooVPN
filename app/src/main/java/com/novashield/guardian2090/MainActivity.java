@@ -239,6 +239,19 @@ public class MainActivity extends Activity {
             return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
         }
         @JavascriptInterface public String getSecurityAlerts() { return getSecurityAlertsJson(); }
+
+        @JavascriptInterface public void runPrivacyAudit() {
+            executor.execute(() -> {
+                String report;
+                try {
+                    report = PrivacyAudit.inspect(MainActivity.this).toString();
+                } catch (Exception e) {
+                    report = "{\"error\":\"بررسی حریم خصوصی کامل نشد.\"}";
+                }
+                String encoded = Base64.encodeToString(report.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                sendJs("onPrivacyAudit(decodeBase64Utf8(atob('" + encoded + "')));");
+            });
+        }
         @JavascriptInterface public void openPackageSecuritySettings(String packageName) {
             if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")) return;
             runOnUiThread(() -> {
