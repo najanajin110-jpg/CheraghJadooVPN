@@ -22,6 +22,9 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -57,6 +60,8 @@ public class MainActivity extends Activity {
     private boolean dnsReceiverRegistered = false;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
+    private SpeechRecognizer voiceRecognizer;
+    private static final int VOICE_PERMISSION_REQUEST = 2093;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -168,6 +173,58 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == VOICE_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();
+            else sendJs("onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');");
+        }
+    }
+
+    private void beginVoiceRecognition() {
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                sendJs("onVoiceError('سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.');");
+                return;
+            }
+            stopVoiceRecognition();
+            voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            voiceRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { sendJs("onVoiceStatus('آماده‌ام؛ فرمان را بگو.');"); }
+                @Override public void onBeginningOfSpeech() { sendJs("onVoiceStatus('در حال تشخیص فرمان…');"); }
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { sendJs("onVoiceStatus('در حال پردازش فرمان…');"); }
+                @Override public void onError(int error) {
+                    stopVoiceRecognition();
+                    sendJs("onVoiceError('تشخیص گفتار پایان یافت یا موفق نبود. دوباره تلاش کن.');");
+                }
+                @Override public void onResults(Bundle results) {
+                    java.util.ArrayList<String> matches = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String phrase = matches == null || matches.isEmpty() ? "" : matches.get(0);
+                    stopVoiceRecognition();
+                    sendJs("onVoiceResult(" + JSONObject.quote(phrase) + ");");
+                }
+                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            voiceRecognizer.startListening(intent);
+            sendJs("onVoiceStatus('میکروفون فقط برای همین فرمان فعال است.');");
+        } catch (Exception e) {
+            stopVoiceRecognition();
+            sendJs("onVoiceError('راه‌اندازی تشخیص گفتار ممکن نشد.');");
+        }
+    }
+
+    private void stopVoiceRecognition() {
+        if (voiceRecognizer != null) {
+            try { voiceRecognizer.cancel(); } catch (Exception ignored) {}
+            try { voiceRecognizer.destroy(); } catch (Exception ignored) {}
+            voiceRecognizer = null;
+        }
     }
 
     private static String sha256File(String path) {
@@ -206,6 +263,16 @@ public class MainActivity extends Activity {
     }
 
     private final class NativeTools {
+        @JavascriptInterface public void startVoiceRecognition() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION_REQUEST);
+                    return;
+                }
+                beginVoiceRecognition();
+            });
+        }
+        @JavascriptInterface public void cancelVoiceRecognition() { runOnUiThread(() -> stopVoiceRecognition()); }
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
                 Intent consent = android.net.VpnService.prepare(MainActivity.this);
@@ -322,7 +389,7 @@ public class MainActivity extends Activity {
             sendJs("onSecurityAlertsLoaded('[]');");
         }
 
-        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
+        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); startService(i); sendJs("onMonitorState(true);"); }); }
         @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
@@ -428,6 +495,12 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        private void sendScanProgress(int done, int total, String label) {
+            String safe = label == null ? "" : label;
+            String encoded = Base64.encodeToString(safe.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onInstalledThreatProgress(" + done + "," + total + ",decodeBase64Utf8(atob('" + encoded + "')));");
+        }
+
         @JavascriptInterface public void scanInstalledThreats() {
             executor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
@@ -436,6 +509,11 @@ public class MainActivity extends Activity {
                     int scannedApks = 0;
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
                             PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
+                    int totalVisible = 0;
+                    for (PackageInfo candidate : packages) {
+                        if (candidate.applicationInfo != null && (candidate.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0) totalVisible++;
+                    }
+                    sendScanProgress(0, totalVisible, "آماده‌سازی فهرست برنامه‌ها");
                     for (PackageInfo pi : packages) {
                         if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
                         java.util.List<String> apkPaths = new java.util.ArrayList<>();
@@ -467,6 +545,7 @@ public class MainActivity extends Activity {
                             } catch (Exception e) { errors++; }
                         }
                         scanned++;
+                        sendScanProgress(scanned, totalVisible, getPackageManager().getApplicationLabel(pi.applicationInfo).toString());
                     }
                     report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
                             + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
@@ -651,6 +730,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        stopVoiceRecognition();
         if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
         if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
