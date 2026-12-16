@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
                 if (checkSelfPermission("android.permission.READ_PHONE_STATE") == PackageManager.PERMISSION_GRANTED) {
                     TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
                     if (tm != null) {
-                        int type = tm.getDataNetworkType();
+                        int type = Build.VERSION.SDK_INT >= 24 ? tm.getDataNetworkType() : tm.getNetworkType();
                         if (!telephonyDisplayNetwork.isEmpty()) mobile = telephonyDisplayNetwork;\n                        else if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR-SA)";
                         else if (type == TelephonyManager.NETWORK_TYPE_LTE) mobile = "4G LTE";
                         else if (type == TelephonyManager.NETWORK_TYPE_HSPAP || type == TelephonyManager.NETWORK_TYPE_HSPA) mobile = "3G HSPA";
