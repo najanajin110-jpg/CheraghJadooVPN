@@ -53,6 +53,44 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:flex;flex-wrap:nowrap}.right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.wrap{padding:7px}.top{padding:12px}.hero{grid-template-columns:1fr;min-height:520px;padding:15px}.hero:after{top:12px;left:12px;font-size:8px}.orbzone{grid-row:1;min-height:270px}.planet{width:218px;height:218px}.orbzone:before{width:260px;height:260px}.heroCopy{grid-row:2}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.right{grid-template-columns:1fr 1fr}.module{min-height:110px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style><style>
+/* NovaShield 3.5 — cinematic quantum command bridge */
+#novaStage{min-height:570px;margin:14px 0 16px;padding:20px 14px 18px;border:1px solid #53edff99;border-radius:26px;isolation:isolate;background:radial-gradient(ellipse at 50% 52%,#173b7d 0%,#0b1c42 38%,#050b20 72%,#02040d 100%);box-shadow:inset 0 0 80px #27dfff24,0 0 40px #176dff44;perspective:900px}
+#novaStage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 53%,transparent 0 24%,#050b1b66 61%,#02040ddd 100%),radial-gradient(#c9faff 1px,transparent 1.6px),radial-gradient(#8d9dff 1px,transparent 1.5px);background-size:auto,71px 71px,113px 113px;background-position:center,0 0,29px 41px;animation:novaStars 28s linear infinite}
+#novaStage:after{content:"";position:absolute;z-index:-1;left:-12%;right:-12%;bottom:8%;height:28%;border-radius:50%;border:1px solid #42dfff55;box-shadow:0 0 25px #20cfff33,inset 0 0 24px #20cfff22;transform:rotateX(68deg);background:repeating-linear-gradient(90deg,transparent 0 46px,#36dfff16 47px 48px),repeating-linear-gradient(0deg,transparent 0 30px,#36dfff16 31px 32px)}
+#novaStage .stageTitle{font-size:12px;letter-spacing:2.5px;text-shadow:0 0 16px #36eaff;direction:ltr}
+#novaStage .stageTitle:after{content:"  /  مرکز فرماندهی کوانتومی";direction:rtl;color:#ffce83;letter-spacing:0}
+#novaStage .cosmos-earth{position:absolute;z-index:0;top:82px;left:50%;width:clamp(210px,34vw,370px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 30% 26%,#eaffff 0 2%,#7ceaff 5%,#2779c9 20%,#123c80 43%,#07142f 70%);box-shadow:inset -35px -24px 48px #010817,0 0 24px #3deaff,0 0 75px #287bff99,0 0 130px #7555ff55;opacity:.86}
+#novaStage .cosmos-earth:before{content:"";position:absolute;inset:-13px -28px;border:2px solid #5beaff;border-radius:50%;transform:rotate(-18deg) scaleY(.34);box-shadow:0 0 18px #3deaff}
+#novaStage .cosmos-earth:after{content:"";position:absolute;inset:-28px -45px;border:1px solid #b48aff;border-radius:50%;transform:rotate(22deg) scaleY(.39);box-shadow:0 0 22px #8e6dff}
+#novaStage .cosmos-ship{position:absolute;z-index:1;top:28%;width:76px;height:15px;border-radius:80% 18% 70% 20%;background:linear-gradient(180deg,#eaffff,#4b9dc9 42%,#182c64);border:1px solid #8df5ff;box-shadow:0 0 14px #37eaff;transform:rotate(-12deg);animation:novaShip 13s ease-in-out infinite}
+#novaStage .cosmos-ship:after{content:"";position:absolute;right:60px;top:6px;width:62px;height:3px;background:linear-gradient(90deg,transparent,#51dfff);filter:blur(2px)}
+#novaStage .ship-two{top:39%;left:13%;width:49px;transform:rotate(15deg) scale(.8);animation-delay:-6s}
+#novaStage #novaRobot{z-index:3;width:190px;height:245px;margin:32px auto 0;transform:translateZ(65px);filter:drop-shadow(0 0 24px #39dfffbb)}
+#novaRobot .head{left:57px;width:78px;height:66px;border-radius:24px 24px 19px 19px;background:linear-gradient(145deg,#fff,#a9d8e9 23%,#345d8d 54%,#101b43 85%);box-shadow:inset -9px -8px 18px #07142c,0 0 26px #3deaffaa}
+#novaRobot .visor{top:26px;left:66px;width:60px;height:23px;background:linear-gradient(90deg,#071d48,#20eaff 50%,#a48aff);box-shadow:0 0 20px #40edff}
+#novaRobot .body{top:82px;left:50px;width:94px;height:102px;border-radius:25px 25px 30px 30px;background:linear-gradient(135deg,#f2ffff,#8dbbd0 24%,#355783 48%,#101b43 82%);box-shadow:inset -12px -10px 20px #07122c,0 0 22px #2ceaff99}
+#novaRobot .core{top:116px;left:82px;width:32px;height:32px;box-shadow:0 0 16px #43efff,0 0 42px #6c63ff}
+#novaRobot .arm{top:94px;height:83px;width:20px}
+#novaRobot .arm.left{left:27px}
+#novaRobot .arm.right{right:25px}
+#novaRobot.pointing .arm.right{transform:rotate(-78deg) translateY(3px)}
+#novaStage .quantum-core{position:relative;z-index:4;width:84px;height:84px;margin:-20px auto 4px;border-radius:50%;border:1px solid #8efaff;background:radial-gradient(circle,#fff 0 4%,#69faff 12%,#7067ff 35%,#141b65 67%,transparent 70%);box-shadow:0 0 24px #36edff,0 0 60px #7c54ff;animation:corePulse 3s ease-in-out infinite}
+#novaStage .quantum-core:before,#novaStage .quantum-core:after{content:"";position:absolute;inset:-17px -32px;border:2px solid #62edff;border-radius:50%;transform:rotate(28deg) scaleY(.38);box-shadow:0 0 15px #42eaff}
+#novaStage .quantum-core:after{inset:-25px -39px;border-color:#b78aff;transform:rotate(-34deg) scaleY(.4)}
+#novaStage .holo-grid{position:relative;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px auto 0;max-width:950px}
+#novaStage .holo-card{min-height:76px;padding:10px 7px;text-align:center;border:1px solid #52eaff99;border-radius:13px;background:linear-gradient(145deg,#0b2b50dd,#10133cdd);box-shadow:inset 0 0 20px #39dfff18,0 0 18px #22cfff25;backdrop-filter:blur(10px);color:#eafaff}
+#novaStage .holo-card b{display:block;color:#a9f6ff;font-size:12px;margin:4px}
+#novaStage .holo-card small{font-size:9px;color:#b8cbed}
+#novaStage .holo-card .hico{font-size:21px;text-shadow:0 0 15px #43eaff}
+#novaVoiceDock,#novaVoiceStatus,#novaCommandHint{z-index:5}
+#novaMic{border:1px solid #b2faff;padding:13px 28px;background:linear-gradient(110deg,#057eae,#5440b2 65%,#8a39aa);box-shadow:0 0 25px #22dfff77, inset 0 0 15px #fff2}
+#novaVoiceStatus{color:#d5faff;font-size:12px}
+#novaCommandHint{color:#a7c7ec}
+#novaStage .stage-foot{position:relative;z-index:4;text-align:center;margin-top:8px;color:#8ab9e8;font-size:9px;letter-spacing:1px}
+@keyframes novaShip{0%,100%{translate:-18px 0}50%{translate:30px -12px}}
+@media(max-width:900px){#novaStage{min-height:550px}.cosmos-earth{top:100px!important}.holo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:520px){#novaStage{min-height:640px;padding:14px 9px}.cosmos-earth{top:115px!important;width:250px!important}.cosmos-ship{top:22%!important}.ship-two{top:36%!important}.holo-grid{gap:6px;margin-top:8px}.holo-card{min-height:72px!important;padding:7px 4px!important}.holo-card b{font-size:11px!important}.holo-card small{font-size:8px!important}#novaStage #novaRobot{margin-top:54px;transform:scale(.88)}#novaStage .quantum-core{margin-top:-26px}}
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۴.۱</div></header>
 <div class="layout"><aside class="side"><button class="nav active" onclick="goDashboard()">⌂ &nbsp; داشبورد</button><button class="nav" onclick="inspectFile()">⌕ &nbsp; بررسی APK و مجوزها</button><button class="nav" onclick="openSettings()">⚙ &nbsp; مجوزهای برنامه</button><button class="nav" onclick="networkCheck()">⌁ &nbsp; وضعیت شبکه</button><button class="nav" onclick="openSecurityAlerts()">⚠ &nbsp; هشدارها و گزارش‌ها</button><button class="nav" onclick="document.getElementById('vault').scrollIntoView()">▣ &nbsp; گاوصندوق امن</button><button class="nav" onclick="document.getElementById('tools').scrollIntoView()">✧ &nbsp; ابزارهای پیشرفته</button></aside>
@@ -224,7 +262,7 @@ function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("nov
 @media(prefers-reduced-motion:reduce){#novaStage:before,#novaMic.listening{animation:none}}
 </style>
 <section id="novaStage" aria-label="مرکز فرماندهی صوتی NovaShield">
- <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div>
+ <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div><div class="cosmos-earth" aria-hidden="true"></div><div class="cosmos-ship" aria-hidden="true"></div><div class="cosmos-ship ship-two" aria-hidden="true"></div>
  <div id="novaRobot" aria-label="ربات محافظ سه‌بعدی"><div class="head"></div><div class="visor"></div><div class="body"></div><div class="core"></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div>
  <div id="novaVoiceDock"><button id="novaMic" type="button" onclick="novaStartVoice()">🎙 فرمان صوتی</button></div>
  <div id="novaVoiceStatus" role="status" aria-live="polite">برای فرمان دادن، دکمه میکروفون را لمس کن.</div>
