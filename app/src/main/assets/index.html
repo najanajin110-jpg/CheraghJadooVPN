@@ -264,6 +264,14 @@ function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("nov
 <section id="novaStage" aria-label="مرکز فرماندهی صوتی NovaShield">
  <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div><div class="cosmos-earth" aria-hidden="true"></div><div class="cosmos-ship" aria-hidden="true"></div><div class="cosmos-ship ship-two" aria-hidden="true"></div>
  <div id="novaRobot" aria-label="ربات محافظ سه‌بعدی"><div class="head"></div><div class="visor"></div><div class="body"></div><div class="core"></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div>
+ <div class="quantum-core" aria-label="هسته کوانتومی"></div>
+ <div class="holo-grid">
+  <button class="holo-card" onclick="scanApps()"><span class="hico">⌕</span><b>اسکن امنیتی</b><small>غربالگری ایستای برنامه‌ها</small></button>
+  <button class="holo-card" onclick="startDnsGuard()"><span class="hico">◉</span><b>سپر DNS</b><small>محافظت شبکه با اجازه VPN</small></button>
+  <button class="holo-card" onclick="runPrivacyAudit()"><span class="hico">⬡</span><b>حریم خصوصی</b><small>ممیزی مجوزها</small></button>
+  <button class="holo-card" onclick="networkCheck()"><span class="hico">⌁</span><b>وضعیت شبکه</b><small>بررسی اتصال دستگاه</small></button>
+ </div>
+ <div class="stage-foot">NOVA SHIELD • SECURITY, POWER, PEACE</div>
  <div id="novaVoiceDock"><button id="novaMic" type="button" onclick="novaStartVoice()">🎙 فرمان صوتی</button></div>
  <div id="novaVoiceStatus" role="status" aria-live="polite">برای فرمان دادن، دکمه میکروفون را لمس کن.</div>
  <div id="novaCommandHint">نمونه: «اسکن برنامه‌ها» • «ممیزی حریم خصوصی» • «فعال‌سازی فایروال»</div>
