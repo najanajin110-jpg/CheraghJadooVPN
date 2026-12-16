@@ -197,4 +197,59 @@ document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,
 function onNativeStatus(s){result(s)}
 window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});
 function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
-</script></body></html>
+</script>
+<style>
+#novaStage{position:relative;overflow:hidden;border:1px solid #45eaff77;border-radius:22px;margin:12px 0;padding:16px;background:radial-gradient(ellipse at 50% 45%,#173a76 0%,#09142f 48%,#030611 100%);box-shadow:inset 0 0 55px #39cfff22,0 0 35px #398bff22;min-height:290px}
+#novaStage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9efaff 1px,transparent 1.5px),radial-gradient(#a78bfa 1px,transparent 1.5px);background-size:67px 67px,103px 103px;background-position:0 0,31px 27px;opacity:.34;animation:novaStars 30s linear infinite}
+#novaStage .stageTitle{position:relative;z-index:2;color:#9cf7ff;font-size:11px;letter-spacing:2px;text-align:center}
+#novaRobot{position:relative;z-index:2;width:150px;height:190px;margin:8px auto 0;filter:drop-shadow(0 0 20px #39dfff88);transform-style:preserve-3d;transition:transform .65s}
+#novaRobot .head{position:absolute;top:7px;left:43px;width:65px;height:54px;border-radius:20px 20px 15px 15px;background:linear-gradient(145deg,#e9fcff,#5b91bd 38%,#142a58 78%);border:2px solid #8ef7ff;box-shadow:inset -8px -8px 14px #06142c,0 0 18px #3deaff88}
+#novaRobot .visor{position:absolute;top:22px;left:51px;width:49px;height:19px;border-radius:12px;background:linear-gradient(90deg,#07224c,#21dfff,#6d68ff);box-shadow:0 0 13px #40edff}
+#novaRobot .body{position:absolute;top:67px;left:39px;width:73px;height:82px;border-radius:19px 19px 25px 25px;background:linear-gradient(135deg,#d9faff,#416f9d 35%,#101d46 78%);border:2px solid #76eaff;box-shadow:inset -10px -8px 15px #07122c,0 0 16px #2ceaff66}
+#novaRobot .core{position:absolute;top:91px;left:62px;width:27px;height:27px;border-radius:50%;background:radial-gradient(circle,#fff,#3df7ff 35%,#5365ff 70%);box-shadow:0 0 10px #43efff,0 0 27px #6c63ff}
+#novaRobot .arm{position:absolute;top:79px;width:17px;height:67px;border-radius:12px;background:linear-gradient(90deg,#14274d,#9bd9e9,#25466c);border:1px solid #78eaff;transform-origin:top center}
+#novaRobot .arm.left{left:22px;transform:rotate(18deg)}
+#novaRobot .arm.right{right:18px;transform:rotate(-18deg)}
+#novaRobot .hand{position:absolute;bottom:-7px;left:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff,#4ceeff 55%,#344b9b);box-shadow:0 0 15px #4ceeff}
+#novaRobot.pointing .arm.right{transform:rotate(-72deg) translateY(3px)}
+#novaRobot.pointing{transform:translateX(-22px) rotateY(-12deg)}
+#novaVoiceDock{position:relative;z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+#novaMic{border:1px solid #65f5ff;background:linear-gradient(120deg,#087eaa,#5542a7);border-radius:50px;padding:12px 20px;color:#fff;font-weight:bold;box-shadow:0 0 22px #20dfff55}
+#novaMic.listening{background:linear-gradient(120deg,#b92d91,#4931a4);animation:novaPulse 1s infinite}
+#novaVoiceStatus{color:#c8eaff;font-size:11px;text-align:center;min-height:20px}
+#novaCommandHint{color:#8eabd5;font-size:10px;text-align:center;margin-top:8px}
+.nova-target{outline:2px solid #5af5ff!important;box-shadow:0 0 26px #26dcff88!important;transform:translateY(-2px);transition:.25s}
+@keyframes novaStars{to{background-position:0 180px,31px 207px}}
+@keyframes novaPulse{50%{box-shadow:0 0 35px #ff5ecb}}
+@media(prefers-reduced-motion:reduce){#novaStage:before,#novaMic.listening{animation:none}}
+</style>
+<section id="novaStage" aria-label="مرکز فرماندهی صوتی NovaShield">
+ <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div>
+ <div id="novaRobot" aria-label="ربات محافظ سه‌بعدی"><div class="head"></div><div class="visor"></div><div class="body"></div><div class="core"></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div>
+ <div id="novaVoiceDock"><button id="novaMic" type="button" onclick="novaStartVoice()">🎙 فرمان صوتی</button></div>
+ <div id="novaVoiceStatus" role="status" aria-live="polite">برای فرمان دادن، دکمه میکروفون را لمس کن.</div>
+ <div id="novaCommandHint">نمونه: «اسکن برنامه‌ها» • «ممیزی حریم خصوصی» • «فعال‌سازی فایروال»</div>
+</section>
+<script>
+(function(){
+ const status=document.getElementById('novaVoiceStatus'),mic=document.getElementById('novaMic'),robot=document.getElementById('novaRobot');
+ let busy=false;
+ window.novaStartVoice=function(){if(busy)return;busy=true;status.textContent='درخواست دسترسی میکروفون و آماده‌سازی تشخیص گفتار…';mic.classList.add('listening');mic.textContent='● در حال گوش‌دادن';if(window.NovaNative&&NovaNative.startVoiceRecognition)NovaNative.startVoiceRecognition();else{busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';status.textContent='تشخیص گفتار بومی در دسترس نیست.';}};
+ window.onVoiceStatus=function(message){status.textContent=message||'';};
+ window.onVoiceResult=function(raw){busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';const t=(raw||'').toLocaleLowerCase('fa-IR');status.textContent='فرمان تشخیص داده شد: «'+raw+'»';let target=null,action=null;
+ if(/اسکن|برنامه.?ها|اپلیکیشن/.test(t)){target=document.querySelector('[onclick="scanApps()"]');action=()=>scanApps();}
+ else if(/حریم خصوصی|ممیزی|مجوز/.test(t)){target=document.getElementById('privacyAuditPanel');action=()=>runPrivacyAudit();}
+ else if(/فایروال|محافظ dns|دی.?ان.?اس/.test(t)){target=document.getElementById('tools');action=()=>startDnsGuard();}
+ else if(/فایل|apk|نصب/.test(t)){target=document.querySelector('[onclick="inspectFile()"]');action=()=>inspectFile();}
+ else if(/هشدار|گزارش/.test(t)){target=document.querySelector('[onclick="openSecurityAlerts()"]');action=()=>openSecurityAlerts();}
+ else if(/شبکه|اتصال/.test(t)){target=document.querySelector('[onclick="networkCheck()"]');action=()=>networkCheck();}
+ else if(/گاوصندوق|یادداشت امن/.test(t)){target=document.getElementById('vault');action=()=>vaultLoad();}
+ if(!action){status.textContent='فرمان شناخته نشد. دوباره با نام یکی از قابلیت‌ها امتحان کن.';return;}
+ robot.classList.add('pointing');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('nova-target');}
+ status.textContent='ربات گزینهٔ مربوط را انتخاب می‌کند…';
+ setTimeout(()=>{robot.classList.remove('pointing');if(target)target.classList.remove('nova-target');try{action();status.textContent='فرمان اجرا شد؛ نتیجهٔ واقعی عملیات در پنل مربوط نمایش داده می‌شود.';}catch(e){status.textContent='اجرای فرمان ناموفق بود؛ قابلیت را دستی بررسی کن.';}},850);
+ };
+ window.onVoiceError=function(message){busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';status.textContent=message||'تشخیص صدا ناموفق بود.';};
+})();
+</script>
+</body></html>
