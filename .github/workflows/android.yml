@@ -188,7 +188,7 @@ jobs:
           cat > dist/INSTALL.txt <<'EOF'
           NovaShield 2090 v3.5.1
           Package: com.novashield.guardian2090
-          Minimum Android: 7.0 (API 24)
+          Minimum Android: 6.0 (API 23)
           Target Android: 14 (API 34)
           Install only the signed APK. Verify SHA256SUMS.txt before installation.
           EOF
