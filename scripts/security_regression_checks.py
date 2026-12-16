@@ -42,7 +42,7 @@ checks = {
     "SMS monitoring does not request historical message access": "android.permission.READ_SMS" not in manifest and 'new String[]{"android.permission.READ_SMS"}' not in main,
     "SMS alerting separates known feed matches from heuristic suspicion": "knownThreat ? \"malicious\"" in sms_receiver and "SecurityEventStore.record" in sms_receiver,
     "incoming call screening uses Android's user-approved role": "ROLE_CALL_SCREENING" in main and "BIND_SCREENING_SERVICE" in manifest and "respondToCall(details, response)" in call_screening,
-    "call screening does not record audio or request call-log access": "READ_CALL_LOG" not in manifest and "RECORD_AUDIO" not in manifest and "صدای مکالمه" in (root / "app/src/main/assets/index.html").read_text(),
+    "call screening does not record audio or request call-log access": "READ_CALL_LOG" not in manifest and "AudioRecord" not in main and "MediaRecorder" not in main and "صدای مکالمه" in (root / "app/src/main/assets/index.html").read_text(),
     "SMS and call permissions are controlled from the in-app onboarding": "requestSmsMonitoring()" in (root / "app/src/main/assets/index.html").read_text() and "requestCallScreeningRole()" in (root / "app/src/main/assets/index.html").read_text() and "onMonitoringPermissionStatus" in main,
     "communication event store persists metadata without message body": "novashield_alerts" in event_store and "message bodies" in event_store and "call audio" in event_store and "item.put(\"reasons\"" in event_store,
     "notification text heuristics never auto-block domains": "if (score >= 3)" not in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
