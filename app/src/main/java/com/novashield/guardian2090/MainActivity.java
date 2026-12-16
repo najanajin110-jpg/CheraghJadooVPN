@@ -495,6 +495,12 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        private void sendScanProgress(int done, int total, String label) {
+            String safe = label == null ? "" : label;
+            String encoded = Base64.encodeToString(safe.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onInstalledThreatProgress(" + done + "," + total + ",decodeBase64Utf8(atob('" + encoded + "')));");
+        }
+
         @JavascriptInterface public void scanInstalledThreats() {
             executor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
@@ -503,6 +509,11 @@ public class MainActivity extends Activity {
                     int scannedApks = 0;
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
                             PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
+                    int totalVisible = 0;
+                    for (PackageInfo candidate : packages) {
+                        if (candidate.applicationInfo != null && (candidate.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0) totalVisible++;
+                    }
+                    sendScanProgress(0, totalVisible, "آماده‌سازی فهرست برنامه‌ها");
                     for (PackageInfo pi : packages) {
                         if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
                         java.util.List<String> apkPaths = new java.util.ArrayList<>();
@@ -534,6 +545,7 @@ public class MainActivity extends Activity {
                             } catch (Exception e) { errors++; }
                         }
                         scanned++;
+                        sendScanProgress(scanned, totalVisible, getPackageManager().getApplicationLabel(pi.applicationInfo).toString());
                     }
                     report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
                             + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
