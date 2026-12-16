@@ -31,7 +31,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, provider: "Google Gemini", model: env.GEMINI_MODEL || MODEL, configured: Boolean(env.GEMINI_API_KEY) });
+      return json({ ok: true, provider: "Google Gemini", model: MODEL, configured: Boolean(env.GEMINI_API_KEY) });
     }
     if (request.method !== "POST" || url.pathname !== "/analyze") {
       return json({ error: "Use POST /analyze or GET /health." }, 404);
@@ -41,11 +41,15 @@ export default {
     if (length > 10000) return json({ error: "Request body is too large." }, 413);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (!withinRateLimit(ip)) return json({ error: "Rate limit reached. Try again in one minute." }, 429);
+    let raw;
+    try { raw = await request.text(); }
+    catch { return json({ error: "Request body could not be read." }, 400); }
+    if (raw.length > 10000) return json({ error: "Request body is too large." }, 413);
     let body;
-    try { body = await request.json(); }
+    try { body = JSON.parse(raw); }
     catch { return json({ error: "Invalid JSON body." }, 400); }
-    const text = typeof body.text === "string" ? body.text.trim() : "";
-    const kind = typeof body.kind === "string" ? body.kind : "security_review";
+    const text = body && typeof body.text === "string" ? body.text.trim() : "";
+    const kind = body && typeof body.kind === "string" ? body.kind : "security_review";
     if (!text || text.length > 5000) return json({ error: "Text must contain 1 to 5000 characters." }, 400);
     if (!["security_review", "url", "message", "scan_report"].includes(kind)) {
       return json({ error: "Unsupported analysis type." }, 400);
@@ -60,7 +64,7 @@ export default {
       "متن برای تحلیل:",
       text
     ].join("\n");
-    const model = env.GEMINI_MODEL || MODEL;
+    const model = MODEL;
     let upstream;
     try {
       upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
