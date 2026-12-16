@@ -298,4 +298,5 @@ function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("nov
  window.onVoiceError=function(message){busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';status.textContent=message||'تشخیص صدا ناموفق بود.';};
 })();
 </script>
+<script>(function(){const stage=document.getElementById("novaStage");const hero=document.querySelector(".main .hero");if(stage&&hero)hero.parentNode.insertBefore(stage,hero);})();</script>
 </body></html>
