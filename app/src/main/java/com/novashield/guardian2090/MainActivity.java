@@ -149,8 +149,6 @@ public class MainActivity extends Activity {
         sendJs("onMonitoringPermissionStatus(" + notifications + "," + listener + "," + sms + "," + calls + ");");
     }
 
-    @Override protected void onDestroy() { stopVoiceRecognition(); super.onDestroy(); }
-
     @Override protected void onResume() {
         super.onResume();
         if (webView != null) webView.postDelayed(() -> {
@@ -741,6 +739,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        stopVoiceRecognition();
         if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
         if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
