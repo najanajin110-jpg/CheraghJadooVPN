@@ -389,6 +389,7 @@ private fun DeviceSensorsScreen() {
             color = Orange, fontSize = 11.sp, lineHeight = 17.sp
         )
         BluetoothScanPanel()
+        BleScanPanel()
     }
 }
 

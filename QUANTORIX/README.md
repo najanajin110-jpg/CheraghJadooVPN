@@ -20,3 +20,8 @@ Open the `QUANTORIX` directory in Android Studio and allow Gradle sync. Build wi
 
 ## Important limitations
 This is not a complete antivirus or whole-device firewall. Sensor readings are local and only active while the Radar screen is open. The app cannot reliably inspect other apps' private sensor usage. Wi-Fi/Bluetooth radio status is not a nearby-device scan or RF spectrum analyzer. Nearby Bluetooth device discovery, URL reputation, VPN tunneling, firewall packet processing, end-to-end messaging, post-quantum cryptography, remote anti-theft, and full anti-spyware are not implemented. The compatibility center detects hardware presence; it does not activate unsupported hardware or grant permissions automatically. A real VPN requires user consent and a tunnel/backend design. Test on a physical Android device before relying on any feature.
+
+
+### BLE scanner (0.7.0)
+
+QUANTORIX now includes a manual foreground BLE advertisement scanner. It requests the platform permission only when the user starts scanning, can be stopped manually, and stops when the screen leaves composition. It displays only an advertised name and RSSI in transient UI state; it does not persist or transmit device identifiers. This is not continuous monitoring or RF spectrum analysis.

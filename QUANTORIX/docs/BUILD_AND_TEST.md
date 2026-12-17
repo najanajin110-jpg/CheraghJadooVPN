@@ -28,3 +28,8 @@ The current unit tests cover blank input, urgency/credential signals, multiple w
 - Check that nearby discoverable Bluetooth Classic devices may appear with name/RSSI only. BLE advertisements and non-discoverable devices are not guaranteed to appear.
 - Leave Radar during discovery and verify scanning stops.
 - Open Settings and use the QUANTORIX permission shortcut to review or revoke permissions.
+
+
+## Version 0.7.0
+
+The BLE advertisement scanner uses Android's BluetoothLeScanner. Run the same CI checks (`testDebugUnitTest` and `assembleDebug`) after pulling this commit. Device-level validation still requires a physical Android phone with BLE enabled and nearby advertising devices.
