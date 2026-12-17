@@ -3,6 +3,7 @@ package com.quantorix.app
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -13,6 +14,7 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Single-record local encrypted note store.
  * AES-256-GCM key material is generated and retained by Android Keystore.
+ * AtomicFile protects the previous ciphertext if a write is interrupted.
  */
 object VaultStore {
     private const val KEY_ALIAS = "quantorix_vault_aes_key"
@@ -28,26 +30,24 @@ object VaultStore {
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
         val iv = cipher.iv
         require(iv.size == IV_LENGTH) { "طول بردار اولیهٔ رمزنگاری نامعتبر است." }
-        val output = iv + encrypted
-        val target = File(context.filesDir, FILE_NAME)
-        val temporary = File(context.filesDir, "$FILE_NAME.tmp")
-        temporary.writeBytes(output)
-        if (target.exists() && !target.delete()) {
-            temporary.delete()
-            throw IllegalStateException("جایگزینی فایل قبلی ممکن نشد.")
-        }
-        if (!temporary.renameTo(target)) {
-            temporary.delete()
-            throw IllegalStateException("ثبت فایل رمزگذاری‌شده ناموفق بود.")
+
+        val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
+        var stream = atomicFile.startWrite()
+        try {
+            stream.write(iv + encrypted)
+            atomicFile.finishWrite(stream)
+        } catch (error: Exception) {
+            atomicFile.failWrite(stream)
+            throw error
         }
     }
 
     @Synchronized
     fun load(context: Context): String? {
-        val file = File(context.filesDir, FILE_NAME)
-        if (!file.exists()) return null
-        val stored = file.readBytes()
-        require(stored.size > IV_LENGTH) { "دادهٔ صندوق ناقص است." }
+        val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
+        if (!atomicFile.baseFile.exists() && !atomicFile.backupFile.exists()) return null
+        val stored = atomicFile.openRead().use { it.readBytes() }
+        require(stored.size > IV_LENGTH + TAG_LENGTH_BITS / 8) { "دادهٔ صندوق ناقص است." }
         val iv = stored.copyOfRange(0, IV_LENGTH)
         val encrypted = stored.copyOfRange(IV_LENGTH, stored.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -57,10 +57,7 @@ object VaultStore {
 
     @Synchronized
     fun delete(context: Context) {
-        val file = File(context.filesDir, FILE_NAME)
-        if (file.exists() && !file.delete()) {
-            throw IllegalStateException("حذف فایل صندوق ممکن نشد.")
-        }
+        AtomicFile(File(context.filesDir, FILE_NAME)).delete()
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
     }
