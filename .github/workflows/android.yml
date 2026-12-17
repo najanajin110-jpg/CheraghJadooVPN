@@ -133,6 +133,9 @@ jobs:
           PY
           node --check /tmp/novashield-ui.js
 
+      - name: Validate Cloudflare Worker JavaScript
+        run: node --check backend/cloudflare/novashield-gemini/worker.js
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
