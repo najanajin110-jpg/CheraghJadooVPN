@@ -16,9 +16,9 @@ object ScamAnalyzer {
         val text = input.trim().lowercase()
         if (text.isBlank()) return ScamResult("REVIEW", "متنی برای بررسی وارد نشده است.", emptyList())
         val signals = buildList {
-            if (urgency.any(text::contains)) add("Urgency or pressure language detected")
-            if (credentials.any(text::contains)) add("Request involving passwords or verification codes detected")
-            if (payment.any(text::contains)) add("Unusual payment wording detected")
+            if (urgency.any { indicator -> text.contains(indicator) }) add("Urgency or pressure language detected")
+            if (credentials.any { indicator -> text.contains(indicator) }) add("Request involving passwords or verification codes detected")
+            if (payment.any { indicator -> text.contains(indicator) }) add("Unusual payment wording detected")
             if (linkPattern.containsMatchIn(text)) add("A web link is present; its destination was not checked")
         }
         val level = when {
