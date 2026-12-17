@@ -53,56 +53,80 @@ public class SmsThreatReceiver extends BroadcastReceiver {
             if (REMOTE_ACCESS.matcher(text).find()) { score += 2; reasons.append("درخواست نصب برنامه یا دسترسی از راه دور؛ "); }
 
             Matcher matcher = URL.matcher(text);
-            String host = null;
-            int urlCount = 0;
-            while (matcher.find()) {
-                urlCount++;
+            java.util.Set<String> inspectedHosts = new java.util.HashSet<>();
+            java.util.Set<String> feedDomains = ThreatIntel.getThreatDomains(context);
+            java.util.Set<String> localBlocked = context.getSharedPreferences("novashield_dns", Context.MODE_PRIVATE)
+                    .getStringSet("blocked_domains", java.util.Collections.emptySet());
+            StringBuilder hosts = new StringBuilder();
+            int inspectedLinks = 0;
+            boolean localDomainBlocked = false;
+            while (matcher.find() && inspectedLinks < 8) {
+                inspectedLinks++;
                 String candidate = matcher.group().replaceAll("[),.،؛!?]+$", "");
                 if (candidate.toLowerCase(Locale.ROOT).startsWith("www.")) candidate = "https://" + candidate;
                 try {
                     Uri uri = Uri.parse(candidate);
                     if (uri.getHost() == null || uri.getUserInfo() != null) {
-                        score++; reasons.append("پیوند ناقص یا دارای ساختار غیرمعمول؛ ");
+                        score++;
+                        reasons.append("پیوند ناقص یا دارای ساختار غیرعادی؛ ");
                         continue;
                     }
-                    String parsedHost = IDN.toASCII(uri.getHost().toLowerCase(Locale.ROOT));
-                    if (host == null) host = parsedHost;
+                    String host = IDN.toASCII(uri.getHost().toLowerCase(Locale.ROOT));
+                    if (!inspectedHosts.add(host)) continue;
+                    if (hosts.length() > 0) hosts.append(", ");
+                    hosts.append(host);
                     boolean feedMatch = false;
-                    for (String domain : ThreatIntel.getThreatDomains(context)) {
-                        if (parsedHost.equals(domain) || parsedHost.endsWith("." + domain)) { feedMatch = true; break; }
+                    if (feedDomains != null) for (String domain : feedDomains) {
+                        if (host.equals(domain) || host.endsWith("." + domain)) {
+                            feedMatch = true;
+                            break;
+                        }
                     }
-                    java.util.Set<String> blocked = context.getSharedPreferences("novashield_dns", Context.MODE_PRIVATE)
-                            .getStringSet("blocked_domains", java.util.Collections.emptySet());
                     boolean userBlocked = false;
-                    if (blocked != null) for (String domain : blocked)
-                        if (parsedHost.equals(domain) || parsedHost.endsWith("." + domain)) { userBlocked = true; break; }
+                    if (localBlocked != null) for (String domain : localBlocked) {
+                        if (host.equals(domain) || host.endsWith("." + domain)) {
+                            userBlocked = true;
+                            break;
+                        }
+                    }
                     if (feedMatch) {
-                        knownThreat = true; score = Math.max(score, 5);
-                        reasons.append("دامنه با فهرست تازه URLhaus تطبیق دارد؛ ");
+                        knownThreat = true;
+                        score = Math.max(score, 5);
+                        reasons.append("حداقل یکی از دامنه‌ها با فهرست تهدید URLhaus تطبیق دارد؛ ");
                     } else if (userBlocked) {
-                        score = Math.max(score, 2); reasons.append("دامنه در فهرست مسدودسازی محلی است؛ ");
-                    } else {
-                        if (SHORTENERS.contains(parsedHost)) {
-                            score++; reasons.append("پیوند کوتاه‌شده مقصد نهایی را پنهان می‌کند؛ ");
-                        }
-                        if (IPV4_HOST.matcher(parsedHost).matches()) {
-                            score++; reasons.append("پیوند مستقیماً از نشانی IP استفاده می‌کند؛ ");
-                        }
-                        if (parsedHost.contains("xn--")) {
-                            score++; reasons.append("دامنه دارای نویسه‌های بین‌المللی/شبه‌هم‌نام است؛ ");
-                        }
-                        if ("http".equalsIgnoreCase(uri.getScheme())) {
-                            score++; reasons.append("پیوند از HTTP رمزنگاری‌نشده استفاده می‌کند؛ ");
-                        }
-                        reasons.append("پیوند دارد؛ نبود تطبیق در فید به معنی امن‌بودن نیست؛ ");
+                        localDomainBlocked = true;
+                        score = Math.max(score, 3);
+                        reasons.append("حداقل یکی از دامنه‌ها در فهرست مسدودسازی محلی است؛ ");
+                    }
+                    String normalizedHost = host.startsWith("www.") ? host.substring(4) : host;
+                    if (normalizedHost.matches("\\d{1,3}(?:\\.\\d{1,3}){3}") || normalizedHost.indexOf(':') >= 0) {
+                        score++;
+                        reasons.append("پیوند از نشانی IP مستقیم استفاده می‌کند؛ ");
+                    }
+                    if (normalizedHost.contains("xn--")) {
+                        score++;
+                        reasons.append("نام دامنه دارای نویسه‌گردانی بین‌المللی (punycode) است؛ ");
+                    }
+                    if (uri.getScheme() != null && "http".equalsIgnoreCase(uri.getScheme())) {
+                        score++;
+                        reasons.append("پیوند از HTTP رمزنگاری‌نشده استفاده می‌کند؛ ");
+                    }
+                    if (isKnownShortener(normalizedHost)) {
+                        score++;
+                        reasons.append("پیوند کوتاه‌شده است و مقصد نهایی از روی پیام مشخص نیست؛ ");
                     }
                 } catch (Exception e) {
-                    score++; reasons.append("پیوند قابل اعتبارسنجی نیست؛ ");
+                    score++;
+                    reasons.append("یکی از پیوندها قابل اعتبارسنجی نیست؛ ");
                 }
             }
-            if (urlCount > 1) { score++; reasons.append("چندین پیوند در یک پیام؛ "); }
-            if (urlCount > 0 && (CREDENTIALS.matcher(text).find() || MONEY.matcher(text).find())) {
-                score += 2; reasons.append("پیوند همراه با درخواست اطلاعات حساس یا پرداخت؛ ");
+            if (matcher.find()) {
+                score++;
+                reasons.append("تعداد پیوندهای پیام از سقف بررسی محلی بیشتر است؛ ");
+            }
+            String host = hosts.length() == 0 ? null : hosts.toString();
+            if (inspectedLinks > 0 && !knownThreat && !localDomainBlocked && score == 0) {
+                reasons.append("پیوند دارد؛ تطبیق تهدید شناخته‌شده پیدا نشد و سلامت قطعی نیست؛ ");
             }
             String masked = mask(sender);
             String level = knownThreat ? "malicious" : score > 0 ? "review" : userTrusted ? "safe" : "unknown";
@@ -116,6 +140,14 @@ public class SmsThreatReceiver extends BroadcastReceiver {
                     "\nمحتوای کامل پیامک ذخیره یا ارسال نشد.";
             SecurityEventStore.record(context, "sms_incoming", title, detail, level, true);
         } catch (Exception ignored) {}
+    }
+
+    private static boolean isKnownShortener(String host) {
+        return host.equals("bit.ly") || host.endsWith(".bit.ly")
+                || host.equals("t.co") || host.equals("tinyurl.com") || host.endsWith(".tinyurl.com")
+                || host.equals("goo.gl") || host.equals("ow.ly") || host.equals("is.gd")
+                || host.equals("buff.ly") || host.equals("cutt.ly") || host.equals("rb.gy")
+                || host.equals("rebrand.ly") || host.equals("shorturl.at");
     }
 
     private static boolean isUserReportedNumber(Context context, String number) {
