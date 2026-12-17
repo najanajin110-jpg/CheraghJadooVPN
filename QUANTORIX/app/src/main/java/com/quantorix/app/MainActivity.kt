@@ -182,7 +182,7 @@ private fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن و پیام‌های اشتراک‌گذاری‌شده به‌صورت محلی", "فعال", Lime)
             ModuleRow("گزارش اتصال شبکه", "وضعیت اتصال، اینترنت تأییدشده، نوع شبکه و VPN فعال", "فعال", Lime)
-            ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن؛ هنوز پیاده‌سازی نشده", "در انتظار توسعه", Orange)
+            ModuleRow("فایروال DNS", "فیلتر اولیهٔ DNS؛ فقط IPv4/UDP و با رضایت VPN کاربر", if (DnsFirewallService.isActive) "فعال" else "قابل فعال‌سازی", if (DnsFirewallService.isActive) Lime else Orange)
             ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
             ModuleRow("پایش حسگرهای حرکتی", "نمایش حسگرهای موجود و دادهٔ شتاب‌سنج فقط هنگام بازبودن این صفحه", "فعال", Lime)
             ModuleRow("وضعیت رادیویی Wi-Fi و Bluetooth", "نمایش روشن یا خاموش بودن رادیوها؛ بدون اسکن طیف RF", "فعال", Lime)
