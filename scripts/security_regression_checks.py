@@ -109,6 +109,7 @@ checks = {
     "Gemini timeout has an explicit local message-screening fallback": "localMessageRiskReview(text)" in html and "فقط غربالگری محلی است" in html and "مهلت ۶۰ ثانیه‌ای" in html,
     "caller blocking is opt-in for numbers explicitly added by the user": "reportPhoneNumberAsSpam" in main and '"blocked_numbers"' in main and "isLocallyBlocked(number)" in call_screening and ".setRejectCall(blocked)" in call_screening,
     "caller blocklist has user-facing add and remove controls": "reportCallerNumberAsSpam()" in html and "removeCallerNumberBlock()" in html,
+    "incoming SMS from user-reported spam numbers is raised for review": "isUserReportedNumber(context, sender)" in sms_receiver and "فرستنده قبلاً توسط کاربر" in sms_receiver,
     "outgoing SMS and calls are not falsely claimed as monitored": "پیامک و تماس خروجی در این نسخه پایش نمی‌شوند." in html,
     "DNS forwarding fails closed if VPN socket protection fails": "if (!protect(socket))" in dns_guard,
     "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
