@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>پیام‌رمز</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--muted:#9aabc1;--accent:#65d6b3;--text:#edf4fb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2c);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh;padding:28px 16px}
+main{width:min(680px,100%);margin:auto}.top{text-align:center;margin:10px 0 25px}.mark{width:54px;height:54px;margin:auto auto 12px;border:1px solid #33516a;border-radius:17px;display:grid;place-items:center;color:var(--accent);font-size:27px}.top h1{font-size:25px;margin:0 0 8px}.top p,.hint{color:var(--muted);font-size:13px;line-height:1.9;margin:0}
+.panel{background:rgba(19,30,48,.96);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}.panel h2{font-size:16px;margin:0 0 14px}.field{margin:12px 0}label{display:block;font-size:13px;color:#c5d2e2;margin:0 0 8px}
+textarea,input{width:100%;border:1px solid #31435b;background:#0d1726;color:var(--text);border-radius:11px;padding:13px;font:14px/1.8 Tahoma,Arial,sans-serif;outline:none}textarea{min-height:100px;resize:vertical}textarea:focus,input:focus{border-color:var(--accent)}textarea[readonly]{color:#bcebdd;direction:ltr;text-align:left;overflow-wrap:anywhere}
+button{border:0;border-radius:11px;padding:12px 16px;font: bold 14px Tahoma,Arial,sans-serif;cursor:pointer;background:var(--accent);color:#08221b;width:100%;margin-top:8px}button.secondary{background:#263950;color:#e8f0fa}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.status{min-height:24px;color:var(--accent);font-size:12px;margin-top:8px}.foot{font-size:12px;color:var(--muted);line-height:2;text-align:center;margin:18px 4px}
+@media(min-width:600px){body{padding-top:45px}.panel{padding:24px}}
+</style></head>
+<body><main>
+<header class="top"><div class="mark">⌁</div><h1>پیام‌رمز</h1><p>پیامت را رمزگذاری کن، کد را بفرست و در دستگاه دیگر دوباره به متن تبدیلش کن.</p></header>
+<section class="panel">
+<h2>🔐 رمز مشترک</h2>
+<div class="field"><label for="pass">یک عبارت عبور مشترک وارد کنید</label><input id="pass" type="password" autocomplete="off" placeholder="هر دو نفر باید دقیقاً همین عبارت را داشته باشند"></div>
+<p class="hint">این عبارت را از راهی امن با مخاطبت هماهنگ کن. برای آزمایش از یک عبارت طولانی و غیرقابل‌حدس استفاده کن.</p>
+</section>
+<section class="panel">
+<h2>۱. تبدیل پیام به کد</h2>
+<div class="field"><label for="plain">متن پیام</label><textarea id="plain" placeholder="پیامت را اینجا بنویس…"></textarea></div>
+<button id="encrypt">تبدیل پیام به کد</button>
+<div class="field"><label for="cipher">کد رمزگذاری‌شده</label><textarea id="cipher" readonly placeholder="کد کامل اینجا ساخته می‌شود"></textarea></div>
+<div class="actions"><button class="secondary" id="copy">کپی کامل کد</button><button class="secondary" id="clear1">پاک کردن</button></div>
+<div class="status" id="s1" role="status" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>۲. تبدیل کد به پیام</h2>
+<div class="field"><label for="incoming">کد دریافتی</label><textarea id="incoming" placeholder="کد کامل دریافت‌شده را اینجا وارد کن…"></textarea></div>
+<button id="decrypt">تبدیل کد به پیام</button>
+<div class="field"><label for="result">متن اصلی</label><textarea id="result" readonly placeholder="پیام رمزگشایی‌شده اینجا نمایش داده می‌شود"></textarea></div>
+<div class="status" id="s2" role="status" aria-live="polite"></div>
+</section>
+<p class="foot">رمزگذاری در همین مرورگر با AES‑GCM انجام می‌شود. متن و عبارت عبور به سرور ارسال نمی‌شوند. این نسخه آزمایشی پیام را بین گوشی‌ها ارسال نمی‌کند؛ فقط کد را برای کپی و ارسال دستی می‌سازد.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+function b64u(bytes){let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){if(!/^[A-Za-z0-9_-]+$/.test(s))throw Error('ساختار کد معتبر نیست.');const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function derive(pass,salt){const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+$('encrypt').addEventListener('click',async()=>{const pass=$('pass').value,msg=$('plain').value;if(!pass){$('s1').textContent='ابتدا عبارت عبور مشترک را وارد کن.';return}if(!msg){$('s1').textContent='متنی برای رمزگذاری وارد نشده است.';return}try{if(!crypto.subtle)throw Error('رمزگذاری امن در این مرورگر در دسترس نیست؛ صفحه را با HTTPS باز کن.');$('encrypt').disabled=true;$('s1').textContent='در حال رمزگذاری…';const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await derive(pass,salt),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(msg));$('cipher').value='PR1.'+[b64u(salt),b64u(iv),b64u(new Uint8Array(data))].join('.');$('s1').textContent='رمزگذاری انجام شد. کد کامل را کپی کن.'}catch(e){$('s1').textContent=e.message||'رمزگذاری ناموفق بود.'}finally{$('encrypt').disabled=false}});
+$('copy').addEventListener('click',async()=>{const value=$('cipher').value;if(!value){$('s1').textContent='ابتدا یک پیام را به کد تبدیل کن.';return}try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value)}else{$('cipher').focus();$('cipher').select();$('cipher').setSelectionRange(0,$('cipher').value.length);if(!document.execCommand('copy'))throw Error('کپی خودکار ممکن نشد؛ کد را دستی انتخاب و کپی کن.')}$('s1').textContent='تمام کد کپی شد.'}catch(e){$('s1').textContent=e.message||'کپی انجام نشد؛ کد را دستی انتخاب کن.'}});
+$('decrypt').addEventListener('click',async()=>{const pass=$('pass').value,code=$('incoming').value.trim();if(!pass){$('s2').textContent='ابتدا همان عبارت عبور را وارد کن.';return}if(!code){$('s2').textContent='کد دریافتی را وارد کن.';return}try{if(!crypto.subtle)throw Error('رمزگشایی امن در این مرورگر در دسترس نیست؛ صفحه را با HTTPS باز کن.');$('decrypt').disabled=true;$('s2').textContent='در حال رمزگشایی…';const p=code.split('.');if(p.length!==4||p[0]!=='PR1')throw Error('فرمت کد درست نیست یا کد ناقص کپی شده است.');const salt=unb64u(p[1]),iv=unb64u(p[2]),data=unb64u(p[3]);if(salt.length!==16||iv.length!==12||data.length<16)throw Error('کد ناقص یا نامعتبر است.');const key=await derive(pass,salt),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,data);$('result').value=dec.decode(plain);$('s2').textContent='پیام با موفقیت رمزگشایی شد.'}catch(e){$('result').value='';$('s2').textContent=e.name==='OperationError'?'رمزگشایی نشد؛ عبارت عبور اشتباه است یا کد تغییر کرده/ناقص است.':(e.message||'رمزگشایی ناموفق بود.')}finally{$('decrypt').disabled=false}});
+$('clear1').addEventListener('click',()=>{$('plain').value='';$('cipher').value='';$('s1').textContent=''});
+</script></body></html>
