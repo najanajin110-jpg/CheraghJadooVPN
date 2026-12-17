@@ -423,6 +423,9 @@ public class MainActivity extends Activity {
             java.util.Set<String> values = new java.util.HashSet<>(prefs.getStringSet("blocked_numbers", java.util.Collections.emptySet()));
             values.add(normalized);
             prefs.edit().putStringSet("blocked_numbers", values).apply();
+            java.util.Set<String> trusted = new java.util.HashSet<>(prefs.getStringSet("trusted_numbers", java.util.Collections.emptySet()));
+            trusted.remove(normalized);
+            prefs.edit().putStringSet("trusted_numbers", trusted).apply();
             return true;
         }
 
