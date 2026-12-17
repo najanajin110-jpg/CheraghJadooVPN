@@ -3,23 +3,38 @@ package com.quantorix.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF090910)
-private val Panel = Color(0xFF171522)
-private val Violet = Color(0xFF9A70FF)
-private val Silver = Color(0xFFD9D7E2)
+private val Background = Color(0xFF070711)
+private val SurfaceDark = Color(0xFF101126)
+private val SurfaceRaised = Color(0xFF171A35)
+private val Cyan = Color(0xFF00E5F2)
+private val Purple = Color(0xFF9464FF)
+private val Pink = Color(0xFFFF2AC6)
+private val Lime = Color(0xFFB6FF35)
+private val Orange = Color(0xFFFF824A)
+private val TextMain = Color(0xFFE8E9FF)
+private val TextMuted = Color(0xFF929BBF)
+private val Border = Color(0xFF292D59)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,49 +43,320 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class AppTab(val title: String, val glyph: String) {
+    HOME("خانه", "⌂"),
+    NETWORK("شبکه", "⌁"),
+    RADAR("رادار", "◎"),
+    PRIVACY("حریم خصوصی", "◇"),
+    SETTINGS("تنظیمات", "⚙")
+}
+
 @Composable
 private fun QuantorixApp() {
+    var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var message by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<ScamResult?>(null) }
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Ink, surface = Panel, primary = Violet, onBackground = Silver
-    )) {
-        Surface(Modifier.fillMaxSize(), color = Ink) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                Text("QUANTORIX", color = Silver, fontSize = 29.sp, fontWeight = FontWeight.Black)
-                Text("NEXT-GENERATION CYBER SECURITY", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("SECURITY OVERVIEW", color = Silver, fontWeight = FontWeight.Bold)
-                        Text("Prototype dashboard", color = Violet)
-                        Text("Offline text analysis is available. Other security modules are not active in this build.",
-                            color = Silver.copy(alpha = .75f), fontSize = 13.sp)
-                    }
-                }
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("SCAM & PHISHING REVIEW", color = Silver, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = message, onValueChange = { message = it; result = null },
-                            modifier = Modifier.fillMaxWidth(), minLines = 4,
-                            label = { Text("Paste a suspicious message") },
-                            placeholder = { Text("Analysis happens locally on this device") }
-                        )
-                        Button(onClick = { result = ScamAnalyzer.analyze(message) },
-                            modifier = Modifier.fillMaxWidth()) { Text("ANALYZE TEXT") }
-                        result?.let { r ->
-                            Text(r.level, color = if (r.level == "HIGH") Color(0xFFFF7777) else Violet,
-                                fontWeight = FontWeight.Bold)
-                            Text(r.explanation, color = Silver, fontSize = 13.sp)
-                            r.signals.forEach { Text("• $it", color = Silver.copy(alpha = .8f), fontSize = 12.sp) }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            background = Background,
+            surface = SurfaceDark,
+            primary = Cyan,
+            onBackground = TextMain,
+            onSurface = TextMain
+        )
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Surface(Modifier.fillMaxSize(), color = Background) {
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState())
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        Header()
+                        when (selectedTab) {
+                            AppTab.HOME -> HomeScreen(
+                                message = message,
+                                onMessageChange = { message = it; result = null },
+                                result = result,
+                                onAnalyze = { result = ScamAnalyzer.analyze(message) }
+                            )
+                            AppTab.NETWORK -> ModuleScreen(
+                                "امنیت شبکه",
+                                "مدیریت اتصال و محافظت ارتباطات",
+                                listOf(
+                                    ModuleInfo("فایروال برنامه", "کنترل دسترسی شبکهٔ برنامه‌ها", "در حال توسعه", Orange),
+                                    ModuleInfo("تونل امن VPN", "اتصال رمزگذاری‌شده با سرویس VPN اندروید", "پیاده‌سازی نشده", TextMuted),
+                                    ModuleInfo("بررسی اتصال", "نمایش وضعیت اتصال؛ بدون اسکن شبکه در این نسخه", "اطلاعات پایه", Cyan)
+                                )
+                            )
+                            AppTab.RADAR -> ModuleScreen(
+                                "رادار تهدید",
+                                "ابزارهای پایش امنیتی و تحلیل سیگنال",
+                                listOf(
+                                    ModuleInfo("تحلیل پیام مشکوک", "تحلیل آفلاین متن واردشده توسط کاربر", "فعال", Lime),
+                                    ModuleInfo("رادار طیف رادیویی", "نیازمند دسترسی و سخت‌افزار سازگار؛ هنوز ساخته نشده", "پیاده‌سازی نشده", TextMuted),
+                                    ModuleInfo("هشدار حسگرها", "هیچ پایش حسگر یا فعالیت پس‌زمینه‌ای فعال نیست", "پیاده‌سازی نشده", TextMuted)
+                                )
+                            )
+                            AppTab.PRIVACY -> ModuleScreen(
+                                "حریم خصوصی",
+                                "ابزارهای حفاظت از داده‌های شخصی",
+                                listOf(
+                                    ModuleInfo("صندوق رمزنگاری‌شده", "ذخیره‌سازی امن فایل با مدیریت کلید", "پیاده‌سازی نشده", TextMuted),
+                                    ModuleInfo("ضد جاسوس‌افزار", "تشخیص برنامه‌های مزاحم و پایش مجوزها", "پیاده‌سازی نشده", TextMuted),
+                                    ModuleInfo("پیام‌رسان رمزگذاری‌شده", "ارتباط سرتاسری؛ هنوز پیاده‌سازی نشده", "پیاده‌سازی نشده", TextMuted),
+                                    ModuleInfo("حالت شبح", "کنترل ردپای دیجیتال؛ هنوز پیاده‌سازی نشده", "پیاده‌سازی نشده", TextMuted)
+                                )
+                            )
+                            AppTab.SETTINGS -> ModuleScreen(
+                                "تنظیمات",
+                                "تنظیمات برنامه و شفافیت امنیتی",
+                                listOf(
+                                    ModuleInfo("زبان برنامه", "فارسی — راست‌چین", "فعال", Lime),
+                                    ModuleInfo("پردازش پیام", "کاملاً محلی؛ متن برای سرور ارسال نمی‌شود", "فعال", Lime),
+                                    ModuleInfo("نسخه", "نسخهٔ آزمایشی ۰٫۲ — مخصوص بررسی اولیه", "آزمایشی", Orange),
+                                    ModuleInfo("گزارش وضعیت قابلیت‌ها", "فقط قابلیت‌های واقعاً پیاده‌سازی‌شده فعال نمایش داده می‌شوند", "شفافیت", Cyan)
+                                )
+                            )
                         }
+                        FooterNote()
                     }
+                    BottomBar(selectedTab = selectedTab, onSelect = { selectedTab = it })
                 }
-                Text("A LOW result does not mean a message or link is safe. Verify requests through official channels.",
-                    color = Silver.copy(alpha = .6f), fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header() {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("کوانتوریکس", color = Cyan, fontSize = 29.sp, fontWeight = FontWeight.Black)
+            Text("امنیت سایبری نسل آینده", color = TextMuted, fontSize = 13.sp)
+        }
+        Surface(
+            color = Color(0xFF17220F),
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, Lime)
+        ) {
+            Text("نسخهٔ آزمایشی", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    message: String,
+    onMessageChange: (String) -> Unit,
+    result: ScamResult?,
+    onAnalyze: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFF17183B), Color(0xFF101126), Color(0xFF21123B))),
+                    RoundedCornerShape(26.dp)
+                )
+                .padding(20.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Text("مرکز فرمان امنیت", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    MetricCard("۱", "قابلیت فعال", Lime, Modifier.weight(1f))
+                    MetricCard("۵", "بخش آزمایشی/در انتظار", Pink, Modifier.weight(1f))
+                    MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).background(Lime, CircleShape))
+                    Text("تحلیل متن به‌صورت آفلاین فعال است", color = Lime, fontSize = 12.sp)
+                }
+            }
+        }
+
+        SectionTitle("ماژول‌های امنیتی", "وضعیت پیاده‌سازی")
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن مشکوک به‌صورت محلی", "فعال", Lime)
+            ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن", "در انتظار توسعه", Orange)
+            ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شده", "در انتظار توسعه", Purple)
+            ModuleRow("محافظت پساکوانتومی", "آماده‌سازی الگوریتم‌ها و مدیریت کلید", "در انتظار توسعه", Cyan)
+            ModuleRow("پیام‌رسان امن", "رمزگذاری سرتاسری ارتباطات", "در انتظار توسعه", Pink)
+        }
+
+        SectionTitle("آزمایش امنیت پیام", "پردازش کاملاً محلی")
+        Card(
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, Border)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("متن یا پیام مشکوک را وارد کن", color = TextMain, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = message,
+                    onValueChange = onMessageChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    placeholder = { Text("متن پیام را اینجا وارد یا جای‌گذاری کن…", color = TextMuted) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        unfocusedBorderColor = Border,
+                        focusedTextColor = TextMain,
+                        unfocusedTextColor = TextMain,
+                        cursorColor = Cyan
+                    )
+                )
+                Button(
+                    onClick = onAnalyze,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Pink, contentColor = Color.White),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("تحلیل امنیتی پیام", fontWeight = FontWeight.Bold, modifier = Modifier.padding(5.dp))
+                }
+                result?.let { AnalysisResultCard(it) }
+                Text(
+                    "این ابزار فقط نشانه‌های متنی را بررسی می‌کند؛ مقصد لینک را باز یا اعتبارسنجی نمی‌کند. نتیجهٔ کم‌خطر به معنی امن‌بودن پیام نیست.",
+                    color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(value: String, label: String, accent: Color, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B0D20)),
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = .55f))
+    ) {
+        Column(Modifier.padding(vertical = 12.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(label, color = TextMuted, fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        Text(title, color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = TextMuted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun ModuleRow(title: String, description: String, status: String, accent: Color) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = .32f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(description, color = TextMuted, fontSize = 11.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(status, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private data class ModuleInfo(val title: String, val description: String, val status: String, val accent: Color)
+
+@Composable
+private fun ModuleScreen(title: String, description: String, modules: List<ModuleInfo>) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(title, color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text(description, color = TextMuted, fontSize = 13.sp)
+        modules.forEach { item ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, item.accent.copy(alpha = .4f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(item.title, color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(item.status, color = item.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(item.description, color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnalysisResultCard(result: ScamResult) {
+    val accent = when (result.level) {
+        "HIGH" -> Color(0xFFFF555F)
+        "REVIEW" -> Orange
+        else -> Lime
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B0D20)),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, accent)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(
+                when (result.level) {
+                    "HIGH" -> "هشدار: ریسک بالا"
+                    "REVIEW" -> "نیازمند بررسی"
+                    else -> "نشانهٔ مشخصی پیدا نشد"
+                },
+                color = accent, fontWeight = FontWeight.Black
+            )
+            Text(result.explanation, color = TextMain, fontSize = 12.sp)
+            result.signals.forEach { Text("• $it", color = TextMuted, fontSize = 11.sp) }
+        }
+    }
+}
+
+@Composable
+private fun FooterNote() {
+    Text(
+        "شفافیت امنیتی: بخش‌هایی که هنوز ساخته نشده‌اند، فعال یا محافظت‌کننده معرفی نمی‌شوند.",
+        color = TextMuted, fontSize = 10.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun BottomBar(selectedTab: AppTab, onSelect: (AppTab) -> Unit) {
+    Surface(color = Color(0xFF0B0D1D), shadowElevation = 12.dp) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppTab.values().forEach { tab ->
+                val selected = tab == selectedTab
+                Column(
+                    Modifier.weight(1f).clickable { onSelect(tab) }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(tab.glyph, color = if (selected) Cyan else TextMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(tab.title, color = if (selected) Cyan else TextMuted, fontSize = 9.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                }
             }
         }
     }
