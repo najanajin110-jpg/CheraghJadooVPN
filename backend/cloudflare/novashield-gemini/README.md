@@ -22,7 +22,7 @@ The app calls:
 - Do not submit passwords, one-time codes, payment details, personal identifiers or confidential content.
 - The in-memory per-IP limiter (5 requests/minute per isolate) is best-effort and can reset across isolates; it is not a substitute for Cloudflare account-level rate limiting. Configure Cloudflare rate limiting before broad public distribution.
 - Gemini free-tier eligibility and quotas depend on Google's current account/model rules; a free tier is not guaranteed. Do not enable billing automatically.
-- If the key is absent, the model rejects the request, or quota is exhausted, the Worker returns bounded provider status/code/message fields with the key redacted; the Android app keeps local analysis available. The upstream call has a 25-second timeout.
+- If the key is absent, the model rejects the request, or quota is exhausted, the Worker returns bounded provider status/code/message fields with the key redacted; the Android app keeps local analysis available. The upstream call has a 35-second timeout that covers both response headers and the complete response body.
 
 The upstream request uses POST to the Gemini Interactions API and disables server-side storage for each one-shot request.
 
