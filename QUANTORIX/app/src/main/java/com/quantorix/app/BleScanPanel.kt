@@ -39,16 +39,14 @@ internal fun BleScanPanel() {
     val adapter = remember {
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     }
-    val scanner: BluetoothLeScanner? = remember(adapter) {
-        try { adapter?.bluetoothLeScanner } catch (_: SecurityException) { null }
-    }
+    var activeScanner by remember { mutableStateOf<BluetoothLeScanner?>(null) }
     var status by remember { mutableStateOf("اسکن BLE فقط با اقدام دستی کاربر آغاز می‌شود.") }
     var scanning by remember { mutableStateOf(false) }
     val devices = remember { mutableStateListOf<String>() }
 
     val permissions = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(Manifest.permission.BLUETOOTH_SCAN)
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         } else {
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
@@ -91,11 +89,12 @@ internal fun BleScanPanel() {
     }
 
     fun stopScan() {
-        try { scanner?.stopScan(callback) } catch (_: SecurityException) { }
+        try { activeScanner?.stopScan(callback) } catch (_: SecurityException) { }
+        activeScanner = null
         scanning = false
     }
 
-    DisposableEffect(scanner, callback) {
+    DisposableEffect(adapter, callback) {
         onDispose { stopScan() }
     }
 
@@ -111,7 +110,7 @@ internal fun BleScanPanel() {
             )
             Button(
                 onClick = {
-                    if (adapter == null || scanner == null) {
+                    if (adapter == null) {
                         status = "BLE در این دستگاه پشتیبانی نمی‌شود."
                     } else if (!hasPermissions()) {
                         permissionLauncher.launch(permissions)
@@ -121,15 +120,21 @@ internal fun BleScanPanel() {
                                 status = "ابتدا Bluetooth را از تنظیمات گوشی روشن کن."
                             } else {
                                 devices.clear()
-                                scanner.startScan(
-                                    null,
-                                    ScanSettings.Builder()
-                                        .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                                        .build(),
-                                    callback
-                                )
-                                scanning = true
-                                status = "در حال دریافت تبلیغات BLE… برای پایان، توقف را بزن."
+                                val scanner = adapter.bluetoothLeScanner
+                                if (scanner == null) {
+                                    status = "اسکنر BLE در این دستگاه در دسترس نیست."
+                                } else {
+                                    scanner.startScan(
+                                        null,
+                                        ScanSettings.Builder()
+                                            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                                            .build(),
+                                        callback
+                                    )
+                                    activeScanner = scanner
+                                    scanning = true
+                                    status = "در حال دریافت تبلیغات BLE… برای پایان، توقف را بزن."
+                                }
                             }
                         } catch (_: SecurityException) {
                             status = "مجوز اسکن BLE در دسترس نیست."
