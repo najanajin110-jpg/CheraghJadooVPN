@@ -7,7 +7,7 @@ This is a source-level review of the Android app, Cloudflare Gemini Worker, thre
 ## Changes applied in 3.6.0
 
 1. Gemini API migration: replaced the legacy generateContent request with Google's documented Gemini Interactions API for gemini-3.8-flash. Requests use store:false; the prompt remains text-only and explicitly treats pasted content as untrusted.
-2. Gemini diagnostics: upstream failures now return bounded provider status/code/message fields. The Worker redacts the configured API key before returning diagnostic text. Requests time out after 25 seconds.
+2. Gemini diagnostics: upstream failures now return bounded provider status/code/message fields. The Worker redacts the configured API key before returning diagnostic text. The upstream request timeout is 35 seconds and remains active until the complete response body is read.
 3. DNS tunnel safety: DNS forwarding now stops if VpnService.protect(socket) fails, avoiding accidental routing of the upstream DNS socket back through the VPN tunnel.
 4. Threat-feed refresh correctness: WorkManager reports success only if both MalwareBazaar and URLhaus refresh successfully. A valid empty MalwareBazaar no_results response replaces the old snapshot instead of retaining stale indicators.
 5. Regression coverage: added source-level checks for the API migration, key redaction, request timeout, DNS socket protection and two-feed refresh semantics.
