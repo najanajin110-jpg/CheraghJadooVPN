@@ -72,6 +72,8 @@ checks = {
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
     "installed APK scan findings are persisted in the alert center and refreshed in the UI": '"installed_apk_scan"' in main and "scanAlerts" in main and "onSecurityAlertsLoaded(decodeBase64Utf8(atob('" in main,
+    "alert details show readable multiline source and SHA-256 evidence": "lines.join('\\\\n')" in html and "item.sha256" in html and "item.source" in html,
+    "clear alerts also clears local audit history": "localStorage.removeItem('novaAudit')" in html and "همه هشدارهای ذخیره‌شده و گزارش‌های محلی پاک شوند؟" in html,
     "alert center distinguishes local reload from online threat-feed refresh": "بارگذاری دوباره هشدارها" in html and "برای دریافت فید اینترنتی" in html,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "new package install broadcast is registered": 'android.intent.action.PACKAGE_ADDED' in manifest and '<receiver android:name=".PackageInstallReceiver"' in manifest,
