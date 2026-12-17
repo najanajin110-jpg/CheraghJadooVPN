@@ -104,7 +104,7 @@ export default {
           "Content-Type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
         },
-        body: JSON.stringify({ model: MODEL, input, store: false })
+        body: JSON.stringify({ model: MODEL, input, store: false, generation_config: { thinking_level: "low", max_output_tokens: 1024 } })
       });
       upstreamText = await upstream.text();
     } catch (error) {
