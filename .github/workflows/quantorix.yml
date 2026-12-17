@@ -1,0 +1,36 @@
+name: QUANTORIX Android Build
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "QUANTORIX/**"
+      - ".github/workflows/quantorix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Run QUANTORIX unit tests
+        run: gradle --no-daemon -p QUANTORIX testDebugUnitTest
+      - name: Build QUANTORIX debug APK
+        run: gradle --no-daemon -p QUANTORIX assembleDebug
+      - name: Upload QUANTORIX APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUANTORIX-0.9.3-debug-apk
+          path: QUANTORIX/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
