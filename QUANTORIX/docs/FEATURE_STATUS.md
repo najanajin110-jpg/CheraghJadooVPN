@@ -1,78 +1,28 @@
-# وضعیت قابلیت‌های QUANTORIX
+# QUANTORIX feature status
 
-## قابلیت‌های پیاده‌سازی‌شده در نسخهٔ 0.7.0
-
-| قابلیت | وضعیت واقعی |
+| Feature | Status |
 |---|---|
-| رابط فارسی راست‌چین و منوهای اصلی | پیاده‌سازی شده |
-| تحلیل آفلاین متن مشکوک | پیاده‌سازی شده؛ heuristic و غیرقطعی؛ شناسایی دامنهٔ بدون scheme و تفکیک از ایمیل |
-| دریافت متن با Android Share | پیاده‌سازی شده؛ فقط متن ساده و با اقدام دستی کاربر |
-| صندوق امن محلی | نسخهٔ اولیه؛ یک یادداشت با AES-256-GCM و Android Keystore |
-| گزارش امنیت پایهٔ دستگاه | پیاده‌سازی شده؛ نسخهٔ Android، وصله، قفل صفحه و وضعیت debug |
-| گزارش اتصال شبکه | پیاده‌سازی شده؛ ConnectivityManager و وضعیت VPN سیستم |
-| فهرست حسگرهای در دسترس | پیاده‌سازی شده؛ از SensorManager |
-| خواندن زندهٔ شتاب‌سنج، ژیروسکوپ، میدان مغناطیسی، نور، مجاورت و فشار (در صورت وجود) | پیاده‌سازی شده فقط هنگام بازبودن صفحهٔ رادار؛ بدون ذخیره یا ارسال |
-| وضعیت روشن/خاموش Wi-Fi | پیاده‌سازی شده |
-| اسکن شبکه‌های Wi-Fi اطراف | پیاده‌سازی اولیه؛ با اقدام دستی، مجوز مکان، محدودیت‌های اسکن Android و حداکثر ۳۰ نتیجه |
-| وضعیت روشن/خاموش Bluetooth | پیاده‌سازی شده؛ با درخواست مجوز BLUETOOTH_CONNECT در Android 12 به بعد |
-| کشف دستی Bluetooth Classic | پیاده‌سازی اولیه؛ فقط هنگام بازبودن صفحه، با مجوزهای runtime؛ فقط نام و RSSI در حافظهٔ موقت، بدون ذخیره/ارسال آدرس دستگاه |
-| اسکن تبلیغات BLE | پیاده‌سازی اولیه؛ اسکن foreground با فرمان دستی، مجوزهای BLE_SCAN و BLUETOOTH_CONNECT در Android 12+ و Location در نسخه‌های قدیمی‌تر؛ توقف دستی/هنگام خروج، بدون ذخیره/ارسال شناسه یا آدرس |
-| مرکز سازگاری دستگاه | پیاده‌سازی شده؛ شناسایی قابلیت‌های سخت‌افزاری، حسگرها و قابلیت‌های Android با PackageManager/SensorManager؛ بدون فعال‌سازی جعلی سخت‌افزار |
-| میانبرهای تنظیمات امنیت و حریم خصوصی | پیاده‌سازی شده؛ کاربر تغییرات را در تنظیمات رسمی انجام می‌دهد |
+| Offline message/phishing heuristic | Implemented; local text-only heuristic, not URL reputation |
+| Encrypted local vault | Initial implementation; AES-256-GCM with Android Keystore |
+| Device security report | Implemented using Android-exposed information |
+| Network diagnostics | Implemented; connectivity metadata only |
+| Sensor inventory/readings | Implemented for selected sensors while Radar screen is open |
+| Wi-Fi scan | Initial manual scan; Android permission and throttling apply |
+| Bluetooth Classic / BLE discovery | Initial manual foreground scans; no background monitoring |
+| Hardware compatibility | Implemented detection only; does not activate unsupported hardware |
+| Local DNS filtering VPN | **0.8.0 initial implementation**; opt-in Android VPNService, IPv4 UDP DNS only, bundled static blocklist, NXDOMAIN blocking, Cloudflare 1.1.1.1 forwarding |
+| Full VPN tunnel / IP masking | Not implemented |
+| General packet firewall | Not implemented; DNS-only filtering is not a packet firewall |
+| DNS-over-HTTPS/TLS/TCP and IPv6 filtering | Not implemented; these paths may bypass the filter |
+| Continuously updated threat intelligence | Not implemented; bundled domain list is static |
+| Post-quantum protection | Not implemented; requires vetted standardized implementation and interoperability tests |
+| End-to-end messenger | Not implemented; requires reviewed protocol, key lifecycle and relay infrastructure |
+| Remote anti-theft | Not implemented; requires secure backend and account/device recovery design |
+| Comprehensive anti-spyware | Not possible for a regular app to inspect all other apps' private data |
+| Physical-device validation | Required; CI does not replace device testing |
 
-## تغییرات نسخهٔ 0.4.3
-
-- بازیابی امن فایل صندوق از مسیر پشتیبان `AtomicFile` هنگام قطع نوشتن؛ مدیریت نبود فایل بدون دسترسی به جزئیات داخلی پیاده‌سازی Android.
-
-- نوشتن امن فایل صندوق با `AtomicFile` برای کاهش خطر از دست‌رفتن دادهٔ قبلی هنگام قطع ناگهانی نوشتن.
-- بررسی حداقل طول ciphertext پیش از رمزگشایی.
-
-- شناسایی دامنه‌های متنی بدون `http://` یا `https://` در تحلیل‌گر آفلاین.
-- آدرس ایمیل به‌تنهایی به‌عنوان لینک علامت‌گذاری نمی‌شود.
-- ردیف تکراری VPN در صفحهٔ خانه حذف شد.
-
-## قابلیت‌هایی که هنوز کامل نشده‌اند
-
-| قابلیت | وضعیت و محدودیت |
-|---|---|
-| اسکن پیشرفته/پیوسته Wi-Fi | پیاده‌سازی نشده؛ Android اسکن پیوسته را محدود می‌کند و این نسخه فقط درخواست دستی و نتایج گزارش‌شده توسط سیستم را نمایش می‌دهد |
-| اسکن BLE پیشرفته و پایش پیوسته Bluetooth | اسکن تبلیغات BLE پایه اضافه شده؛ پایش پیوسته/پس‌زمینه، تحلیل پروتکل و شناسایی هویت دستگاه پیاده‌سازی نشده و در این نسخه انجام نمی‌شود |
-| تحلیل طیف RF واقعی | نیازمند سخت‌افزار/گیرندهٔ رادیویی مناسب؛ گوشی معمولی API عمومی برای تحلیل کامل طیف ندارد |
-| تشخیص دسترسی سایر برنامه‌ها به دوربین/میکروفون/حسگرها | اپ عادی دسترسی سراسری و قابل اتکا ندارد؛ داشبورد حریم خصوصی Android مرجع مناسب‌تری است |
-| اعتبارسنجی شهرت و مقصد URL | نیازمند منبع دادهٔ به‌روز یا سرویس اعتبارسنجی؛ هنوز ساخته نشده |
-| VPN تونلی | نیازمند VPNService، رضایت کاربر، پیاده‌سازی تونل و زیرساخت/سرور؛ ساخته نشده |
-| فایروال محلی | نیازمند VPNService و موتور پردازش بسته‌ها؛ ساخته نشده |
-| محافظت بلادرنگ و پایش پس‌زمینه | ساخته نشده؛ اپ عادی نمی‌تواند همهٔ فعالیت‌های سیستم و برنامه‌ها را ببیند |
-| ضدجاسوس‌افزار و اسکن کامل برنامه‌ها | اسکن جامع و دسترسی به داده‌های خصوصی برنامه‌های دیگر برای اپ عادی ممکن نیست |
-| پیام‌رسان رمزگذاری سرتاسری | نیازمند پروتکل، مدیریت کلید و زیرساخت تبادل پیام؛ ساخته نشده |
-| رمزنگاری پساکوانتومی | هنوز الگوریتم استاندارد و کتابخانهٔ ممیزی‌شده در پروژه ادغام نشده است |
-| ضدسرقت از راه دور | نیازمند سرویس امن، ثبت دستگاه و سازوکار بازیابی؛ ساخته نشده |
-| آزمون روی گوشی واقعی | هنوز باید انجام شود |
-
-## تغییرات نسخهٔ 0.6.0
-
-- افزودن کشف دستی دستگاه‌های Bluetooth Classic با مجوزهای runtime مناسب نسخهٔ Android.
-- نمایش فقط نام دستگاه و قدرت سیگنال؛ آدرس دستگاه‌ها نمایش داده، ذخیره یا ارسال نمی‌شود.
-- توقف اسکن هنگام خروج از صفحه و عدم اجرای اسکن پس‌زمینه.
-- افزودن میانبر مستقیم به صفحهٔ مجوزهای QUANTORIX در تنظیمات Android.
-
-## حریم خصوصی و ایمنی
-
-- دادهٔ حسگرهای منتخب فقط در صفحهٔ رادار و تا وقتی صفحه باز است خوانده می‌شود.
-- دادهٔ حسگرها و وضعیت رادیو به سرور ارسال یا در فایل ذخیره نمی‌شوند.
-- وضعیت Bluetooth در Android 12 به بعد فقط پس از مجوز کاربر خوانده می‌شود.
-- وضعیت روشن بودن Wi-Fi یا Bluetooth به معنی شناسایی دستگاه‌های اطراف یا تحلیل RF نیست.
-- نتیجهٔ LOW در تحلیل پیام، امن‌بودن پیام را ثابت نمی‌کند.
-- موفقیت تست CI جایگزین آزمون روی دستگاه فیزیکی نیست.
-
-## دامنهٔ حفاظت
-
-QUANTORIX در این مرحله یک ابزار تشخیصی و تحلیل آفلاین است، نه آنتی‌ویروس کامل یا کنترل‌گر کل دستگاه. هیچ قابلیت ناقصی به‌عنوان محافظت فعال معرفی نمی‌شود.
-
-
-## تغییرات نسخهٔ 0.7.0
-
-- افزودن اسکن دستی تبلیغات Bluetooth Low Energy (BLE) با `BluetoothLeScanner`.
-- درخواست مجوز فقط هنگام شروع قابلیت؛ بدون درخواست خودکار همهٔ مجوزها.
-- توقف اسکن هنگام خروج از صفحه و امکان توقف دستی.
-- عدم نمایش، ذخیره یا ارسال آدرس/شناسهٔ دستگاه‌ها؛ فقط نام تبلیغ و RSSI به‌صورت موقت نمایش داده می‌شود.
+## Privacy notes
+- DNS queries handled by the firewall are forwarded to Cloudflare public DNS (1.1.1.1); this provider sees those DNS queries. Do not enable it if that is not acceptable.
+- The bundled list blocks selected advertising/tracking domains; false positives are possible.
+- The app does not store browsing history or DNS query logs.
+- Stopping the firewall removes the local VPN interface.

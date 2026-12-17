@@ -436,7 +436,7 @@ private fun NetworkSecurityScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("وضعیت شبکه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Text(
-            "گزارش محلی اتصال فعال دستگاه با اطلاعاتی که Android ارائه می‌کند. این بخش ترافیک برنامه‌های دیگر را رهگیری یا مسدود نمی‌کند.",
+            "گزارش محلی اتصال دستگاه و کنترل فیلتر DNS انتخابی. فیلتر فقط درخواست‌های DNS پشتیبانی‌شده را پردازش می‌کند.",
             color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
         )
         ModuleRow(
@@ -463,8 +463,7 @@ private fun NetworkSecurityScreen() {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Purple)
         ) { Text("به‌روزرسانی وضعیت اتصال") }
-        ModuleRow("فایروال", "قابلیت مسدودسازی ترافیک هنوز ساخته نشده است.", "در انتظار توسعه", Orange)
-        ModuleRow("VPN داخلی", "سرویس تونل امن و سرور VPN در این نسخه وجود ندارد.", "در انتظار توسعه", Orange)
+        DnsFirewallPanel()
 
         WifiScanPanel()
     }
