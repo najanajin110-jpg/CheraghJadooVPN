@@ -90,9 +90,12 @@ export default {
       text
     ].join("\n");
 
+    // Keep the timeout active until the complete response body has been read.
+    // fetch() may resolve on headers while the model response body is still pending.
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const timeout = setTimeout(() => controller.abort(), 35000);
     let upstream;
+    let upstreamText = "";
     try {
       upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
@@ -103,16 +106,20 @@ export default {
         },
         body: JSON.stringify({ model: MODEL, input, store: false })
       });
+      upstreamText = await upstream.text();
     } catch (error) {
       const timedOut = error && error.name === "AbortError";
-      return json({ error: timedOut ? "Gemini request timed out." : "Gemini service could not be reached." }, timedOut ? 504 : 502);
+      return json({
+        error: timedOut ? "Gemini request timed out while waiting for the complete response." : "Gemini service could not be reached or its response body was interrupted.",
+        providerStatus: upstream ? upstream.status : 0
+      }, timedOut ? 504 : 502);
     } finally {
       clearTimeout(timeout);
     }
 
     if (!upstream.ok) {
       let providerPayload = {};
-      try { providerPayload = await upstream.json(); } catch { /* Do not expose raw upstream bodies. */ }
+      try { providerPayload = JSON.parse(upstreamText); } catch { /* Do not expose raw upstream bodies. */ }
       const details = safeProviderError(providerPayload, env.GEMINI_API_KEY);
       return json({
         error: "Gemini rejected the request.",
@@ -122,7 +129,7 @@ export default {
     }
 
     let payload;
-    try { payload = await upstream.json(); }
+    try { payload = JSON.parse(upstreamText); }
     catch { return json({ error: "Gemini returned an unreadable response." }, 502); }
     const analysis = extractOutputText(payload);
     if (!analysis) {
