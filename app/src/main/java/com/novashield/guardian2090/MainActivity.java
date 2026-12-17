@@ -441,6 +441,35 @@ public class MainActivity extends Activity {
                     .getStringSet("blocked_numbers", java.util.Collections.emptySet()).size();
         }
 
+        @JavascriptInterface public boolean trustPhoneNumber(String number) {
+            if (number == null) return false;
+            String normalized = number.replaceAll("\\D", "");
+            if (normalized.length() < 7 || normalized.length() > 15) return false;
+            android.content.SharedPreferences prefs = getSharedPreferences("novashield_phone_reputation", MODE_PRIVATE);
+            java.util.Set<String> values = new java.util.HashSet<>(prefs.getStringSet("trusted_numbers", java.util.Collections.emptySet()));
+            values.add(normalized);
+            prefs.edit().putStringSet("trusted_numbers", values).apply();
+            java.util.Set<String> blocked = new java.util.HashSet<>(prefs.getStringSet("blocked_numbers", java.util.Collections.emptySet()));
+            blocked.remove(normalized);
+            prefs.edit().putStringSet("blocked_numbers", blocked).apply();
+            return true;
+        }
+
+        @JavascriptInterface public boolean removeTrustedPhoneNumber(String number) {
+            if (number == null) return false;
+            String normalized = number.replaceAll("\\D", "");
+            android.content.SharedPreferences prefs = getSharedPreferences("novashield_phone_reputation", MODE_PRIVATE);
+            java.util.Set<String> values = new java.util.HashSet<>(prefs.getStringSet("trusted_numbers", java.util.Collections.emptySet()));
+            boolean changed = values.remove(normalized);
+            prefs.edit().putStringSet("trusted_numbers", values).apply();
+            return changed;
+        }
+
+        @JavascriptInterface public int getTrustedPhoneNumberCount() {
+            return getSharedPreferences("novashield_phone_reputation", MODE_PRIVATE)
+                    .getStringSet("trusted_numbers", java.util.Collections.emptySet()).size();
+        }
+
         @JavascriptInterface public void clearSecurityAlerts() {
             getSharedPreferences("novashield_alerts", MODE_PRIVATE).edit().putString("items", "[]").apply();
             sendJs("onSecurityAlertsLoaded('[]');");
