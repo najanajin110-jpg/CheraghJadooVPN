@@ -192,7 +192,10 @@ private fun HomeScreen(
             ModuleRow("ضدسرقت و پایش از راه دور", "نیازمند طراحی سرویس و زیرساخت امن؛ هنوز ساخته نشده", "در انتظار توسعه", Orange)
         }
 
-        PostQuantumLabCard()\n\n        SectionTitle("آزمایش امنیت پیام", "پردازش کاملاً محلی")
+        PostQuantumLabCard()
+        AdvancedFeatureLab()
+
+        SectionTitle("آزمایش امنیت پیام", "پردازش کاملاً محلی")
         Card(
             colors = CardDefaults.cardColors(containerColor = SurfaceDark),
             shape = RoundedCornerShape(22.dp),

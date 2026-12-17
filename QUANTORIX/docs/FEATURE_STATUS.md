@@ -1,36 +1,23 @@
-# QUANTORIX feature status — 0.9.0
+# QUANTORIX feature status — 0.9.1
 
-| Feature | Status |
+| Module | Status |
 |---|---|
-| Runtime device compatibility | Implemented detection for hardware features, selected sensors, Android API and selected permission states |
-| Offline phishing text review | Implemented local heuristic; not an AI model or URL reputation service |
-| Encrypted local vault | Initial implementation; AES-256-GCM with Android Keystore |
-| Device security report | Implemented using Android-exposed information |
-| Network diagnostics | Implemented; connectivity metadata only |
-| Sensor inventory/readings | Implemented for selected sensors while Radar screen is open |
-| Wi-Fi / Bluetooth Classic / BLE discovery | Manual foreground scans; Android permissions and throttling apply |
-| Local DNS filtering VPN | Initial opt-in VPNService; IPv4 UDP DNS only, static starter list |
-| ML-KEM-768 local self-test | Implemented using Bouncy Castle 1.85 ML-KEM (FIPS 203); on-device key generation, encapsulation and decapsulation comparison |
-| Post-quantum app-wide protection | Not implemented; ML-KEM lab is not integrated into vault, network, or messaging |
-| End-to-end messenger | Not implemented; requires authenticated protocol, secure key lifecycle, relay and abuse/safety controls |
-| Remote anti-theft | Not implemented; requires secure backend, authenticated device enrollment, recovery and privacy controls |
-| On-device AI model | Not implemented; current phishing analysis is a transparent local heuristic, not machine learning |
-| Full VPN / IP masking | Not implemented |
-| General packet firewall | Not implemented |
-| Physical-device validation | Required; CI does not replace testing on phones |
+| ML-KEM-768 self-test | Local FIPS 203 KEM round-trip |
+| PQ message lab | Implemented local single-device demonstration: ML-KEM-768 derives a shared secret; AES-GCM encrypts/decrypts a sample message. No network, identity authentication, or multi-device delivery |
+| Device lock | Optional Android Device Admin activation; user can lock this same phone with explicit consent |
+| Remote anti-theft | Not implemented: needs a secure authenticated backend, enrollment, recovery and location/privacy safeguards |
+| Local AI | Not implemented: bundled detector remains a deterministic heuristic, not a trained model |
+| On-device threat heuristic | Available offline as a baseline test; not called AI |
+| Compatibility detection | Runtime hardware/API/permission assessment |
+| DNS filtering | Initial IPv4 UDP DNS VPN filter; not a full VPN or general firewall |
 
-## ML-KEM test scope
-The app performs a local ML-KEM-768 key generation and KEM encapsulation/decapsulation round-trip using Bouncy Castle. It checks that both sides derive the same 32-byte shared secret, then clears the temporary secret arrays. The generated keypair is not persisted or transmitted. This is a cryptographic primitive test only, not an audited secure messaging protocol or a claim that all app traffic is post-quantum protected.
+## PQ message lab security boundary
+The lab creates a temporary ML-KEM-768 key pair on the same device, performs encapsulation/decapsulation, and uses the shared secret as an AES-GCM key for a round-trip test. It does not authenticate the recipient public key, persist identities, deliver messages, or protect a real conversation. Do not use it for sensitive communications.
 
-## Compatibility semantics
-- **سازگار:** relevant hardware or system API detected.
-- **نیازمند مجوز:** runtime permission or user consent missing.
-- **ناسازگار:** required feature/API absent.
-- **قابل استفاده با محدودیت:** Android/device restrictions apply.
-- **نیازمند زیرساخت:** backend, reviewed protocol, or model not yet present.
+## Anti-theft boundary
+The optional Device Admin receiver requests only the force-lock policy. It does not track location, wipe data, intercept communications, or accept remote commands. The user can revoke the admin permission in Android settings.
 
-## Privacy notes
-- DNS requests passing through the DNS filter are forwarded to Cloudflare public DNS (1.1.1.1).
-- The app does not store DNS query logs.
-- Radio scans are manual foreground operations.
-- The ML-KEM self-test is local and does not send data.
+## AI boundary
+No ML model is bundled in this build. The local text analysis is a transparent heuristic and must not be represented as AI or a malware scanner.
+
+Physical-device validation remains required.

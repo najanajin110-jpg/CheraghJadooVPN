@@ -1,25 +1,16 @@
-# QUANTORIX
-**NEXT-GENERATION CYBER SECURITY**
+# QUANTORIX 0.9.1
+Persian-first Android security prototype.
 
-Persian-first Android security diagnostics and privacy prototype.
+## Added test modules
+- **PQ message lab:** on-device ML-KEM-768 + AES-GCM encryption/decryption round trip. Single-device demo only; no identity authentication or network messaging.
+- **Device lock:** optional Android Device Admin permission with force-lock only. User must explicitly activate it; lock action applies to this phone.
+- **Offline text heuristic:** runs locally, but is not a trained AI model.
+- **ML-KEM-768 self-test:** standalone post-quantum primitive test.
 
-## Version 0.9.0
-- Runtime device capability and permission assessment
-- Offline heuristic phishing text review
-- Local AES-256-GCM vault using Android Keystore
-- Network and device diagnostics
-- Manual foreground Wi-Fi, Bluetooth Classic and BLE scans
-- Initial opt-in local DNS filtering VPN (IPv4 UDP DNS only)
-- ML-KEM-768 (NIST FIPS 203) local key encapsulation/decapsulation self-test using Bouncy Castle 1.85
+## Not yet implemented
+- Remote anti-theft, location tracking or remote commands (requires secure backend and explicit enrollment).
+- Real multi-device E2E messenger (requires authenticated protocol, verified identity/key distribution and relay service).
+- Local AI model (no model bundled yet).
+- Full VPN/IP masking, general packet firewall, URL reputation and comprehensive anti-spyware.
 
-## Post-quantum test limitations
-The ML-KEM lab generates a temporary keypair, encapsulates to the generated public key, decapsulates with the private key and compares the shared secrets. Keys are not saved or transmitted. This is not app-wide post-quantum protection and is not integrated into the vault or messaging.
-
-## Not implemented
-- End-to-end messenger: requires authenticated key exchange, reviewed protocol, key lifecycle, message relay and security review.
-- Remote anti-theft: requires secure backend, device enrollment, authentication, recovery and privacy design.
-- On-device AI model: current phishing detection is a local heuristic, not a trained ML model.
-- Full VPN/IP masking, general packet firewall, URL reputation service, and comprehensive anti-spyware.
-
-## Build
-Open this directory in Android Studio and allow Gradle sync. CI runs unit tests and assembles a debug APK. Physical-device testing is required.
+The PQ message lab is not suitable for sensitive messages. Do not treat its single-device round trip as an audited messaging protocol.
