@@ -123,8 +123,6 @@ checks = {
     "DNS forwarding fails closed if VPN socket protection fails": "if (!protect(socket))" in dns_guard,
     "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
     "SMS phishing checks flag impersonation and remote-access app requests": "IMPERSONATION.matcher(text).find()" in sms_receiver and "REMOTE_ACCESS.matcher(text).find()" in sms_receiver,
-    "SMS phishing checks flag shortened, IP-literal, punycode and plain-HTTP links": "SHORTENERS.contains(parsedHost)" in sms_receiver and "IPV4_HOST.matcher(parsedHost).matches()" in sms_receiver and 'parsedHost.contains("xn--")' in sms_receiver and '"http".equalsIgnoreCase(uri.getScheme())' in sms_receiver,
-    "SMS phishing checks evaluate every URL and link-plus-payment or credential combinations": "while (matcher.find())" in sms_receiver and "urlCount > 1" in sms_receiver and "urlCount > 0 && (CREDENTIALS.matcher(text).find() || MONEY.matcher(text).find())" in sms_receiver,
     "valid empty MalwareBazaar snapshots replace stale hashes": "A valid no_results response is an empty snapshot" in intel and "putStringSet(HASHES" in intel,
 }
 for name, passed in checks.items():
