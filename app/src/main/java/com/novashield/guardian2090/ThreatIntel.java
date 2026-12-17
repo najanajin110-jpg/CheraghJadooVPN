@@ -66,7 +66,8 @@ public final class ThreatIntel {
             String hash = item == null ? "" : item.optString("sha256_hash", "");
             if (hash.matches("(?i)[0-9a-f]{64}")) hashes.add(hash.toLowerCase(Locale.ROOT));
         }
-        if (hashes.isEmpty()) throw new IllegalStateException("فهرست هش معتبر دریافت نشد.");
+        // A valid no_results response is an empty snapshot, not a refresh failure.
+        // Replacing stale data prevents old indicators from being silently revived.
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         // Replace the previous feed snapshot: merging would silently refresh expired indicators.
         // Exact direct lookups are stored separately with their own timestamps below.
