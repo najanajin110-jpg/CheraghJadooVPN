@@ -1,35 +1,25 @@
 # QUANTORIX
 **NEXT-GENERATION CYBER SECURITY**
 
-A Persian-first Android security diagnostics prototype.
+Persian-first Android security diagnostics and privacy prototype.
 
-## 0.8.1 device compatibility
-The compatibility screen evaluates the installed phone at runtime. It distinguishes supported hardware, missing hardware, Android permission requirements, limited support, and features that still require external infrastructure. A capability marked compatible is not silently enabled: sensitive functions still require Android permission or user consent. Results are device-specific and are recalculated on each installation.
+## Version 0.9.0
+- Runtime device capability and permission assessment
+- Offline heuristic phishing text review
+- Local AES-256-GCM vault using Android Keystore
+- Network and device diagnostics
+- Manual foreground Wi-Fi, Bluetooth Classic and BLE scans
+- Initial opt-in local DNS filtering VPN (IPv4 UDP DNS only)
+- ML-KEM-768 (NIST FIPS 203) local key encapsulation/decapsulation self-test using Bouncy Castle 1.85
 
-Detected items include Wi-Fi and scan permission state, Bluetooth and BLE permission state, NFC, camera and camera permission, flash, GPS, telephony, fingerprint feature, secure screen lock, StrongBox availability, selected sensors, VPNService API, and the implementation status of DNS firewall, post-quantum protection, messaging, remote anti-theft, and local AI.
-
-## Implemented features
-- Offline heuristic scam/phishing text review and Android Share intake
-- Local single-note AES-256-GCM vault backed by Android Keystore
-- Device security summary and active network diagnostics
-- Foreground sensor inventory/readings, Wi-Fi and Bluetooth radio status
-- Manual foreground Wi-Fi, Bluetooth Classic and BLE discovery
-- Device-specific hardware/API/permission compatibility report
-- Android security settings shortcuts
-- Opt-in local DNS filtering VPN: IPv4 UDP DNS only, bundled static blocklist, NXDOMAIN blocking, Cloudflare 1.1.1.1 forwarding
-
-## DNS firewall limitations
-This is a DNS filter, not an anonymity VPN or full packet firewall. It handles IPv4 UDP DNS questions only. DNS-over-HTTPS, DNS-over-TLS, DNS-over-TCP, IPv6 DNS, hard-coded resolver traffic, and app-specific encrypted DNS can bypass it. It does not hide the public IP address. The bundled blocklist is a small static starter list, not continuously updated threat intelligence. Supported DNS queries are forwarded to Cloudflare public DNS; that provider receives those queries. Android VPN consent is required.
+## Post-quantum test limitations
+The ML-KEM lab generates a temporary keypair, encapsulates to the generated public key, decapsulates with the private key and compares the shared secrets. Keys are not saved or transmitted. This is not app-wide post-quantum protection and is not integrated into the vault or messaging.
 
 ## Not implemented
-- Full VPN tunnel / IP masking and general packet firewall
-- Post-quantum key exchange: requires a vetted standardized library and interoperability/security tests
-- End-to-end messenger: requires reviewed protocol, key lifecycle and relay infrastructure
-- Remote anti-theft: requires secure backend and account/device recovery design
-- On-device AI detection: no local model is currently bundled
-- URL reputation service and continuously updated threat intelligence
-- Comprehensive anti-spyware: a regular Android app cannot inspect all other apps' private data
-- RF spectrum analysis: requires suitable external radio hardware; ordinary phone sensors do not provide it
+- End-to-end messenger: requires authenticated key exchange, reviewed protocol, key lifecycle, message relay and security review.
+- Remote anti-theft: requires secure backend, device enrollment, authentication, recovery and privacy design.
+- On-device AI model: current phishing detection is a local heuristic, not a trained ML model.
+- Full VPN/IP masking, general packet firewall, URL reputation service, and comprehensive anti-spyware.
 
 ## Build
-Open this directory in Android Studio and allow Gradle sync. CI runs unit tests and assembles a debug APK. Physical-device testing is required for VPN and radio behavior.
+Open this directory in Android Studio and allow Gradle sync. CI runs unit tests and assembles a debug APK. Physical-device testing is required.
