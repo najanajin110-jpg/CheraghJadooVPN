@@ -93,7 +93,7 @@ checks = {
     "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),
     "Gemini uses current Interactions API with server-side storage disabled": "/v1beta/interactions" in gemini_worker and "store: false" in gemini_worker and 'type === "model_output"' in gemini_worker and "generateContent" not in gemini_worker,
     "Gemini upstream failures return bounded diagnostics with API key redaction": "providerMessage" in gemini_worker and "providerCode" in gemini_worker and 'split(apiKey).join("[redacted]")' in gemini_worker,
-    "Gemini upstream calls have a bounded timeout": "new AbortController()" in gemini_worker and "25000" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
+    "Gemini upstream calls have a bounded timeout": "new AbortController()" in gemini_worker and "35000" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
     "Gemini diagnostics are shown in the Android UI": "d.providerMessage" in html and "d.providerCode" in html,
     "DNS forwarding fails closed if VPN socket protection fails": "if (!protect(socket))" in dns_guard,
     "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
