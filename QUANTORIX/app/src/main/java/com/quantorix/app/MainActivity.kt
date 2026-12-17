@@ -116,7 +116,7 @@ private fun QuantorixApp() {
                                 listOf(
                                     ModuleInfo("زبان برنامه", "فارسی — راست‌چین", "فعال", Lime),
                                     ModuleInfo("پردازش پیام", "کاملاً محلی؛ متن برای سرور ارسال نمی‌شود", "فعال", Lime),
-                                    ModuleInfo("نسخه", "نسخهٔ آزمایشی ۰٫۲ — مخصوص بررسی اولیه", "آزمایشی", Orange),
+                                    ModuleInfo("نسخه", "نسخهٔ آزمایشی ۰٫۱ — مخصوص بررسی اولیه", "آزمایشی", Orange),
                                     ModuleInfo("گزارش وضعیت قابلیت‌ها", "فقط قابلیت‌های واقعاً پیاده‌سازی‌شده فعال نمایش داده می‌شوند", "شفافیت", Cyan)
                                 )
                             )
@@ -173,7 +173,7 @@ private fun HomeScreen(
                 Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     MetricCard("۱", "قابلیت فعال", Lime, Modifier.weight(1f))
-                    MetricCard("۵", "بخش آزمایشی/در انتظار", Pink, Modifier.weight(1f))
+                    MetricCard("۴", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
                     MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
