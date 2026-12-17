@@ -32,7 +32,7 @@ class ScamAnalyzerTest {
     fun harmlessTextDoesNotClaimToBeSafe() {
         val result = ScamAnalyzer.analyze("Hello, hope you have a good day.")
         assertEquals("LOW", result.level)
-        assertTrue(result.explanation.contains("does not establish"))
+        assertTrue(result.explanation.contains("امن‌بودن پیام را ثابت نمی‌کند"))
     }
 
     @Test
