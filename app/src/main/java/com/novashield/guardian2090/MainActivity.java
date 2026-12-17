@@ -631,6 +631,7 @@ public class MainActivity extends Activity {
             scanExecutor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
+                org.json.JSONArray scanAlerts = new org.json.JSONArray();
                 try {
                     int scannedApks = 0;
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
@@ -670,6 +671,29 @@ public class MainActivity extends Activity {
                                 if (knownMalware) knownMatches++;
                                 if (knownMalware || result.score >= 40) high++;
                                 else if (result.score >= 20) suspicious++;
+                                // Persist actionable scan findings in the alert center, not only in the transient report.
+                                if ((knownMalware || result.score >= 20) && scanAlerts.length() < 120) {
+                                    try {
+                                        JSONObject alert = new JSONObject();
+                                        alert.put("app", getPackageManager().getApplicationLabel(pi.applicationInfo).toString());
+                                        alert.put("title", knownMalware ? "تطابق هش با نمونه بدافزار شناخته‌شده" : "یافته نیازمند بررسی در اسکن APK");
+                                        alert.put("package", pi.packageName);
+                                        alert.put("score", knownMalware ? Math.max(100, result.score) : result.score);
+                                        alert.put("source", "installed_apk_scan");
+                                        alert.put("sha256", result.sha256);
+                                        StringBuilder reasons = new StringBuilder();
+                                        for (String finding : result.findings) {
+                                            if (reasons.length() > 0) reasons.append("؛ ");
+                                            reasons.append(finding);
+                                        }
+                                        if (knownMalware) {
+                                            if (reasons.length() > 0) reasons.append("؛ ");
+                                            reasons.append("تطابق دقیق SHA-256 با MalwareBazaar");
+                                        }
+                                        alert.put("reasons", reasons.toString());
+                                        scanAlerts.put(alert);
+                                    } catch (Exception ignored) { }
+                                }
                                 if ((knownMalware || result.score >= 20) && scanned <= 120) {
                                     if (!packageReported) {
                                         report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
@@ -695,6 +719,23 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
+                // Replace only the previous installed-APK scan alerts; preserve notification, SMS and call alerts.
+                try {
+                    android.content.SharedPreferences alertPrefs = getSharedPreferences("novashield_alerts", MODE_PRIVATE);
+                    org.json.JSONArray previous = new org.json.JSONArray(alertPrefs.getString("items", "[]"));
+                    org.json.JSONArray merged = new org.json.JSONArray();
+                    for (int i = 0; i < previous.length(); i++) {
+                        org.json.JSONObject item = previous.optJSONObject(i);
+                        if (item != null && !"installed_apk_scan".equals(item.optString("source", ""))) merged.put(item);
+                    }
+                    for (int i = 0; i < scanAlerts.length(); i++) {
+                        org.json.JSONObject item = scanAlerts.optJSONObject(i);
+                        if (item != null) merged.put(item);
+                    }
+                    alertPrefs.edit().putString("items", merged.toString()).apply();
+                    String alertsEncoded = Base64.encodeToString(merged.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + alertsEncoded + "')));");
+                } catch (Exception ignored) { }
                 String encoded = Base64.encodeToString(report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
                 sendJs("onInstalledThreatScan(decodeBase64Utf8(atob('" + encoded + "')));");
             });
