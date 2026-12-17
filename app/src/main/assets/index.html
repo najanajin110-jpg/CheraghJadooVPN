@@ -255,7 +255,7 @@ async function testGeminiEndToEnd(){
  try{
   const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text:'این یک آزمون فنی بی‌خطر برای بررسی دسترسی سرویس است. لطفاً فقط بنویس: اتصال تحلیل آزمایشی موفق است.'})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error((d.error||'درخواست ناموفق بود')+' (HTTP '+r.status+')');
+  if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
   if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ مدل خالی بود.');
   status.textContent='آزمایش سرتاسری موفق شد · مدل: '+(d.model||'Gemini');
   out.textContent=d.analysis+'\n\nاین پاسخ از درخواست آزمایشی واقعی دریافت شد.';
@@ -272,7 +272,7 @@ async function analyzeWithGemini(){
   const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text})});
   const d=await r.json().catch(()=>({}));
   if(r.status===503){status.textContent='سرویس فعال است، اما کلید Gemini هنوز در Cloudflare تنظیم نشده است.';throw new Error('برای فعال‌سازی، مدیر Worker باید GEMINI_API_KEY را به‌عنوان Secret ثبت کند.');}
-  if(!r.ok)throw new Error(d.error||'درخواست تحلیل ناموفق بود (HTTP '+r.status+').');
+  if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست تحلیل ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
   out.textContent=(d.analysis||'پاسخ قابل‌خواندن دریافت نشد.')+'\n\nمدل: '+(d.model||'Gemini Flash')+'\nاین نتیجه تشخیصی قطعی نیست.';
   status.textContent='تحلیل از طریق سرویس Gemini دریافت شد.';
   audit('تحلیل هوش مصنوعی','تحلیل متنی',text.slice(0,160));
