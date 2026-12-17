@@ -252,15 +252,18 @@ async function checkGeminiStatus(){
 async function testGeminiEndToEnd(){
  const status=document.getElementById('geminiStatus'),out=document.getElementById('geminiResult'),button=document.getElementById('geminiTestButton');
  button.disabled=true;status.textContent='در حال ارسال درخواست آزمایشی به Gemini…';out.style.display='block';out.textContent='در انتظار پاسخ واقعی مدل…';
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
  try{
-  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text:'این یک آزمون فنی بی‌خطر برای بررسی دسترسی سرویس است. لطفاً فقط بنویس: اتصال تحلیل آزمایشی موفق است.'})});
+  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({kind:'security_review',text:'این یک آزمون فنی بی‌خطر برای بررسی دسترسی سرویس است. لطفاً فقط بنویس: اتصال تحلیل آزمایشی موفق است.'})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
   if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ مدل خالی بود.');
   status.textContent='آزمایش سرتاسری موفق شد · مدل: '+(d.model||'Gemini');
   out.textContent=d.analysis+'\n\nاین پاسخ از درخواست آزمایشی واقعی دریافت شد.';
- }catch(e){status.textContent='آزمایش سرتاسری ناموفق بود.';out.textContent='خطای آزمایش: '+e.message;}
- finally{button.disabled=false;}
+ }catch(e){
+  const reason=e&&e.name==='AbortError'?'مهلت ۴۵ ثانیه‌ای درخواست تمام شد؛ پاسخ Gemini یا Worker به‌موقع نرسید.':(e.message||'خطای شبکه');
+  status.textContent='آزمایش سرتاسری ناموفق بود.';out.textContent='خطای آزمایش: '+reason;
+ }finally{clearTimeout(timeout);button.disabled=false;}
 }
 async function analyzeWithGemini(){
  const field=document.getElementById('geminiInput'),out=document.getElementById('geminiResult'),status=document.getElementById('geminiStatus'),button=document.getElementById('geminiAnalyzeButton');
@@ -268,16 +271,21 @@ async function analyzeWithGemini(){
  if(!text){msg('ابتدا متن مورد بررسی را وارد کن.');return;}
  if(text.length>5000){msg('حداکثر طول متن ۵۰۰۰ نویسه است.');return;}
  button.disabled=true;out.style.display='block';out.textContent='در حال تحلیل متن ارسالی…';
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
  try{
-  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text})});
+  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({kind:'security_review',text})});
   const d=await r.json().catch(()=>({}));
-  if(r.status===503){status.textContent='سرویس فعال است، اما کلید Gemini هنوز در Cloudflare تنظیم نشده است.';throw new Error('برای فعال‌سازی، مدیر Worker باید GEMINI_API_KEY را به‌عنوان Secret ثبت کند.');}
+  if(r.status===503){status.textContent='سرویس فعال است، اما کلید Gemini هنوز در Cloudflare تنظیم نشده است.';throw new Error('کلید GEMINI_API_KEY در Worker تنظیم نشده است.');}
   if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست تحلیل ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
-  out.textContent=(d.analysis||'پاسخ قابل‌خواندن دریافت نشد.')+'\n\nمدل: '+(d.model||'Gemini Flash')+'\nاین نتیجه تشخیصی قطعی نیست.';
+  if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ متنی قابل‌نمایش از Gemini دریافت نشد.');
+  out.textContent=d.analysis+'\n\nمدل: '+(d.model||'Gemini Flash')+'\nاین نتیجه تشخیصی قطعی نیست.';
   status.textContent='تحلیل از طریق سرویس Gemini دریافت شد.';
   audit('تحلیل هوش مصنوعی','تحلیل متنی',text.slice(0,160));
- }catch(e){out.textContent='تحلیل هوش مصنوعی در دسترس نیست: '+e.message+'\nاز بررسی محلی و فیدهای تهدید استفاده کن.';}
- finally{button.disabled=false;}
+ }catch(e){
+  const reason=e&&e.name==='AbortError'?'مهلت ۴۵ ثانیه‌ای تمام شد؛ پاسخ Gemini یا Worker به‌موقع نرسید.':(e.message||'خطای شبکه');
+  status.textContent='تحلیل Gemini ناموفق بود؛ بررسی محلی همچنان در دسترس است.';
+  out.textContent='تحلیل هوش مصنوعی در دسترس نیست: '+reason+'\nاز بررسی محلی و فیدهای تهدید استفاده کن.';
+ }finally{clearTimeout(timeout);button.disabled=false;}
 }
 function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:\n• '+hits.join('\n• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'\nسطح غربالگری: '+level+'\nاین ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
 
