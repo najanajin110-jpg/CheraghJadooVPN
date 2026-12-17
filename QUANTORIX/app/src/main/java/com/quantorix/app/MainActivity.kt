@@ -161,8 +161,8 @@ private fun HomeScreen(
                 Text("مرکز فرمان امنیت", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    MetricCard("۱", "قابلیت فعال", Lime, Modifier.weight(1f))
-                    MetricCard("۴", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
+                    MetricCard("۲", "قابلیت فعال", Lime, Modifier.weight(1f))
+                    MetricCard("۳", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
                     MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +176,7 @@ private fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن مشکوک به‌صورت محلی", "فعال", Lime)
             ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن", "در انتظار توسعه", Orange)
-            ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شده", "در انتظار توسعه", Purple)
+            ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
             ModuleRow("محافظت پساکوانتومی", "آماده‌سازی الگوریتم‌ها و مدیریت کلید", "در انتظار توسعه", Cyan)
             ModuleRow("پیام‌رسان امن", "رمزگذاری سرتاسری ارتباطات", "در انتظار توسعه", Pink)
         }
@@ -262,8 +262,7 @@ private fun DeviceSecurityScreen() {
         SettingsShortcutButton("دسترسی‌پذیری", Settings.ACTION_ACCESSIBILITY_SETTINGS)
         SettingsShortcutButton("تنظیمات VPN", Settings.ACTION_VPN_SETTINGS)
         SettingsShortcutButton("مدیریت برنامه‌ها", Settings.ACTION_APPLICATION_SETTINGS)
-        SettingsShortcutButton("مدیران دستگاه", Settings.ACTION_DEVICE_ADMIN_SETTINGS)
-
+        
         SectionTitle("مجوزهای خود QUANTORIX", "شفافیت دسترسی‌ها")
         if (declaredPermissions.isEmpty()) {
             ModuleRow(
