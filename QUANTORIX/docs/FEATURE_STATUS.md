@@ -1,16 +1,19 @@
-# Feature status
+# وضعیت قابلیت‌های QUANTORIX
 
-| Feature | Status |
+| قابلیت | وضعیت واقعی |
 |---|---|
-| Compose dashboard | Prototype code added |
-| User-submitted text heuristic | Implemented locally |
-| URL reputation lookup | Not implemented |
-| Background protection | Not implemented |
-| Device-wide scanning | Not implemented |
-| VPN / firewall | Not implemented |
-| Encrypted vault | Not implemented |
-| End-to-end messenger | Not implemented |
-| Post-quantum cryptography | Not implemented |
-| Build and device testing | Not yet verified |
+| رابط فارسی راست‌چین | پیاده‌سازی شده |
+| منوهای خانه، شبکه، رادار، حریم خصوصی و تنظیمات | قابل پیمایش؛ محتوای بعضی بخش‌ها هنوز اطلاعاتی است |
+| تحلیل آفلاین متن مشکوک | پیاده‌سازی شده؛ heuristic و غیرقطعی |
+| صندوق امن یک یادداشت | پیاده‌سازی اولیه با AES-256-GCM و Android Keystore؛ نیازمند آزمون روی دستگاه |
+| بررسی اعتبار و شهرت URL | پیاده‌سازی نشده |
+| محافظت بلادرنگ و پایش پس‌زمینه | پیاده‌سازی نشده |
+| اسکن دستگاه و ضدجاسوس‌افزار | پیاده‌سازی نشده؛ اندروید محدودیت‌های دسترسی دارد |
+| VPN و فایروال | پیاده‌سازی نشده |
+| پیام‌رسان سرتاسری | پیاده‌سازی نشده |
+| رمزنگاری پساکوانتومی | پیاده‌سازی نشده |
+| رادار RF و حسگرها | پیاده‌سازی نشده؛ وابسته به سخت‌افزار و مجوز |
+| ضدسرقت | پیاده‌سازی نشده |
+| تست روی دستگاه فیزیکی | انجام نشده |
 
-Do not describe unimplemented items as active protection.
+**هشدار:** فقط مواردی که واقعاً پیاده‌سازی شده‌اند فعال اعلام می‌شوند. صندوق امن فعلاً یک یادداشت محلی است و جایگزین مدیریت رمزهای عبور یا پشتیبان رمزگذاری‌شده نیست.

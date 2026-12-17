@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -100,16 +101,7 @@ private fun QuantorixApp() {
                                     ModuleInfo("هشدار حسگرها", "هیچ پایش حسگر یا فعالیت پس‌زمینه‌ای فعال نیست", "پیاده‌سازی نشده", TextMuted)
                                 )
                             )
-                            AppTab.PRIVACY -> ModuleScreen(
-                                "حریم خصوصی",
-                                "ابزارهای حفاظت از داده‌های شخصی",
-                                listOf(
-                                    ModuleInfo("صندوق رمزنگاری‌شده", "ذخیره‌سازی امن فایل با مدیریت کلید", "پیاده‌سازی نشده", TextMuted),
-                                    ModuleInfo("ضد جاسوس‌افزار", "تشخیص برنامه‌های مزاحم و پایش مجوزها", "پیاده‌سازی نشده", TextMuted),
-                                    ModuleInfo("پیام‌رسان رمزگذاری‌شده", "ارتباط سرتاسری؛ هنوز پیاده‌سازی نشده", "پیاده‌سازی نشده", TextMuted),
-                                    ModuleInfo("حالت شبح", "کنترل ردپای دیجیتال؛ هنوز پیاده‌سازی نشده", "پیاده‌سازی نشده", TextMuted)
-                                )
-                            )
+                            AppTab.PRIVACY -> VaultScreen()
                             AppTab.SETTINGS -> ModuleScreen(
                                 "تنظیمات",
                                 "تنظیمات برنامه و شفافیت امنیتی",
@@ -229,6 +221,91 @@ private fun HomeScreen(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun VaultScreen() {
+    val context = LocalContext.current
+    var secretText by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("صندوق هنوز آزمایش نشده است.") }
+    var hasSavedData by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("صندوق امن", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("یادداشت‌ها در حافظهٔ داخلی برنامه و با کلید AES-256 در Android Keystore رمزگذاری می‌شوند.", color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Purple)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("یادداشت محرمانه", color = TextMain, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = secretText,
+                    onValueChange = { secretText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 5,
+                    placeholder = { Text("متن محرمانه را اینجا بنویس…", color = TextMuted) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        unfocusedBorderColor = Border,
+                        focusedTextColor = TextMain,
+                        unfocusedTextColor = TextMain,
+                        cursorColor = Cyan
+                    )
+                )
+                Button(
+                    onClick = {
+                        status = try {
+                            require(secretText.isNotBlank()) { "ابتدا متنی وارد کن." }
+                            VaultStore.save(context, secretText)
+                            hasSavedData = true
+                            "یادداشت به‌صورت رمزگذاری‌شده ذخیره شد."
+                        } catch (error: Exception) {
+                            "ذخیره انجام نشد: ${error.localizedMessage ?: "خطای نامشخص"}"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                ) { Text("ذخیرهٔ رمزگذاری‌شده") }
+                OutlinedButton(
+                    onClick = {
+                        status = try {
+                            val loaded = VaultStore.load(context)
+                            if (loaded == null) {
+                                hasSavedData = false
+                                "یادداشتی در صندوق وجود ندارد."
+                            } else {
+                                secretText = loaded
+                                hasSavedData = true
+                                "یادداشت رمزگشایی و بارگذاری شد."
+                            }
+                        } catch (error: Exception) {
+                            "خواندن ممکن نشد؛ کلید یا داده ممکن است در دسترس نباشد."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("بازکردن یادداشت ذخیره‌شده") }
+                OutlinedButton(
+                    onClick = {
+                        status = try {
+                            VaultStore.delete(context)
+                            secretText = ""
+                            hasSavedData = false
+                            "دادهٔ صندوق و کلید رمزنگاری حذف شدند."
+                        } catch (error: Exception) {
+                            "حذف کامل نشد: ${error.localizedMessage ?: "خطای نامشخص"}"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF7078))
+                ) { Text("حذف یادداشت و کلید") }
+                Text(status, color = if (status.contains("نشد") || status.contains("ممکن")) Orange else Lime, fontSize = 12.sp)
+            }
+        }
+        Text("نکته: این نسخه فقط یک یادداشت محلی را نگه می‌دارد؛ همگام‌سازی ابری، بازیابی کلید و قفل جداگانه با گذرواژه هنوز وجود ندارد. حذف دادهٔ برنامه یا پاک‌شدن کلید می‌تواند بازیابی را ناممکن کند.", color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp)
     }
 }
 
