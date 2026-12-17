@@ -12,6 +12,10 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.telephony.TelephonyManager;
+import android.telephony.TelephonyCallback;
+import android.telephony.TelephonyDisplayInfo;
 import android.provider.Settings;
 import android.content.pm.PackageInfo;
 import android.content.pm.ApplicationInfo;
@@ -22,6 +26,9 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -41,6 +48,7 @@ public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
     private static final int VPN_REQUEST = 1002;
     private static final int SMS_PERMISSION_REQUEST = 2091;
+    private static final int PHONE_STATE_PERMISSION_REQUEST = 2094;
     private static final int CALL_SCREENING_REQUEST = 2092;
     private static final String KEY_ALIAS = "NovaShieldLocalVaultKey";
     private static final String PREFS = "novashield_local";
@@ -56,7 +64,13 @@ public class MainActivity extends Activity {
     };
     private boolean dnsReceiverRegistered = false;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // Keep long APK scans from blocking unrelated native actions.
+    private static final ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
     private WebView webView;
+    private SpeechRecognizer voiceRecognizer;
+    private static final int VOICE_PERMISSION_REQUEST = 2093;
+    private NovaTelephonyCallback telephonyCallback;
+    private volatile String telephonyDisplayNetwork = "";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -167,7 +181,81 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == 2090 || requestCode == SMS_PERMISSION_REQUEST || requestCode == PHONE_STATE_PERMISSION_REQUEST) refreshPermissionStatus();
+        if (requestCode == PHONE_STATE_PERMISSION_REQUEST && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(new NativeTools().deviceTelemetry()) + ");"); }
+        if (requestCode == VOICE_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginVoiceRecognition();
+            else sendJs("onVoiceError('مجوز میکروفون داده نشد. برای فرمان صوتی باید خودت اجازه بدهی.');");
+        }
+    }
+
+    private final class NovaTelephonyCallback extends TelephonyCallback implements TelephonyCallback.DisplayInfoListener {
+        @Override public void onDisplayInfoChanged(TelephonyDisplayInfo info) {
+            if (info == null) return;
+            int override = info.getOverrideNetworkType();
+            if (override == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA
+                    || override == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED) telephonyDisplayNetwork = "5G (NR-NSA)";
+            else telephonyDisplayNetwork = "";
+        }
+    }
+
+    private void registerTelephonyDisplayCallback() {
+        if (Build.VERSION.SDK_INT < 31 || checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
+            if (tm != null && telephonyCallback == null) {
+                telephonyCallback = new NovaTelephonyCallback();
+                tm.registerTelephonyCallback(getMainExecutor(), telephonyCallback);
+            }
+        } catch (RuntimeException ignored) {}
+    }
+
+    private void beginVoiceRecognition() {
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                sendJs("onVoiceError('سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.');");
+                return;
+            }
+            stopVoiceRecognition();
+            voiceRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            voiceRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) { sendJs("onVoiceStatus('آماده‌ام؛ فرمان را بگو.');"); }
+                @Override public void onBeginningOfSpeech() { sendJs("onVoiceStatus('در حال تشخیص فرمان…');"); }
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { sendJs("onVoiceStatus('در حال پردازش فرمان…');"); }
+                @Override public void onError(int error) {
+                    stopVoiceRecognition();
+                    sendJs("onVoiceError('تشخیص گفتار پایان یافت یا موفق نبود. دوباره تلاش کن.');");
+                }
+                @Override public void onResults(Bundle results) {
+                    java.util.ArrayList<String> matches = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String phrase = matches == null || matches.isEmpty() ? "" : matches.get(0);
+                    stopVoiceRecognition();
+                    sendJs("onVoiceResult(" + JSONObject.quote(phrase) + ");");
+                }
+                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            voiceRecognizer.startListening(intent);
+            sendJs("onVoiceStatus('میکروفون فقط برای همین فرمان فعال است.');");
+        } catch (Exception e) {
+            stopVoiceRecognition();
+            sendJs("onVoiceError('راه‌اندازی تشخیص گفتار ممکن نشد.');");
+        }
+    }
+
+    private void stopVoiceRecognition() {
+        if (voiceRecognizer != null) {
+            try { voiceRecognizer.cancel(); } catch (Exception ignored) {}
+            try { voiceRecognizer.destroy(); } catch (Exception ignored) {}
+            voiceRecognizer = null;
+        }
     }
 
     private static String sha256File(String path) {
@@ -206,6 +294,16 @@ public class MainActivity extends Activity {
     }
 
     private final class NativeTools {
+        @JavascriptInterface public void startVoiceRecognition() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION_REQUEST);
+                    return;
+                }
+                beginVoiceRecognition();
+            });
+        }
+        @JavascriptInterface public void cancelVoiceRecognition() { runOnUiThread(() -> stopVoiceRecognition()); }
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
                 Intent consent = android.net.VpnService.prepare(MainActivity.this);
@@ -322,7 +420,61 @@ public class MainActivity extends Activity {
             sendJs("onSecurityAlertsLoaded('[]');");
         }
 
-        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, MonitorService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); sendJs("onMonitorState(true);"); }); }
+        @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(MainActivity.this, MonitorService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                sendJs("onMonitorState(true);");
+            } catch (Exception e) { sendJs("onMonitorState(false);msg('شروع پایش پس‌زمینه ممکن نشد؛ مجوز اعلان‌ها و محدودیت‌های باتری را بررسی کن.');"); }
+        }); }
+        @JavascriptInterface public void requestPhoneStatePermission() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.READ_PHONE_STATE"}, PHONE_STATE_PERMISSION_REQUEST);
+                else { registerTelephonyDisplayCallback(); sendJs("onDeviceTelemetry(" + JSONObject.quote(deviceTelemetry()) + ");"); }
+            });
+        }
+        @JavascriptInterface public String deviceTelemetry() {
+            JSONObject out = new JSONObject();
+            try {
+                ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                Network n = cm == null ? null : cm.getActiveNetwork();
+                NetworkCapabilities caps = n == null || cm == null ? null : cm.getNetworkCapabilities(n);
+                out.put("network", caps == null ? "بدون اتصال فعال" :
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" :
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "داده همراه" : "شبکه دیگر");
+                String mobile = "برای تشخیص نوع شبکه همراه، اجازه تلفن لازم است.";
+                if (checkSelfPermission("android.permission.READ_PHONE_STATE") == PackageManager.PERMISSION_GRANTED) {
+                    TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
+                    if (tm != null) {
+                        int type = Build.VERSION.SDK_INT >= 24 ? tm.getDataNetworkType() : tm.getNetworkType();
+                        if (!telephonyDisplayNetwork.isEmpty()) mobile = telephonyDisplayNetwork;
+                        else if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) mobile = "5G (NR-SA)";
+                        else if (type == TelephonyManager.NETWORK_TYPE_LTE) mobile = "4G LTE";
+                        else if (type == TelephonyManager.NETWORK_TYPE_HSPAP || type == TelephonyManager.NETWORK_TYPE_HSPA) mobile = "3G HSPA";
+                        else if (type == TelephonyManager.NETWORK_TYPE_EDGE || type == TelephonyManager.NETWORK_TYPE_GPRS) mobile = "2G";
+                        else mobile = "نوع شبکه همراه: " + type;
+                    }
+                }
+                out.put("mobileNetwork", mobile);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    PowerManager pm = (PowerManager)getSystemService(POWER_SERVICE);
+                    int t = pm == null ? 0 : pm.getCurrentThermalStatus();
+                    String[] levels = {"عادی","خفیف","متوسط","شدید","بحرانی","اضطراری","خاموشی"};
+                    out.put("thermal", levels[Math.max(0, Math.min(t, levels.length - 1))]);
+                    out.put("thermalApi", true);
+                } else {
+                    out.put("thermal", "API حرارتی دستگاه در این نسخه اندروید موجود نیست");
+                    out.put("thermalApi", false);
+                }
+                Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (battery != null && battery.hasExtra("temperature"))
+                    out.put("batteryTempC", battery.getIntExtra("temperature", -1) / 10.0);
+                else out.put("batteryTempC", JSONObject.NULL);
+                out.put("androidApi", Build.VERSION.SDK_INT);
+            } catch (Exception e) { try { out.put("error", "اطلاعات کامل دستگاه در دسترس نیست"); } catch (Exception ignored) {} }
+            return out.toString();
+        }
         @JavascriptInterface public void stopMonitoring() { runOnUiThread(() -> { stopService(new Intent(MainActivity.this, MonitorService.class)); sendJs("onMonitorState(false);"); }); }
         @JavascriptInterface public void inspectFile() {
             runOnUiThread(() -> {
@@ -428,14 +580,66 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        private String scanCacheKey(PackageInfo info, java.io.File apk) {
+            return "apk_" + Integer.toHexString((info.packageName + "|" + apk.getAbsolutePath()).hashCode());
+        }
+
+        private String scanFingerprint(PackageInfo info, java.io.File apk) {
+            return info.packageName + "|" + info.lastUpdateTime + "|" + apk.length() + "|" + apk.lastModified();
+        }
+
+        private ThreatScanner.Result readCachedScan(PackageInfo info, java.io.File apk) {
+            try {
+                android.content.SharedPreferences cache = getSharedPreferences("novashield_scan_cache", MODE_PRIVATE);
+                JSONObject saved = new JSONObject(cache.getString(scanCacheKey(info, apk), "{}"));
+                if (!scanFingerprint(info, apk).equals(saved.optString("fingerprint"))) return null;
+                JSONArray values = saved.optJSONArray("findings");
+                java.util.List<String> findings = new java.util.ArrayList<>();
+                if (values != null) for (int i = 0; i < values.length(); i++) findings.add(values.optString(i));
+                return new ThreatScanner.Result(saved.optInt("score"), saved.optString("verdict"),
+                        findings, saved.optString("sha256"));
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+
+        private void writeCachedScan(PackageInfo info, java.io.File apk, ThreatScanner.Result result) {
+            try {
+                android.content.SharedPreferences cache = getSharedPreferences("novashield_scan_cache", MODE_PRIVATE);
+                if (cache.getAll().size() > 400) cache.edit().clear().apply();
+                JSONObject saved = new JSONObject();
+                saved.put("fingerprint", scanFingerprint(info, apk));
+                saved.put("score", result.score);
+                saved.put("verdict", result.verdict);
+                saved.put("sha256", result.sha256);
+                JSONArray values = new JSONArray();
+                for (String finding : result.findings) values.put(finding);
+                saved.put("findings", values);
+                cache.edit().putString(scanCacheKey(info, apk), saved.toString()).apply();
+            } catch (Exception ignored) {
+                // A cache write failure must never affect scan results.
+            }
+        }
+
+        private void sendScanProgress(int done, int total, String label) {
+            String safe = label == null ? "" : label;
+            String encoded = Base64.encodeToString(safe.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+            sendJs("onInstalledThreatProgress(" + done + "," + total + ",decodeBase64Utf8(atob('" + encoded + "')));");
+        }
+
         @JavascriptInterface public void scanInstalledThreats() {
-            executor.execute(() -> {
+            scanExecutor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 try {
                     int scannedApks = 0;
                     java.util.List<PackageInfo> packages = getPackageManager().getInstalledPackages(
                             PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS);
+                    int totalVisible = 0;
+                    for (PackageInfo candidate : packages) {
+                        if (candidate.applicationInfo != null && (candidate.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0) totalVisible++;
+                    }
+                    sendScanProgress(0, totalVisible, "آماده‌سازی فهرست برنامه‌ها");
                     for (PackageInfo pi : packages) {
                         if (pi.applicationInfo == null || (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
                         java.util.List<String> apkPaths = new java.util.ArrayList<>();
@@ -443,11 +647,24 @@ public class MainActivity extends Activity {
                         if (pi.applicationInfo.splitSourceDirs != null) {
                             java.util.Collections.addAll(apkPaths, pi.applicationInfo.splitSourceDirs);
                         }
-                        if (apkPaths.isEmpty()) { errors++; continue; }
+                        if (apkPaths.isEmpty()) {
+                            errors++;
+                            scanned++;
+                            sendScanProgress(scanned, totalVisible, "مسیر APK برای " + pi.packageName + " در دسترس نیست");
+                            continue;
+                        }
                         boolean packageReported = false;
                         for (String apkPath : apkPaths) {
+                            sendScanProgress(scanned, totalVisible,
+                                    "در حال بررسی " + getPackageManager().getApplicationLabel(pi.applicationInfo)
+                                            + " / " + new java.io.File(apkPath).getName());
                             try {
-                                ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
+                                java.io.File apkFile = new java.io.File(apkPath);
+                                ThreatScanner.Result result = readCachedScan(pi, apkFile);
+                                if (result == null) {
+                                    result = ThreatScanner.scan(apkFile, pi);
+                                    writeCachedScan(pi, apkFile, result);
+                                }
                                 scannedApks++;
                                 boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
                                 if (knownMalware) knownMatches++;
@@ -467,6 +684,7 @@ public class MainActivity extends Activity {
                             } catch (Exception e) { errors++; }
                         }
                         scanned++;
+                        sendScanProgress(scanned, totalVisible, getPackageManager().getApplicationLabel(pi.applicationInfo).toString());
                     }
                     report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
                             + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
@@ -651,7 +869,9 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        stopVoiceRecognition();
         if (dnsReceiverRegistered) { try { unregisterReceiver(dnsStateReceiver); } catch (Exception ignored) {} dnsReceiverRegistered = false; }
+        if (Build.VERSION.SDK_INT >= 31 && telephonyCallback != null) { try { ((TelephonyManager)getSystemService(TELEPHONY_SERVICE)).unregisterTelephonyCallback(telephonyCallback); } catch (Exception ignored) {} telephonyCallback = null; }
         if (webView != null) { webView.removeJavascriptInterface("NovaNative"); webView.destroy(); webView = null; }
         super.onDestroy();
     }

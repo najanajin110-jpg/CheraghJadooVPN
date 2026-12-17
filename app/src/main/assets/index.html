@@ -53,8 +53,64 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:flex;flex-wrap:nowrap}.right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.wrap{padding:7px}.top{padding:12px}.hero{grid-template-columns:1fr;min-height:520px;padding:15px}.hero:after{top:12px;left:12px;font-size:8px}.orbzone{grid-row:1;min-height:270px}.planet{width:218px;height:218px}.orbzone:before{width:260px;height:260px}.heroCopy{grid-row:2}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.right{grid-template-columns:1fr 1fr}.module{min-height:110px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* NovaShield performance profile: keep the neon look without costly continuous effects. */
+.orbzone{filter:none!important}
+.orbzone:before{animation:none!important;box-shadow:none!important}
+.planet{animation:none!important;box-shadow:inset -18px -14px 28px #01020a,0 0 20px #23d8ff55!important}
+.planet:before,.planet:after{box-shadow:0 0 8px #22eaff55!important}
+.top,.panel,.side{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.panel,.side{box-shadow:inset 0 0 10px #1763a510,0 3px 12px #0006!important}
+.logo,.chip,.smart,.toast{box-shadow:0 0 8px #22eaff22!important}
+.module,.nav,.action{transition:none!important}
+.module:hover,.nav:hover,.action:hover{transform:none!important;box-shadow:none!important}
+</style><style>
+/* NovaShield 3.5 — cinematic quantum command bridge */
+#novaStage{min-height:570px;margin:14px 0 16px;padding:20px 14px 18px;border:1px solid #53edff99;border-radius:26px;isolation:isolate;background:radial-gradient(ellipse at 50% 52%,#173b7d 0%,#0b1c42 38%,#050b20 72%,#02040d 100%);box-shadow:inset 0 0 80px #27dfff24,0 0 40px #176dff44;perspective:900px}
+#novaStage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 53%,transparent 0 24%,#050b1b66 61%,#02040ddd 100%),radial-gradient(#c9faff 1px,transparent 1.6px),radial-gradient(#8d9dff 1px,transparent 1.5px);background-size:auto,71px 71px,113px 113px;background-position:center,0 0,29px 41px;animation:novaStars 28s linear infinite}
+#novaStage:after{content:"";position:absolute;z-index:-1;left:-12%;right:-12%;bottom:8%;height:28%;border-radius:50%;border:1px solid #42dfff55;box-shadow:0 0 25px #20cfff33,inset 0 0 24px #20cfff22;transform:rotateX(68deg);background:repeating-linear-gradient(90deg,transparent 0 46px,#36dfff16 47px 48px),repeating-linear-gradient(0deg,transparent 0 30px,#36dfff16 31px 32px)}
+#novaStage .stageTitle{font-size:12px;letter-spacing:2.5px;text-shadow:0 0 16px #36eaff;direction:ltr}
+#novaStage .stageTitle:after{content:"  /  مرکز فرماندهی کوانتومی";direction:rtl;color:#ffce83;letter-spacing:0}
+#novaStage .cosmos-earth{position:absolute;z-index:0;top:82px;left:50%;width:clamp(210px,34vw,370px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 30% 26%,#eaffff 0 2%,#7ceaff 5%,#2779c9 20%,#123c80 43%,#07142f 70%);box-shadow:inset -35px -24px 48px #010817,0 0 24px #3deaff,0 0 75px #287bff99,0 0 130px #7555ff55;opacity:.86}
+#novaStage .cosmos-earth:before{content:"";position:absolute;inset:-13px -28px;border:2px solid #5beaff;border-radius:50%;transform:rotate(-18deg) scaleY(.34);box-shadow:0 0 18px #3deaff}
+#novaStage .cosmos-earth:after{content:"";position:absolute;inset:-28px -45px;border:1px solid #b48aff;border-radius:50%;transform:rotate(22deg) scaleY(.39);box-shadow:0 0 22px #8e6dff}
+#novaStage .cosmos-ship{position:absolute;z-index:1;top:28%;width:76px;height:15px;border-radius:80% 18% 70% 20%;background:linear-gradient(180deg,#eaffff,#4b9dc9 42%,#182c64);border:1px solid #8df5ff;box-shadow:0 0 14px #37eaff;transform:rotate(-12deg);animation:novaShip 13s ease-in-out infinite}
+#novaStage .cosmos-ship:after{content:"";position:absolute;right:60px;top:6px;width:62px;height:3px;background:linear-gradient(90deg,transparent,#51dfff);filter:blur(2px)}
+#novaStage .ship-two{top:39%;left:13%;width:49px;transform:rotate(15deg) scale(.8);animation-delay:-6s}
+#novaStage #novaRobot{z-index:3;width:190px;height:245px;margin:32px auto 0;transform:translateZ(65px);filter:drop-shadow(0 0 24px #39dfffbb)}
+#novaRobot .head{left:57px;width:78px;height:66px;border-radius:24px 24px 19px 19px;background:linear-gradient(145deg,#fff,#a9d8e9 23%,#345d8d 54%,#101b43 85%);box-shadow:inset -9px -8px 18px #07142c,0 0 26px #3deaffaa}
+#novaRobot .visor{top:26px;left:66px;width:60px;height:23px;background:linear-gradient(90deg,#071d48,#20eaff 50%,#a48aff);box-shadow:0 0 20px #40edff}
+#novaRobot .body{top:82px;left:50px;width:94px;height:102px;border-radius:25px 25px 30px 30px;background:linear-gradient(135deg,#f2ffff,#8dbbd0 24%,#355783 48%,#101b43 82%);box-shadow:inset -12px -10px 20px #07122c,0 0 22px #2ceaff99}
+#novaRobot .core{top:116px;left:82px;width:32px;height:32px;box-shadow:0 0 16px #43efff,0 0 42px #6c63ff}
+#novaRobot .arm{top:94px;height:83px;width:20px}
+#novaRobot .arm.left{left:27px}
+#novaRobot .arm.right{right:25px}
+#novaRobot.pointing .arm.right{transform:rotate(-78deg) translateY(3px)}
+#novaStage .quantum-core{position:relative;z-index:4;width:84px;height:84px;margin:-20px auto 4px;border-radius:50%;border:1px solid #8efaff;background:radial-gradient(circle,#fff 0 4%,#69faff 12%,#7067ff 35%,#141b65 67%,transparent 70%);box-shadow:0 0 24px #36edff,0 0 60px #7c54ff;animation:corePulse 3s ease-in-out infinite}
+#novaStage .quantum-core:before,#novaStage .quantum-core:after{content:"";position:absolute;inset:-17px -32px;border:2px solid #62edff;border-radius:50%;transform:rotate(28deg) scaleY(.38);box-shadow:0 0 15px #42eaff}
+#novaStage .quantum-core:after{inset:-25px -39px;border-color:#b78aff;transform:rotate(-34deg) scaleY(.4)}
+#novaStage .holo-grid{position:relative;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px auto 0;max-width:950px}
+#novaStage .holo-card{min-height:76px;padding:10px 7px;text-align:center;border:1px solid #52eaff99;border-radius:13px;background:linear-gradient(145deg,#0b2b50dd,#10133cdd);box-shadow:inset 0 0 20px #39dfff18,0 0 18px #22cfff25;backdrop-filter:blur(10px);color:#eafaff}
+#novaStage .holo-card b{display:block;color:#a9f6ff;font-size:12px;margin:4px}
+#novaStage .holo-card small{font-size:9px;color:#b8cbed}
+#novaStage .holo-card .hico{font-size:21px;text-shadow:0 0 15px #43eaff}
+#novaVoiceDock,#novaVoiceStatus,#novaCommandHint{z-index:5}
+#novaMic{border:1px solid #b2faff;padding:13px 28px;background:linear-gradient(110deg,#057eae,#5440b2 65%,#8a39aa);box-shadow:0 0 25px #22dfff77, inset 0 0 15px #fff2}
+#novaVoiceStatus{color:#d5faff;font-size:12px}
+#novaCommandHint{color:#a7c7ec}
+#novaStage .stage-foot{position:relative;z-index:4;text-align:center;margin-top:8px;color:#8ab9e8;font-size:9px;letter-spacing:1px}
+@keyframes novaShip{0%,100%{translate:-18px 0}50%{translate:30px -12px}}
+@media(max-width:900px){#novaStage{min-height:550px}.cosmos-earth{top:100px!important}.holo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:520px){#novaStage{min-height:640px;padding:14px 9px}.cosmos-earth{top:115px!important;width:250px!important}.cosmos-ship{top:22%!important}.ship-two{top:36%!important}.holo-grid{gap:6px;margin-top:8px}.holo-card{min-height:72px!important;padding:7px 4px!important}.holo-card b{font-size:11px!important}.holo-card small{font-size:8px!important}#novaStage #novaRobot{margin-top:54px;transform:scale(.88)}#novaStage .quantum-core{margin-top:-26px}}
+</style><style>
+#appInventory .scan-head{display:flex;justify-content:space-between;align-items:center;color:#bffaff;margin-bottom:12px}
+#appInventory .scan-head strong{font-size:25px;color:#43f5ff;text-shadow:0 0 15px #43f5ff88}
+#appInventory .scan-track{height:13px;border:1px solid #53edff88;border-radius:20px;background:#030a1b;overflow:hidden;box-shadow:inset 0 0 10px #000}
+#appInventory .scan-track i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#19aaff,#54fff0,#b48aff);box-shadow:0 0 18px #42efff;transition:width .25s}
+#appInventory .scan-current,#appInventory .scan-counts{margin-top:9px;color:#d4eaff;font-size:12px}
+#appInventory .scan-disclaimer{margin-top:12px;padding:9px;border:1px solid #d5a64a55;border-radius:9px;color:#e8c98c;font-size:10px;line-height:1.8}
+.nova-target{scroll-margin:20px}
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۴.۰</div></header>
+<header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۵.۱</div></header>
 <div class="layout"><aside class="side"><button class="nav active" onclick="goDashboard()">⌂ &nbsp; داشبورد</button><button class="nav" onclick="inspectFile()">⌕ &nbsp; بررسی APK و مجوزها</button><button class="nav" onclick="openSettings()">⚙ &nbsp; مجوزهای برنامه</button><button class="nav" onclick="networkCheck()">⌁ &nbsp; وضعیت شبکه</button><button class="nav" onclick="openSecurityAlerts()">⚠ &nbsp; هشدارها و گزارش‌ها</button><button class="nav" onclick="document.getElementById('vault').scrollIntoView()">▣ &nbsp; گاوصندوق امن</button><button class="nav" onclick="document.getElementById('tools').scrollIntoView()">✧ &nbsp; ابزارهای پیشرفته</button></aside>
 <main class="main"><section class="panel hero"><div class="heroCopy"><div class="eyebrow">وضعیت ابزارهای امنیتی محلی</div><div class="score">HYBRID</div><div class="green">هسته محلی آماده • قابلیت‌های اختیاری با اجازه کاربر</div><ul class="checks"><li>غربالگری ایستای APK</li><li>تحلیل ایستای APK و امضا</li><li>بررسی پیوند با فید تهدید</li><li>فایروال DNS با اجازه VPN</li></ul><div class="actions"><button class="action primary" onclick="inspectFile()">بررسی APK و مجوزها</button><button class="action" onclick="openSettings()">تنظیمات و مجوزها</button></div><div class="result" id="scanResult">برای شروع یکی از ابزارها را انتخاب کن.</div><div class="actions"><button class="action" id="lookupSelectedHashButton" style="display:none" onclick="lookupSelectedHash()">جست‌وجوی دقیق SHA-256 در کل فهرست MalwareBazaar</button></div><div class="result" id="hashLookupResult" style="display:none"></div></div><div class="orbzone"><div class="planet"><div class="shield">⬡</div></div><div class="smart">محافظ محلی NovaShield<small>ابزارهای واقعی در محدوده مجاز برنامه</small></div></div></section>
 <section class="cards">
@@ -98,11 +154,11 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 </div>
 <div class="result" id="appInventory">برای شروع، غربالگری ایستای برنامه‌های قابل مشاهده را اجرا کن.</div>
 </section>
-<section class="panel advanced" id="linkGuard"><div class="title">محافظ پیوندها — بررسی پیش از بازکردن</div><div class="note">پیوند را اینجا وارد کن یا از پیام‌رسان/مرورگر گزینهٔ اشتراک‌گذاری و سپس NovaShield را بزن. بررسی خودکار فقط برای پیوندی انجام می‌شود که اینجا وارد یا از برنامهٔ مبدأ با گزینهٔ اشتراک‌گذاری به NovaShield فرستاده شود. پیوندهای شناخته‌شدهٔ مخرب مسدود می‌شوند؛ پیوندهای ناشناخته تضمین سلامت ندارند.</div><input id="linkToInspect" type="url" inputmode="url" placeholder="https://example.com" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="inspectLinkNow()">بررسی پیوند</button></div><div id="linkVerdict" class="result">هنوز پیوندی بررسی نشده است. برای بررسی، نشانی را وارد کن یا از گزینهٔ اشتراک‌گذاری برنامهٔ مبدأ، NovaShield را انتخاب کن.</div></section><section class="panel advanced" id="securityAlerts"><div class="title">مرکز هشدارها و بررسی مستقیم</div><div class="note">هر هشدار را باز کن تا برنامه منبع، نشانه‌های تشخیص و تنظیمات همان برنامه را ببینی. تشخیص متنی قطعی نیست؛ پیش از حذف یا مسدودسازی، جزئیات را بررسی کن.</div><div class="actions"><button class="action primary" onclick="refreshSecurityAlerts()">به‌روزرسانی هشدارها</button><button class="action" onclick="scanApps()">اسکن برنامه‌های نصب‌شده</button><button class="action" onclick="clearSecurityAlerts()">پاک‌کردن گزارش‌ها</button></div><div id="securityAlertList" class="result">در حال بارگذاری هشدارها…</div></section><section class="panel advanced" id="threatIntel"><div class="title">پایگاه اطلاعات تهدید معتبر (abuse.ch)</div><div class="note">این بخش با کلید شخصی abuse.ch، فهرست تشخیص‌های برچسب‌خورده هفت روز اخیر و آخرین نمونه‌های MalwareBazaar و دامنه‌های توزیع بدافزار URLhaus را دریافت می‌کند. کلید فقط روی دستگاه و با Android Keystore رمزگذاری می‌شود؛ آن را در چت یا مخزن کد وارد نکن.</div><input id="threatIntelKey" type="password" autocomplete="off" placeholder="کلید Auth-Key حساب abuse.ch" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="saveThreatIntelKey()">ذخیره امن کلید</button><button class="action" onclick="refreshThreatIntel()">به‌روزرسانی پایگاه‌ها</button></div><div class="result" id="threatIntelStatus">هنوز پایگاه اطلاعات تهدید دریافت نشده است. برای دریافت به‌روزرسانی، کلید معتبر لازم است.</div></section>
+<section class="panel advanced" id="linkGuard"><div class="title">محافظ پیوندها — بررسی پیش از بازکردن</div><div class="note">پیوند را اینجا وارد کن یا از پیام‌رسان/مرورگر گزینهٔ اشتراک‌گذاری و سپس NovaShield را بزن. بررسی خودکار فقط برای پیوندی انجام می‌شود که اینجا وارد یا از برنامهٔ مبدأ با گزینهٔ اشتراک‌گذاری به NovaShield فرستاده شود. پیوندهای شناخته‌شدهٔ مخرب مسدود می‌شوند؛ پیوندهای ناشناخته تضمین سلامت ندارند.</div><input id="linkToInspect" type="url" inputmode="url" placeholder="https://example.com" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="inspectLinkNow()">بررسی پیوند</button></div><div id="linkVerdict" class="result">هنوز پیوندی بررسی نشده است. برای بررسی، نشانی را وارد کن یا از گزینهٔ اشتراک‌گذاری برنامهٔ مبدأ، NovaShield را انتخاب کن.</div></section><section class="panel advanced" id="geminiAssistant"><div class="title">تحلیل‌گر هوشمند NovaShield — Gemini Flash</div><div class="note">این قابلیت فقط متن واردشده را با فشردن دکمه از طریق Cloudflare به سرویس بیرونی Google Gemini می‌فرستد. رمز عبور، کد تأیید، اطلاعات بانکی یا داده‌های شخصی را وارد نکن. هیچ فایل APK یا داده خصوصی برنامه‌ها ارسال نمی‌شود. نتیجه کمکی است و جایگزین اسکن محلی یا تأیید قطعی امنیت نیست.</div><textarea id="geminiInput" rows="4" placeholder="پیوند، متن پیام مشکوک یا گزارش اسکن را برای تحلیل وارد کن..." style="width:100%;margin-top:9px;padding:12px;min-height:105px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"></textarea><div class="actions"><button class="action primary" id="geminiAnalyzeButton" onclick="analyzeWithGemini()">تحلیل با Gemini</button><button class="action" onclick="checkGeminiStatus()">بررسی اتصال</button><button class="action" id="geminiTestButton" onclick="testGeminiEndToEnd()">آزمایش واقعی تحلیل</button></div><div class="result" id="geminiStatus">وضعیت اتصال هنوز بررسی نشده است.</div><div class="result" id="geminiResult" style="display:none"></div></section><section class="panel advanced" id="securityAlerts"><div class="title">مرکز هشدارها و بررسی مستقیم</div><div class="note">هر هشدار را باز کن تا برنامه منبع، نشانه‌های تشخیص و تنظیمات همان برنامه را ببینی. تشخیص متنی قطعی نیست؛ پیش از حذف یا مسدودسازی، جزئیات را بررسی کن.</div><div class="actions"><button class="action primary" onclick="refreshSecurityAlerts()">به‌روزرسانی هشدارها</button><button class="action" onclick="scanApps()">اسکن برنامه‌های نصب‌شده</button><button class="action" onclick="clearSecurityAlerts()">پاک‌کردن گزارش‌ها</button></div><div id="securityAlertList" class="result">در حال بارگذاری هشدارها…</div></section><section class="panel advanced" id="threatIntel"><div class="title">پایگاه اطلاعات تهدید معتبر (abuse.ch)</div><div class="note">این بخش با کلید شخصی abuse.ch، فهرست تشخیص‌های برچسب‌خورده هفت روز اخیر و آخرین نمونه‌های MalwareBazaar و دامنه‌های توزیع بدافزار URLhaus را دریافت می‌کند. کلید فقط روی دستگاه و با Android Keystore رمزگذاری می‌شود؛ آن را در چت یا مخزن کد وارد نکن.</div><input id="threatIntelKey" type="password" autocomplete="off" placeholder="کلید Auth-Key حساب abuse.ch" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="saveThreatIntelKey()">ذخیره امن کلید</button><button class="action" onclick="refreshThreatIntel()">به‌روزرسانی پایگاه‌ها</button></div><div class="result" id="threatIntelStatus">هنوز پایگاه اطلاعات تهدید دریافت نشده است. برای دریافت به‌روزرسانی، کلید معتبر لازم است.</div></section>
 <section class="panel advanced" id="dnsGuard"><div class="title">فایروال DNS محلی</div><div class="note">با اجازهٔ صریح VPN اندروید فعال می‌شود. درخواست‌های DNS روی UDP/53 در IPv4 و IPv6 را از تونل محلی عبور می‌دهد و دامنه‌های فهرست‌شده را با پاسخ NXDOMAIN مسدود می‌کند. ترافیک عادی، HTTPS، DNS-over-HTTPS، DNS-over-TLS و اتصال مستقیم به IP را فیلتر نمی‌کند. برای توقف، دکمهٔ توقف را بزن.</div><div class="actions"><button class="action primary" onclick="startDnsGuard()">فعال‌سازی محافظ DNS</button><button class="action" onclick="stopDnsGuard()">توقف محافظ DNS</button><button class="action" onclick="refreshDnsBlocklist()">نمایش فهرست</button><button class="action" onclick="addDnsDomain()">افزودن دامنه مسدود</button></div><div class="result" id="dnsStatus">محافظ DNS خاموش است.</div><div class="result" id="dnsBlocklist">فهرست مسدودسازی خالی است.</div></section>
 <section class="panel toolbox" id="vault"><div class="title">گاوصندوق یادداشت رمزگذاری‌شده</div><textarea id="secureNote" placeholder="یادداشت شخصی خود را وارد کن..."></textarea><div class="actions"><button class="action primary" onclick="vaultSave()">ذخیره رمزگذاری‌شده</button><button class="action" onclick="vaultLoad()">بازیابی یادداشت</button></div><div class="result" id="nativeResult">کلید رمزگذاری در Android Keystore نگهداری می‌شود.</div></section>
 </main>
-<aside class="right"><section class="panel"><div class="title">وضعیت هسته امنیت</div><div class="num">3.4</div><div class="note">Hybrid • تحلیل محلی + اطلاعات تهدید به‌روز</div><div class="chart"></div><div class="note" id="auditLog">گزارش بررسی‌ها پس از استفاده اینجا ثبت می‌شود.</div></section><section class="panel"><div class="title">وضعیت شبکه</div><div class="ai" id="networkResult">برای مشاهده وضعیت اتصال لمس کن.</div><button class="action" onclick="networkCheck()">بررسی شبکه</button></section><section class="panel"><div class="title">وضعیت حریم خصوصی</div><div class="green">● کنترل دسترسی با کاربر است</div><p class="ai">پایش پس‌زمینه فقط وضعیت شبکه و رویدادهای داخلی قابل‌دسترسی را بررسی می‌کند؛ پیام‌ها و فایل‌های برنامه‌های دیگر خوانده نمی‌شوند.</p><button class="action" onclick="openSettings()">بازکردن تنظیمات برنامه</button></section></aside>
+<aside class="right"><section class="panel"><div class="title">وضعیت هسته امنیت</div><div class="num">3.5.1</div><div class="note">Hybrid • تحلیل محلی + اطلاعات تهدید به‌روز</div><div class="chart"></div><div class="note" id="auditLog">گزارش بررسی‌ها پس از استفاده اینجا ثبت می‌شود.</div></section><section class="panel"><div class="title">وضعیت شبکه و سلامت دستگاه</div><div class="ai" id="networkResult">برای مشاهده وضعیت اتصال لمس کن.</div><button class="action" onclick="networkCheck()">بررسی شبکه</button><div class="note" id="deviceTelemetryResult">وضعیت 5G، حرارت سیستم و دمای باتری پس از درخواست مجوز لازم نمایش داده می‌شود.</div><div class="actions"><button class="action primary" onclick="deviceTelemetryCheck()">بررسی 5G و دما</button></div></section><section class="panel"><div class="title">وضعیت حریم خصوصی</div><div class="green">● کنترل دسترسی با کاربر است</div><p class="ai">پایش پس‌زمینه فقط وضعیت شبکه و رویدادهای داخلی قابل‌دسترسی را بررسی می‌کند؛ پیام‌ها و فایل‌های برنامه‌های دیگر خوانده نمی‌شوند.</p><button class="action" onclick="openSettings()">بازکردن تنظیمات برنامه</button></section></aside>
 </div></div><div class="toast" id="toast"></div>
 <script>
 function decodeBase64Utf8(binary){try{return decodeURIComponent(Array.prototype.map.call(binary,c=>'%'+('0'+c.charCodeAt(0).toString(16)).slice(-2)).join(''))}catch(e){return binary}}
@@ -111,7 +167,7 @@ function result(t){document.getElementById('nativeResult').textContent=t}
 function goDashboard(){window.scrollTo({top:0,behavior:'smooth'});setActiveNav(0)}
 function setActiveNav(i){document.querySelectorAll('.nav').forEach((n,j)=>n.classList.toggle('active',j===i))}
 document.querySelectorAll('.nav').forEach((n,i)=>n.addEventListener('click',()=>setActiveNav(i)));
-function startMonitor(){if(window.NovaNative)NovaNative.startMonitoring();else msg('فقط در نسخه اندروید');} function stopMonitor(){if(window.NovaNative)NovaNative.stopMonitoring();else msg('فقط در نسخه اندروید');} function onMonitorState(on){document.getElementById('monitorStatus').textContent=on?'پایش پس‌زمینه فعال است؛ وضعیت اتصال شبکه هر ۳۰ ثانیه بررسی می‌شود. بررسی اعلان‌ها مستقل است و باید دسترسی آن را جداگانه فعال کنی.':'پایش پس‌زمینه متوقف است.';msg(on?'پایش فعال شد':'پایش متوقف شد');}
+function startMonitor(){if(window.NovaNative)NovaNative.startMonitoring();else msg('فقط در نسخه اندروید');} function stopMonitor(){if(window.NovaNative)NovaNative.stopMonitoring();else msg('فقط در نسخه اندروید');} function onMonitorState(on){document.getElementById('monitorStatus').textContent=on?'پایش پس‌زمینه فعال است؛ تغییرات شبکه و وضعیت حرارتی پشتیبانی‌شده به‌صورت رویدادمحور بررسی می‌شوند. بررسی اعلان‌ها مستقل است و باید دسترسی آن را جداگانه فعال کنی.':'پایش پس‌زمینه متوقف است.';msg(on?'پایش فعال شد':'پایش متوقف شد');}
 function saveThreatIntelKey(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}let field=document.getElementById('threatIntelKey');let key=field.value.trim();if(!key){msg('کلید را وارد کن');return;}let answer=NovaNative.saveThreatIntelKey(key);field.value='';document.getElementById('threatIntelStatus').textContent=answer;msg(answer);}
 function refreshThreatIntel(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}document.getElementById('threatIntelStatus').textContent='در حال دریافت فهرست‌های رسمی abuse.ch…';NovaNative.refreshThreatIntel();}
 function onThreatIntelUpdate(report){document.getElementById('threatIntelStatus').textContent=report;msg('فرایند به‌روزرسانی اطلاعات تهدید پایان یافت');}
@@ -135,14 +191,17 @@ function refreshSecurityAlerts(){if(window.NovaNative){try{onSecurityAlertsLoade
 function onSecurityAlertsLoaded(raw){let list=document.getElementById('securityAlertList');let items=[];try{items=typeof raw==='string'?JSON.parse(raw):raw}catch(e){}if(!items||!items.length){list.textContent='هشداری ثبت نشده است. برای بررسی برنامه‌ها، اسکن APK را اجرا کن.';return;}list.innerHTML='';items.forEach(item=>{let card=document.createElement('div');card.className='panel';card.style.cssText='padding:12px;margin:8px 0;border:1px solid #a66cff;border-radius:10px';let heading=document.createElement('b');heading.textContent=(item.app||'برنامه ناشناس')+' • '+(item.title||'اعلان مشکوک');let detail=document.createElement('div');detail.className='note';detail.textContent=(item.link?'پیوند: '+item.link+'\\nنتیجه پیوند: '+(item.linkVerdict==='malicious'?'مخربِ شناخته‌شده':item.linkVerdict==='blocked'?'در فهرست مسدودسازی':item.linkVerdict==='review'?'نیازمند احتیاط':item.linkVerdict==='unknown'?'تطبیق شناخته‌شده‌ای پیدا نشد':'بررسی‌نشده')+'\\nدامنه: '+(item.linkHost||'نامشخص')+'\\n'+(item.linkReason||'')+'\\n':'')+(item.blockedDomain?'دامنه در فهرست مسدودسازی: '+item.blockedDomain+'\\n':'')+(item.source==='sms_incoming'?'نوع رویداد: پیامک ورودی\\n':item.source==='incoming_call'?'نوع رویداد: تماس ورودی\\n':item.package?'بسته: '+item.package+'\\n':'')+'امتیاز نشانه‌ها: '+item.score+'\\n'+item.reasons;let action=document.createElement('button');action.className='action primary';action.textContent='مشاهده و تنظیمات همین برنامه';action.onclick=()=>{if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)};card.append(heading,detail,action);list.appendChild(card);});}
 function onSecurityAlertFocus(pkg){openSecurityAlerts();if(pkg){let list=document.getElementById('securityAlertList');let note=document.createElement('div');note.className='note';note.textContent='برنامه‌ای که هشدار را ایجاد کرده: '+pkg;list.prepend(note);}}
 function clearSecurityAlerts(){if(window.NovaNative)NovaNative.clearSecurityAlerts();}
-function scanApps(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}let box=document.getElementById('appInventory');box.textContent='موتور غربالگری ایستای NovaShield در حال بررسی APK برنامه‌های قابل‌مشاهده است…';NovaNative.scanInstalledThreats();}
-function onInstalledThreatScan(report){let box=document.getElementById('appInventory');box.textContent=report;audit('غربالگری بدافزار APK','تحلیل ایستا',report.slice(0,500));msg('غربالگری برنامه‌ها پایان یافت');}
+function scanApps(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}let box=document.getElementById('appInventory');box.innerHTML='<div class="scan-head"><b>اسکن امنیتی دستگاه</b><strong id="scanPercent">۰٪</strong></div><div class="scan-track"><i id="scanFill"></i></div><div id="scanCurrent" class="scan-current">در حال آماده‌سازی…</div><div id="scanCounts" class="scan-counts">۰ از ۰ برنامه</div><div class="scan-disclaimer">اسکن APK برنامه‌های غیرسیستمی قابل‌مشاهده؛ فایل‌های خصوصی و بخش‌های محافظت‌شده اندروید در دسترس این برنامه نیستند.</div>';NovaNative.scanInstalledThreats();}
+function onInstalledThreatProgress(done,total,label){let pct=total?Math.min(99,Math.floor(done*100/total)):0;let p=document.getElementById('scanPercent'),f=document.getElementById('scanFill'),c=document.getElementById('scanCurrent'),n=document.getElementById('scanCounts');if(p)p.textContent=pct.toLocaleString('fa-IR')+'٪';if(f)f.style.width=pct+'%';if(c)c.textContent='در حال بررسی: '+(label||'برنامه بعدی');if(n)n.textContent=done.toLocaleString('fa-IR')+' از '+total.toLocaleString('fa-IR')+' برنامه';}
+function onInstalledThreatScan(report){let box=document.getElementById('appInventory');let f=document.getElementById('scanFill'),p=document.getElementById('scanPercent'),c=document.getElementById('scanCurrent');if(f)f.style.width='100%';if(p)p.textContent='۱۰۰٪';if(c)c.textContent='اسکن پایان یافت';box.textContent=report;audit('غربالگری بدافزار APK','تحلیل ایستا',report.slice(0,500));msg('اسکن برنامه‌های قابل‌دسترسی پایان یافت');}
 function runPrivacyAudit(){if(!window.NovaNative){msg('ممیزی کامل فقط در نسخه اندروید در دسترس است.');return;}document.getElementById('privacyAuditResult').textContent='در حال شمارش مجوزهای حساس برنامه‌های قابل مشاهده…';NovaNative.runPrivacyAudit();}
 function onPrivacyAudit(raw){let d;try{d=JSON.parse(raw)}catch(e){document.getElementById('privacyAuditResult').textContent='گزارش ممیزی قابل خواندن نیست.';return;}if(d.error){document.getElementById('privacyAuditResult').textContent=d.error;return;}let lines=['شاخص راهنمای مواجهه با مجوزها (عدد بالاتر یعنی مواجهه بیشتر، نه احتمال بدافزار): '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی بررسی‌شده: '+d.thirdPartyApps,'برنامه‌های دارای دست‌کم یک مجوز حساس: '+d.appsWithSensitivePermissions,'دوربین: '+d.cameraApps+' برنامه','میکروفون: '+d.microphoneApps+' برنامه','موقعیت مکانی: '+d.locationApps+' برنامه','پیامک: '+d.smsApps+' برنامه','مخاطبین: '+d.contactsApps+' برنامه','گزارش تماس: '+d.callLogApps+' برنامه','برنامه‌های دارای پرچم Debuggable: '+d.debuggableApps,'زمان بررسی: '+new Date(d.checkedAt).toLocaleString('fa-IR'),'\\nاین شاخص تشخیص بدافزار نیست و مجوزهای عادی برنامه‌ها نیز ممکن است کاربرد مشروع داشته باشند.'];document.getElementById('privacyAuditResult').textContent=lines.join('\\n');audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');}
 
 function inspectFile(){if(window.NovaNative){document.getElementById('scanResult').textContent='انتخاب فایل از حافظه دستگاه…';NovaNative.inspectFile()}else msg('انتخاب و تحلیل فایل فقط در نسخه اندروید در دسترس است.')}
 function openSettings(){if(window.NovaNative)NovaNative.openAppSettings();else msg('فقط در نسخه اندروید')}
 function networkCheck(){if(window.NovaNative){let v=NovaNative.networkStatus();document.getElementById('networkResult').textContent=v;audit('وضعیت شبکه','بررسی شد',v)}else document.getElementById('networkResult').textContent='وضعیت شبکه فقط در نسخه اندروید قابل بررسی است.'}
+function deviceTelemetryCheck(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}document.getElementById('deviceTelemetryResult').textContent='در حال خواندن اطلاعات شبکه و دما…';NovaNative.requestPhoneStatePermission();}
+function onDeviceTelemetry(raw){let d;try{d=typeof raw==='string'?JSON.parse(raw):raw}catch(e){document.getElementById('deviceTelemetryResult').textContent='خواندن اطلاعات دستگاه ناموفق بود.';return;}let lines=['شبکه: '+(d.network||'نامشخص'),'شبکهٔ همراه: '+(d.mobileNetwork||'نامشخص'),'وضعیت حرارتی سیستم: '+(d.thermal||'نامشخص'),d.batteryTempC!==null&&d.batteryTempC!==undefined?'دمای باتری: '+d.batteryTempC+'°C':'دمای باتری: در دسترس نیست','Android API: '+d.androidApi];if(!d.thermalApi)lines.push('توجه: اندروید این دستگاه API حرارتی سیستم را ارائه نمی‌کند؛ دمای باتری شاخص CPU نیست.');document.getElementById('deviceTelemetryResult').textContent=lines.join('\\n');audit('سلامت دستگاه','تله‌متری محلی',lines.join(' | '));}
 function clearCache(){if(window.NovaNative)NovaNative.clearAppCache();else msg('فقط در نسخه اندروید')}
 function resetLocal(){if(confirm('تنظیمات محلی و یادداشت رمزگذاری‌شده پاک شوند؟')){if(window.NovaNative)NovaNative.resetLocalSettings();}}
 function vaultSave(){let v=document.getElementById('secureNote').value;if(!v){result('ابتدا یادداشت وارد کن.');return}if(window.NovaNative)NovaNative.saveSecureNote(v);else result('ذخیره امن فقط در نسخه اندروید انجام می‌شود.')}
@@ -179,6 +238,47 @@ function inspectUrl(raw){
  return {level:score>=55?'هشدار بالا':score>=20?'نیازمند احتیاط':'نشانه آشکار محدود',score,flags};
 }
 function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:\n• '+a.flags.join('\n• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='\nسطح غربالگری: '+a.level+'\nاین تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
+const NOVASHIELD_GEMINI_ENDPOINT="https://novashield-gemini-api.shieldguard-app.workers.dev";
+async function checkGeminiStatus(){
+ const el=document.getElementById('geminiStatus');
+ el.textContent='در حال بررسی سرویس هوش مصنوعی…';
+ try{
+  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/health',{method:'GET',cache:'no-store'});
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error('سرویس پاسخ معتبر نداد.');
+  el.textContent=d.configured?'سرویس Gemini آماده است · مدل: '+(d.model||'Gemini Flash'):'Worker آنلاین است، اما کلید GEMINI_API_KEY هنوز در تنظیمات امن Cloudflare ثبت نشده است.';
+ }catch(e){el.textContent='اتصال به سرویس Gemini برقرار نشد. پس از انتشار Worker و تنظیم کلید API دوباره بررسی کن. تحلیل محلی NovaShield همچنان فعال است.';}
+}
+async function testGeminiEndToEnd(){
+ const status=document.getElementById('geminiStatus'),out=document.getElementById('geminiResult'),button=document.getElementById('geminiTestButton');
+ button.disabled=true;status.textContent='در حال ارسال درخواست آزمایشی به Gemini…';out.style.display='block';out.textContent='در انتظار پاسخ واقعی مدل…';
+ try{
+  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text:'این یک آزمون فنی بی‌خطر برای بررسی دسترسی سرویس است. لطفاً فقط بنویس: اتصال تحلیل آزمایشی موفق است.'})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((d.error||'درخواست ناموفق بود')+' (HTTP '+r.status+')');
+  if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ مدل خالی بود.');
+  status.textContent='آزمایش سرتاسری موفق شد · مدل: '+(d.model||'Gemini');
+  out.textContent=d.analysis+'\n\nاین پاسخ از درخواست آزمایشی واقعی دریافت شد.';
+ }catch(e){status.textContent='آزمایش سرتاسری ناموفق بود.';out.textContent='خطای آزمایش: '+e.message;}
+ finally{button.disabled=false;}
+}
+async function analyzeWithGemini(){
+ const field=document.getElementById('geminiInput'),out=document.getElementById('geminiResult'),status=document.getElementById('geminiStatus'),button=document.getElementById('geminiAnalyzeButton');
+ const text=String(field.value||'').trim();
+ if(!text){msg('ابتدا متن مورد بررسی را وارد کن.');return;}
+ if(text.length>5000){msg('حداکثر طول متن ۵۰۰۰ نویسه است.');return;}
+ button.disabled=true;out.style.display='block';out.textContent='در حال تحلیل متن ارسالی…';
+ try{
+  const r=await fetch(NOVASHIELD_GEMINI_ENDPOINT+'/analyze',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({kind:'security_review',text})});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===503){status.textContent='سرویس فعال است، اما کلید Gemini هنوز در Cloudflare تنظیم نشده است.';throw new Error('برای فعال‌سازی، مدیر Worker باید GEMINI_API_KEY را به‌عنوان Secret ثبت کند.');}
+  if(!r.ok)throw new Error(d.error||'درخواست تحلیل ناموفق بود (HTTP '+r.status+').');
+  out.textContent=(d.analysis||'پاسخ قابل‌خواندن دریافت نشد.')+'\n\nمدل: '+(d.model||'Gemini Flash')+'\nاین نتیجه تشخیصی قطعی نیست.';
+  status.textContent='تحلیل از طریق سرویس Gemini دریافت شد.';
+  audit('تحلیل هوش مصنوعی','تحلیل متنی',text.slice(0,160));
+ }catch(e){out.textContent='تحلیل هوش مصنوعی در دسترس نیست: '+e.message+'\nاز بررسی محلی و فیدهای تهدید استفاده کن.';}
+ finally{button.disabled=false;}
+}
 function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:\n• '+hits.join('\n• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'\nسطح غربالگری: '+level+'\nاین ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
 
 
@@ -195,6 +295,77 @@ function cloakText(){
 
 document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache,runPrivacyAudit];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
 function onNativeStatus(s){result(s)}
-window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();});
+window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();checkGeminiStatus();});
 function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
-</script></body></html>
+</script>
+<style>
+#novaStage{position:relative;overflow:hidden;border:1px solid #45eaff77;border-radius:22px;margin:12px 0;padding:16px;background:radial-gradient(ellipse at 50% 45%,#173a76 0%,#09142f 48%,#030611 100%);box-shadow:inset 0 0 55px #39cfff22,0 0 35px #398bff22;min-height:290px}
+#novaStage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9efaff 1px,transparent 1.5px),radial-gradient(#a78bfa 1px,transparent 1.5px);background-size:67px 67px,103px 103px;background-position:0 0,31px 27px;opacity:.34;animation:novaStars 30s linear infinite}
+#novaStage .stageTitle{position:relative;z-index:2;color:#9cf7ff;font-size:11px;letter-spacing:2px;text-align:center}
+#novaRobot{position:relative;z-index:2;width:150px;height:190px;margin:8px auto 0;filter:drop-shadow(0 0 20px #39dfff88);transform-style:preserve-3d;transition:transform .65s}
+#novaRobot .head{position:absolute;top:7px;left:43px;width:65px;height:54px;border-radius:20px 20px 15px 15px;background:linear-gradient(145deg,#e9fcff,#5b91bd 38%,#142a58 78%);border:2px solid #8ef7ff;box-shadow:inset -8px -8px 14px #06142c,0 0 18px #3deaff88}
+#novaRobot .visor{position:absolute;top:22px;left:51px;width:49px;height:19px;border-radius:12px;background:linear-gradient(90deg,#07224c,#21dfff,#6d68ff);box-shadow:0 0 13px #40edff}
+#novaRobot .body{position:absolute;top:67px;left:39px;width:73px;height:82px;border-radius:19px 19px 25px 25px;background:linear-gradient(135deg,#d9faff,#416f9d 35%,#101d46 78%);border:2px solid #76eaff;box-shadow:inset -10px -8px 15px #07122c,0 0 16px #2ceaff66}
+#novaRobot .core{position:absolute;top:91px;left:62px;width:27px;height:27px;border-radius:50%;background:radial-gradient(circle,#fff,#3df7ff 35%,#5365ff 70%);box-shadow:0 0 10px #43efff,0 0 27px #6c63ff}
+#novaRobot .arm{position:absolute;top:79px;width:17px;height:67px;border-radius:12px;background:linear-gradient(90deg,#14274d,#9bd9e9,#25466c);border:1px solid #78eaff;transform-origin:top center}
+#novaRobot .arm.left{left:22px;transform:rotate(18deg)}
+#novaRobot .arm.right{right:18px;transform:rotate(-18deg)}
+#novaRobot .hand{position:absolute;bottom:-7px;left:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff,#4ceeff 55%,#344b9b);box-shadow:0 0 15px #4ceeff}
+#novaRobot.pointing .arm.right{transform:rotate(-72deg) translateY(3px)}
+#novaRobot.pointing{transform:translateX(-22px) rotateY(-12deg)}
+#novaVoiceDock{position:relative;z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+#novaMic{border:1px solid #65f5ff;background:linear-gradient(120deg,#087eaa,#5542a7);border-radius:50px;padding:12px 20px;color:#fff;font-weight:bold;box-shadow:0 0 22px #20dfff55}
+#novaMic.listening{background:linear-gradient(120deg,#b92d91,#4931a4);animation:novaPulse 1s infinite}
+#novaVoiceStatus{color:#c8eaff;font-size:11px;text-align:center;min-height:20px}
+#novaCommandHint{color:#8eabd5;font-size:10px;text-align:center;margin-top:8px}
+.nova-target{outline:2px solid #5af5ff!important;box-shadow:0 0 26px #26dcff88!important;transform:translateY(-2px);transition:.25s}
+@keyframes novaStars{to{background-position:0 180px,31px 207px}}
+@keyframes novaPulse{50%{box-shadow:0 0 35px #ff5ecb}}
+@media(prefers-reduced-motion:reduce){#novaStage:before,#novaMic.listening{animation:none}}
+/* Final low-overhead rendering overrides for mid-range Android devices. */
+#novaStage:before{animation:none!important}
+#novaStage .cosmos-ship{animation:none!important;filter:none!important;box-shadow:none!important}
+#novaStage #novaRobot,#novaRobot{filter:none!important;transform-style:flat!important;transition:none!important}
+#novaStage .quantum-core{animation:none!important;box-shadow:0 0 12px #36edff55!important}
+#novaStage .holo-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:inset 0 0 8px #39dfff10!important}
+#novaMic.listening{animation:none!important}
+</style>
+<section id="novaStage" aria-label="مرکز فرماندهی صوتی NovaShield">
+ <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div><div class="cosmos-earth" aria-hidden="true"></div><div class="cosmos-ship" aria-hidden="true"></div><div class="cosmos-ship ship-two" aria-hidden="true"></div>
+ <div id="novaRobot" aria-label="ربات محافظ سه‌بعدی"><div class="head"></div><div class="visor"></div><div class="body"></div><div class="core"></div><div class="arm left"><div class="hand"></div></div><div class="arm right"><div class="hand"></div></div></div>
+ <div class="quantum-core" aria-label="هسته کوانتومی"></div>
+ <div class="holo-grid">
+  <button class="holo-card" onclick="scanApps()"><span class="hico">⌕</span><b>اسکن امنیتی</b><small>غربالگری ایستای برنامه‌ها</small></button>
+  <button class="holo-card" onclick="startDnsGuard()"><span class="hico">◉</span><b>سپر DNS</b><small>محافظت شبکه با اجازه VPN</small></button>
+  <button class="holo-card" onclick="runPrivacyAudit()"><span class="hico">⬡</span><b>حریم خصوصی</b><small>ممیزی مجوزها</small></button>
+  <button class="holo-card" onclick="networkCheck()"><span class="hico">⌁</span><b>وضعیت شبکه</b><small>بررسی اتصال دستگاه</small></button>
+ </div>
+ <div class="stage-foot">NOVA SHIELD • SECURITY, POWER, PEACE</div>
+ <div id="novaVoiceDock"><button id="novaMic" type="button" onclick="novaStartVoice()">🎙 فرمان صوتی</button></div>
+ <div id="novaVoiceStatus" role="status" aria-live="polite">برای فرمان دادن، دکمه میکروفون را لمس کن.</div>
+ <div id="novaCommandHint">نمونه: «اسکن برنامه‌ها» • «ممیزی حریم خصوصی» • «فعال‌سازی فایروال»</div>
+</section>
+<script>
+(function(){
+ const status=document.getElementById('novaVoiceStatus'),mic=document.getElementById('novaMic'),robot=document.getElementById('novaRobot');
+ let busy=false;
+ window.novaStartVoice=function(){if(busy)return;busy=true;status.textContent='آماده‌سازی تشخیص گفتار…';mic.classList.add('listening');mic.textContent='● در حال گوش‌دادن';if(window.NovaNative&&NovaNative.startVoiceRecognition)NovaNative.startVoiceRecognition();else{busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';status.textContent='تشخیص گفتار بومی در دسترس نیست.';}};
+ window.onVoiceStatus=function(message){status.textContent=message||'';};
+ window.onVoiceResult=function(raw){busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';const t=(raw||'').toLocaleLowerCase('fa-IR');status.textContent='فرمان تشخیص داده شد: «'+raw+'»';let target=null,action=null;
+ if(/اسکن|برنامه.?ها|اپلیکیشن|کل گوشی|تمام گوشی|آنتی.?ویروس/.test(t)){target=document.querySelector('[onclick="scanApps()"]');action=()=>scanApps();}
+ else if(/حریم خصوصی|ممیزی|مجوز/.test(t)){target=document.getElementById('privacyAuditPanel');action=()=>runPrivacyAudit();}
+ else if(/فایروال|محافظ dns|دی.?ان.?اس/.test(t)){target=document.getElementById('tools');action=()=>startDnsGuard();}
+ else if(/فایل|apk|نصب/.test(t)){target=document.querySelector('[onclick="inspectFile()"]');action=()=>inspectFile();}
+ else if(/هشدار|گزارش/.test(t)){target=document.querySelector('[onclick="openSecurityAlerts()"]');action=()=>openSecurityAlerts();}
+ else if(/شبکه|اتصال/.test(t)){target=document.querySelector('[onclick="networkCheck()"]');action=()=>networkCheck();}
+ else if(/گاوصندوق|یادداشت امن/.test(t)){target=document.getElementById('vault');action=()=>vaultLoad();}
+ if(!action){status.textContent='فرمان شناخته نشد. دوباره با نام یکی از قابلیت‌ها امتحان کن.';return;}
+ robot.classList.add('pointing');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('nova-target');}
+ status.textContent='ربات گزینهٔ مربوط را انتخاب می‌کند…';
+ setTimeout(()=>{robot.classList.remove('pointing');if(target)target.classList.remove('nova-target');try{action();status.textContent='فرمان ارسال شد؛ نتیجهٔ واقعی عملیات در پنل مربوط نمایش داده می‌شود.';}catch(e){status.textContent='اجرای فرمان ناموفق بود؛ قابلیت را دستی بررسی کن.';}},850);
+ };
+ window.onVoiceError=function(message){busy=false;mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';status.textContent=message||'تشخیص صدا ناموفق بود.';};
+})();
+</script>
+<script>(function(){const stage=document.getElementById("novaStage");const hero=document.querySelector(".main .hero");if(stage&&hero)hero.parentNode.insertBefore(stage,hero);})();</script>
+</body></html>
