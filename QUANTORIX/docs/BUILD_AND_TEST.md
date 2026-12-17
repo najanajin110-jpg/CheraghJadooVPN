@@ -21,3 +21,10 @@ Open the `QUANTORIX` directory itself as the project root. Allow Gradle sync, in
 
 ## Test scope
 The current unit tests cover blank input, urgency/credential signals, multiple warning indicators, low-signal wording, and Persian-language indicators. They do not establish real-world scam-detection accuracy.
+
+
+## Additional physical-device checks for 0.6.0
+- Open Radar and start Bluetooth discovery manually. Grant permissions only when prompted; verify denial leaves scanning disabled.
+- Check that nearby discoverable Bluetooth Classic devices may appear with name/RSSI only. BLE advertisements and non-discoverable devices are not guaranteed to appear.
+- Leave Radar during discovery and verify scanning stops.
+- Open Settings and use the QUANTORIX permission shortcut to review or revoke permissions.

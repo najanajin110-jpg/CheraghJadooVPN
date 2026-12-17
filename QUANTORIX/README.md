@@ -3,12 +3,14 @@
 
 A Persian-first Android security diagnostics prototype.
 
-## Current implementation (0.5.1)
+## Current implementation (0.6.0)
 - Offline heuristic scam/phishing text review (including bare domains without a URL scheme) and Android Share intake
 - Local single-note AES-256-GCM vault backed by Android Keystore
 - Device security summary and active network diagnostics
 - Sensor inventory and foreground readings for accelerometer, gyroscope, magnetic field, light, proximity and pressure sensors when available
 - Wi-Fi and Bluetooth radio on/off status
+- Manual foreground Bluetooth Classic discovery with Android runtime permissions; names/RSSI only, no address storage or transmission
+- Direct shortcut to this app's Android permission settings
 - Nearby Wi-Fi scan results on explicit user action, gated by Android location permission and system scan throttling
 - Device compatibility center: runtime hardware-feature and sensor detection across Android devices, with explicit unsupported states
 - Persian RTL Jetpack Compose interface

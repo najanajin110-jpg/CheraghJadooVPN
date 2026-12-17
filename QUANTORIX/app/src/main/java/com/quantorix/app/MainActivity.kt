@@ -388,6 +388,7 @@ private fun DeviceSensorsScreen() {
             "محدودیت RF: این بخش فقط وضعیت روشن/خاموش Wi-Fi و Bluetooth را می‌خواند؛ شبکه‌های اطراف، بسته‌های دیگران یا طیف فرکانسی را اسکن نمی‌کند. همچنین Android اجازهٔ مشاهدهٔ دسترسی حسگرهای سایر برنامه‌ها را به یک اپ معمولی نمی‌دهد.",
             color = Orange, fontSize = 11.sp, lineHeight = 17.sp
         )
+        BluetoothScanPanel()
     }
 }
 
@@ -508,7 +509,17 @@ private fun DeviceSecurityScreen() {
         SettingsShortcutButton("دسترسی‌پذیری", Settings.ACTION_ACCESSIBILITY_SETTINGS)
         SettingsShortcutButton("تنظیمات VPN", Settings.ACTION_VPN_SETTINGS)
         SettingsShortcutButton("مدیریت برنامه‌ها", Settings.ACTION_APPLICATION_SETTINGS)
-        
+        OutlinedButton(
+            onClick = {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.parse("package:${context.packageName}")
+                }
+                context.startActivity(intent)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
+        ) { Text("بازکردن صفحهٔ مجوزهای QUANTORIX") }
+
         SectionTitle("مجوزهای خود QUANTORIX", "شفافیت دسترسی‌ها")
         if (declaredPermissions.isEmpty()) {
             ModuleRow(
