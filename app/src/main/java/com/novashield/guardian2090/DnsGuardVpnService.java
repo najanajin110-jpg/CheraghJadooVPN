@@ -247,7 +247,7 @@ public final class DnsGuardVpnService extends VpnService {
             DatagramSocket socket=null;
             try {
                 socket=new DatagramSocket();
-                protect(socket);
+                if (!protect(socket)) throw new IOException("VPN socket protection failed");
                 socket.setSoTimeout(1800);
                 byte[] buf=new byte[4096];
                 socket.connect(InetAddress.getByName(server),53);
