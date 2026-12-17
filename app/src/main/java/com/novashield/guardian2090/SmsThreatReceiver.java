@@ -23,7 +23,7 @@ public class SmsThreatReceiver extends BroadcastReceiver {
     private static final Pattern REMOTE_ACCESS = Pattern.compile("(?i)(anydesk|rustdesk|teamviewer|\u0627\u062a\u0635\u0627\u0644 \u0627\u0632 \u0631\u0627\u0647 \u062f\u0648\u0631|\u0646\u0635\u0628 \u0628\u0631\u0646\u0627\u0645\u0647|install this app)");
     private static final java.util.Set<String> SHORTENERS = new java.util.HashSet<>(java.util.Arrays.asList(
             "bit.ly", "t.co", "tinyurl.com", "is.gd", "cutt.ly", "rb.gy", "lnkd.in", "shorturl.at", "ow.ly", "buff.ly", "rebrand.ly"));
-    private static final Pattern IPV4_HOST = Pattern.compile("^(?:\\\\d{1,3}\\\\.){3}\\\\d{1,3}$");
+    private static final Pattern IPV4_HOST = Pattern.compile("^(?:\\d{1,3}\\.){3}\\d{1,3}$");
 
     @Override public void onReceive(Context context, Intent intent) {
         if (intent == null || !Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) return;
