@@ -188,9 +188,38 @@ function inspectLinkNow(raw){let value=(raw||document.getElementById('linkToInsp
 function onSharedLinkReceived(text){let candidate=(text||'').trim();if(!/^https?:\/\//i.test(candidate)){candidate=(text||'').split(/\s+/).find(part=>/^https?:\/\//i.test(part))||'';}if(!candidate){document.getElementById('linkToInspect').value=text||'';document.getElementById('linkVerdict').textContent='متن اشتراک‌گذاری‌شده پیوند کامل HTTP/HTTPS ندارد. پیوند را بررسی و وارد کن.';}else{let clean=candidate.replace(/[),.،؛!?]+$/,'');document.getElementById('linkToInspect').value=clean;inspectLinkNow(clean);}document.getElementById('linkGuard').scrollIntoView({behavior:'smooth'});}
 function openSecurityAlerts(){document.getElementById('securityAlerts').scrollIntoView({behavior:'smooth'});refreshSecurityAlerts();setActiveNav(4);}
 function refreshSecurityAlerts(){if(window.NovaNative){try{onSecurityAlertsLoaded(NovaNative.getSecurityAlerts())}catch(e){document.getElementById('securityAlertList').textContent='خواندن گزارش‌ها ممکن نشد.'}}}
-function onSecurityAlertsLoaded(raw){let list=document.getElementById('securityAlertList');let items=[];try{items=typeof raw==='string'?JSON.parse(raw):raw}catch(e){}if(!items||!items.length){list.textContent='هشداری ثبت نشده است. برای بررسی برنامه‌ها، اسکن APK را اجرا کن.';return;}list.innerHTML='';items.forEach(item=>{let card=document.createElement('div');card.className='panel';card.style.cssText='padding:12px;margin:8px 0;border:1px solid #a66cff;border-radius:10px';let heading=document.createElement('b');heading.textContent=(item.app||'برنامه ناشناس')+' • '+(item.title||'اعلان مشکوک');let detail=document.createElement('div');detail.className='note';detail.textContent=(item.link?'پیوند: '+item.link+'\\nنتیجه پیوند: '+(item.linkVerdict==='malicious'?'مخربِ شناخته‌شده':item.linkVerdict==='blocked'?'در فهرست مسدودسازی':item.linkVerdict==='review'?'نیازمند احتیاط':item.linkVerdict==='unknown'?'تطبیق شناخته‌شده‌ای پیدا نشد':'بررسی‌نشده')+'\\nدامنه: '+(item.linkHost||'نامشخص')+'\\n'+(item.linkReason||'')+'\\n':'')+(item.blockedDomain?'دامنه در فهرست مسدودسازی: '+item.blockedDomain+'\\n':'')+(item.source==='sms_incoming'?'نوع رویداد: پیامک ورودی\\n':item.source==='incoming_call'?'نوع رویداد: تماس ورودی\\n':item.package?'بسته: '+item.package+'\\n':'')+'امتیاز نشانه‌ها: '+item.score+'\\n'+item.reasons;let action=document.createElement('button');action.className='action primary';action.textContent='مشاهده و تنظیمات همین برنامه';action.onclick=()=>{if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)};card.append(heading,detail,action);list.appendChild(card);});}
+function onSecurityAlertsLoaded(raw){
+ let list=document.getElementById('securityAlertList'),items=[];
+ try{items=typeof raw==='string'?JSON.parse(raw):raw}catch(e){}
+ if(!Array.isArray(items)||!items.length){list.textContent='هشداری ثبت نشده است. برای یافتن یافته‌های اسکن، اسکن برنامه‌های نصب‌شده را اجرا کن.';return;}
+ list.innerHTML='';
+ items.forEach(item=>{
+  let card=document.createElement('div');card.className='panel';card.style.cssText='padding:12px;margin:8px 0;border:1px solid #a66cff;border-radius:10px';
+  let heading=document.createElement('b');heading.textContent=(item.app||'برنامه ناشناس')+' • '+(item.title||'هشدار امنیتی');
+  let lines=[];
+  if(item.package)lines.push('بسته: '+item.package);
+  if(item.source)lines.push('منبع تشخیص: '+item.source);
+  if(item.score!==undefined)lines.push('امتیاز نشانه‌ها: '+item.score);
+  if(item.level)lines.push('سطح: '+item.level);
+  if(item.sha256)lines.push('SHA-256: '+item.sha256);
+  if(item.link)lines.push('پیوند: '+item.link);
+  if(item.linkVerdict)lines.push('نتیجه پیوند: '+item.linkVerdict);
+  if(item.linkHost)lines.push('دامنه: '+item.linkHost);
+  if(item.blockedDomain)lines.push('دامنه مسدودشده: '+item.blockedDomain);
+  if(item.reasons)lines.push('نشانه‌های تشخیص: '+item.reasons);
+  if(item.time)lines.push('زمان: '+new Date(item.time).toLocaleString('fa-IR'));
+  let detail=document.createElement('div');detail.className='note';detail.style.whiteSpace='pre-wrap';detail.textContent=lines.join('\n');
+  card.append(heading,detail);
+  if(item.package && /^[A-Za-z0-9_.]+$/.test(item.package)){
+   let action=document.createElement('button');action.className='action primary';action.textContent='مشاهده تنظیمات برنامه';
+   action.onclick=()=>{if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)};
+   card.append(action);
+  }
+  list.appendChild(card);
+ });
+}
 function onSecurityAlertFocus(pkg){openSecurityAlerts();if(pkg){let list=document.getElementById('securityAlertList');let note=document.createElement('div');note.className='note';note.textContent='برنامه‌ای که هشدار را ایجاد کرده: '+pkg;list.prepend(note);}}
-function clearSecurityAlerts(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}if(confirm('هشدارهای ذخیره‌شده پاک شوند؟'))NovaNative.clearSecurityAlerts();}
+function clearSecurityAlerts(){if(!confirm('همه هشدارهای ذخیره‌شده و گزارش‌های محلی پاک شوند؟'))return;try{localStorage.removeItem('novaAudit');let log=document.getElementById('auditLog');if(log)log.textContent='گزارشی ثبت نشده است.';}catch(e){}if(window.NovaNative)NovaNative.clearSecurityAlerts();else onSecurityAlertsLoaded('[]');}
 function scanApps(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}let box=document.getElementById('appInventory');box.innerHTML='<div class="scan-head"><b>اسکن امنیتی دستگاه</b><strong id="scanPercent">۰٪</strong></div><div class="scan-track"><i id="scanFill"></i></div><div id="scanCurrent" class="scan-current">در حال آماده‌سازی…</div><div id="scanCounts" class="scan-counts">۰ از ۰ برنامه</div><div class="scan-disclaimer">اسکن APK برنامه‌های غیرسیستمی قابل‌مشاهده؛ فایل‌های خصوصی و بخش‌های محافظت‌شده اندروید در دسترس این برنامه نیستند.</div>';NovaNative.scanInstalledThreats();}
 function onInstalledThreatProgress(done,total,label){let pct=total?Math.min(99,Math.floor(done*100/total)):0;let p=document.getElementById('scanPercent'),f=document.getElementById('scanFill'),c=document.getElementById('scanCurrent'),n=document.getElementById('scanCounts');if(p)p.textContent=pct.toLocaleString('fa-IR')+'٪';if(f)f.style.width=pct+'%';if(c)c.textContent='در حال بررسی: '+(label||'برنامه بعدی');if(n)n.textContent=done.toLocaleString('fa-IR')+' از '+total.toLocaleString('fa-IR')+' برنامه';}
 function onInstalledThreatScan(report){let box=document.getElementById('appInventory');let f=document.getElementById('scanFill'),p=document.getElementById('scanPercent'),c=document.getElementById('scanCurrent');if(f)f.style.width='100%';if(p)p.textContent='۱۰۰٪';if(c)c.textContent='اسکن پایان یافت';box.textContent=report;audit('غربالگری بدافزار APK','تحلیل ایستا',report.slice(0,500));msg('اسکن برنامه‌های قابل‌دسترسی پایان یافت');}
