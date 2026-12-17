@@ -155,7 +155,7 @@ private fun HomeScreen(
                 Text("مرکز فرمان امنیت", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    MetricCard("۴", "ابزار فعال", Lime, Modifier.weight(1f))
+                    MetricCard("۵", "ابزار فعال", Lime, Modifier.weight(1f))
                     MetricCard("۵", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
                     MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
                 }
