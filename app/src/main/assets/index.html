@@ -337,7 +337,7 @@ async function analyzeWithGemini(){
  }finally{clearTimeout(timeout);button.disabled=false;}
 }
 function localMessageRiskReview(text){
- const rules=[['درخواست رمز یا کد یک‌بارمصرف',/(رمز|کد).{0,12}(تایید|تأیید|ورود|یک.?بارمصرف)|otp|password|one.?time.?code/i,2],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i,1],['درخواست پرداخت یا انتقال وجه',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i,1],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه رایگان|سود تضمینی|prize|giveaway/i,1],['پیوند اینترنتی',/https?:\\/\\/|www\\./i,1],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|مالیات|شرکت پست|bank|support/i,1]];
+ const rules=[['درخواست رمز یا کد یک‌بارمصرف',/(رمز|کد).{0,12}(تایید|تأیید|ورود|یک.?بارمصرف)|otp|password|one.?time.?code/i,2],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i,1],['درخواست پرداخت یا انتقال وجه',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i,1],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه رایگان|سود تضمینی|prize|giveaway/i,1],['پیوند اینترنتی',new RegExp("https?://|www\\\\.", "i"),1],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|مالیات|شرکت پست|bank|support/i,1]];
  let score=0,hits=[];for(const r of rules){if(r[1].test(text)){score+=r[2];hits.push(r[0]);}}
  const level=score>=3?'احتیاط زیاد':score>0?'نیازمند بررسی':'نشانهٔ محدود';
  return 'غربالگری آفلاین NovaShield — سطح: '+level+'\\n'+(hits.length?'نشانه‌ها:\\n• '+hits.join('\\n• '):'با قواعد سادهٔ محلی نشانهٔ آشکاری پیدا نشد.')+'\\nمتن به Gemini ارسال یا توسط این بخش ذخیره نشده است.';
