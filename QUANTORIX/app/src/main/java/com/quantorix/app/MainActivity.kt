@@ -3,6 +3,9 @@ package com.quantorix.app
 import android.os.Bundle
 import android.os.Build
 import android.content.Context
+import android.content.Intent
+import android.app.KeyguardManager
+import android.provider.Settings
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -230,6 +233,8 @@ private fun DeviceSecurityScreen() {
     val version = packageInfo.versionName ?: "نامشخص"
     val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "در دسترس نیست" }
     val declaredPermissions = remember { readDeclaredPermissions(context) }
+    val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    val hasSecureLock = keyguardManager.isDeviceSecure
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("گزارش امنیت دستگاه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
@@ -239,7 +244,25 @@ private fun DeviceSecurityScreen() {
         )
         ModuleRow("نسخهٔ اندروید", "Android ${Build.VERSION.RELEASE} — API ${Build.VERSION.SDK_INT}", "اطلاعات سیستم", Cyan)
         ModuleRow("سطح وصلهٔ امنیتی", patch, "گزارش سیستم", Cyan)
+        ModuleRow(
+            "قفل امن صفحه",
+            if (hasSecureLock) "برای دستگاه، روش قفل امن تنظیم شده است." else "قفل امن صفحه تنظیم نشده؛ از تنظیمات دستگاه آن را فعال کن.",
+            if (hasSecureLock) "تنظیم شده" else "نیازمند اقدام",
+            if (hasSecureLock) Lime else Orange
+        )
         ModuleRow("نسخهٔ QUANTORIX", version, "اطلاعات برنامه", Purple)
+
+        SectionTitle("مرکز تنظیمات امنیت گوشی", "بازکردن صفحه‌های رسمی اندروید")
+        Text(
+            "این میانبرها تنظیمات خود گوشی را باز می‌کنند. بررسی و تغییر گزینه‌ها با خودت است؛ QUANTORIX بدون اجازه تنظیمات سیستم را دستکاری نمی‌کند.",
+            color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
+        )
+        SettingsShortcutButton("امنیت و قفل صفحه", Settings.ACTION_SECURITY_SETTINGS)
+        SettingsShortcutButton("حریم خصوصی و مجوزها", Settings.ACTION_PRIVACY_SETTINGS)
+        SettingsShortcutButton("دسترسی‌پذیری", Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        SettingsShortcutButton("تنظیمات VPN", Settings.ACTION_VPN_SETTINGS)
+        SettingsShortcutButton("مدیریت برنامه‌ها", Settings.ACTION_APPLICATION_SETTINGS)
+        SettingsShortcutButton("مدیران دستگاه", Settings.ACTION_DEVICE_ADMIN_SETTINGS)
 
         SectionTitle("مجوزهای خود QUANTORIX", "شفافیت دسترسی‌ها")
         if (declaredPermissions.isEmpty()) {
@@ -280,6 +303,27 @@ private fun DeviceSecurityScreen() {
         }
     }
 }
+
+@Composable
+private fun SettingsShortcutButton(label: String, action: String) {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(action))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(context, "این صفحه در نسخهٔ اندروید دستگاه در دسترس نیست.", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: SecurityException) {
+                android.widget.Toast.makeText(context, "دسترسی به این صفحه ممکن نیست.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
+    ) {
+        Text(label)
+    }
+}
+
 
 @Suppress("DEPRECATION")
 private fun readDeclaredPermissions(context: Context): List<String> {
