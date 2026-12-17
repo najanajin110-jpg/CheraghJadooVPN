@@ -1,23 +1,18 @@
 # QUANTORIX
 **NEXT-GENERATION CYBER SECURITY**
 
-An independent Android security-app prototype. This project lives in its own directory and does not modify NovaShield or any existing repository files.
+A Persian-first Android security diagnostics prototype.
 
-## Current MVP
-- Kotlin + Jetpack Compose dashboard
-- Offline, user-initiated text review for common scam/phishing indicators
-- No network requests, analytics, account system, or background device scanning
+## Current implementation (0.3.0)
+- Offline heuristic scam/phishing text review and Android Share intake
+- Local single-note AES-256-GCM vault backed by Android Keystore
+- Device security summary and active network diagnostics
+- Sensor inventory and foreground accelerometer readings
+- Wi-Fi and Bluetooth radio on/off status (Bluetooth permission requested when required)
+- Persian RTL Jetpack Compose interface
 
 ## Build
 Open the `QUANTORIX` directory in Android Studio and allow Gradle sync. Build with the Android Gradle plugin configured in `app/build.gradle.kts`.
 
-## Important
-This is an early prototype, not a complete security product. A LOW result does not prove a message or link is safe. The project has not yet been built or tested on a physical Android device.
-
-
-## Share-to-scan
-From a messaging or browser app, use Android's **Share** action and select QUANTORIX. The shared plain text is placed into the local scam-analysis field. The user must tap Analyze; QUANTORIX does not auto-open links or upload shared text.
-
-
-## Network diagnostics
-The Network tab reads Android's active-network capabilities locally (internet capability and validation, transport type, VPN transport, and metered status). It does not inspect or block other apps' traffic. The Radar tab provides a manual local text-analysis interface. Firewall, VPN tunneling, RF monitoring, and background protection are not implemented.
+## Important limitations
+This is not a complete antivirus or whole-device firewall. Sensor readings are local and only active while the Radar screen is open. The app cannot reliably inspect other apps' private sensor usage. Wi-Fi/Bluetooth radio status is not a nearby-device scan or RF spectrum analyzer. Nearby Wi-Fi/Bluetooth discovery, URL reputation, VPN tunneling, firewall packet processing, end-to-end messaging, post-quantum cryptography, remote anti-theft, and full anti-spyware are not implemented. A real VPN requires user consent and a tunnel/backend design. Test on a physical Android device before relying on any feature.

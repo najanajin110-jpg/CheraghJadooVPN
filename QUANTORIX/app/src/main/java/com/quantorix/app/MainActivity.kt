@@ -2,6 +2,13 @@ package com.quantorix.app
 
 import android.os.Bundle
 import android.os.Build
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.net.wifi.WifiManager
 import android.content.Context
 import android.content.Intent
 import android.app.KeyguardManager
@@ -9,6 +16,8 @@ import android.provider.Settings
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 private val Background = Color(0xFF070711)
 private val SurfaceDark = Color(0xFF101126)
@@ -155,9 +165,9 @@ private fun HomeScreen(
                 Text("مرکز فرمان امنیت", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    MetricCard("۵", "ابزار فعال", Lime, Modifier.weight(1f))
-                    MetricCard("۵", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
-                    MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
+                    MetricCard("۷", "ابزار فعال", Lime, Modifier.weight(1f))
+                    MetricCard("۲", "پایش جدید", Cyan, Modifier.weight(1f))
+                    MetricCard("۰", "محافظت بلادرنگ", Pink, Modifier.weight(1f))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(8.dp).background(Lime, CircleShape))
@@ -172,8 +182,12 @@ private fun HomeScreen(
             ModuleRow("گزارش اتصال شبکه", "وضعیت اتصال، اینترنت تأییدشده، نوع شبکه و VPN فعال", "فعال", Lime)
             ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن؛ هنوز پیاده‌سازی نشده", "در انتظار توسعه", Orange)
             ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
-            ModuleRow("محافظت پساکوانتومی", "آماده‌سازی الگوریتم‌ها و مدیریت کلید", "در انتظار توسعه", Cyan)
-            ModuleRow("پیام‌رسان امن", "رمزگذاری سرتاسری ارتباطات", "در انتظار توسعه", Pink)
+            ModuleRow("پایش حسگرهای حرکتی", "نمایش حسگرهای موجود و دادهٔ شتاب‌سنج فقط هنگام بازبودن این صفحه", "فعال", Lime)
+            ModuleRow("وضعیت رادیویی Wi-Fi و Bluetooth", "نمایش روشن یا خاموش بودن رادیوها؛ بدون اسکن طیف RF", "فعال", Lime)
+            ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن؛ هنوز پیاده‌سازی نشده", "در انتظار توسعه", Orange)
+            ModuleRow("محافظت پساکوانتومی", "نیازمند انتخاب و پیاده‌سازی استاندارد و مدیریت کلید", "در انتظار توسعه", Cyan)
+            ModuleRow("پیام‌رسان امن", "نیازمند سرور/انتقال پیام و پروتکل رمزنگاری سرتاسری", "در انتظار توسعه", Pink)
+            ModuleRow("ضدسرقت و پایش از راه دور", "نیازمند طراحی سرویس و زیرساخت امن؛ هنوز ساخته نشده", "در انتظار توسعه", Orange)
         }
 
         SectionTitle("آزمایش امنیت پیام", "پردازش کاملاً محلی")
@@ -263,7 +277,118 @@ private fun RadarScreen(
                 )
             }
         }
-        ModuleRow("پایش حسگرها و RF", "در این نسخه به حسگرها یا طیف رادیویی دسترسی گرفته نمی‌شود.", "ساخته نشده", TextMuted)
+        DeviceSensorsScreen()
+    }
+}
+
+
+@Composable
+private fun DeviceSensorsScreen() {
+    val context = LocalContext.current
+    val sensorManager = remember {
+        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+    val accelerometer = remember(sensorManager) {
+        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    }
+    val availableSensors = remember(sensorManager) {
+        sensorManager.getSensorList(Sensor.TYPE_ALL).map { it.name }.distinct()
+    }
+    var acceleration by remember { mutableStateOf("در انتظار دادهٔ حسگر…") }
+
+    DisposableEffect(sensorManager, accelerometer) {
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type == Sensor.TYPE_ACCELEROMETER && event.values.size >= 3) {
+                    acceleration = "X: ${String.format(Locale.US, "%.2f", event.values[0])}  |  Y: ${String.format(Locale.US, "%.2f", event.values[1])}  |  Z: ${String.format(Locale.US, "%.2f", event.values[2])} m/s²"
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        if (accelerometer != null) {
+            sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+        }
+        onDispose { sensorManager.unregisterListener(listener) }
+    }
+
+    val canReadBluetooth = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    var bluetoothStatus by remember {
+        mutableStateOf(if (canReadBluetooth) readBluetoothRadioStatus(context) else "برای خواندن وضعیت، مجوز لازم است")
+    }
+    var wifiStatus by remember { mutableStateOf(readWifiRadioStatus(context)) }
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        bluetoothStatus = if (granted) readBluetoothRadioStatus(context) else "مجوز داده نشد"
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle("پایش حسگرها و رادیوها", "فقط هنگام بازبودن این صفحه")
+        ModuleRow(
+            "شتاب‌سنج",
+            if (accelerometer == null) "این حسگر در دستگاه موجود نیست." else acceleration,
+            if (accelerometer == null) "موجود نیست" else "در حال خواندن",
+            if (accelerometer == null) Orange else Lime
+        )
+        ModuleRow(
+            "حسگرهای شناسایی‌شده",
+            if (availableSensors.isEmpty()) "حسگری از طریق Android گزارش نشد."
+            else availableSensors.take(10).joinToString("، "),
+            "${availableSensors.size} مورد",
+            Cyan
+        )
+        Text(
+            "دادهٔ حرکتی فقط در زمان نمایش این صفحه خوانده می‌شود و ذخیره یا ارسال نمی‌شود.",
+            color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp
+        )
+        SectionTitle("وضعیت رادیویی پایه", "بدون اسکن محیط")
+        ModuleRow("Wi-Fi", "وضعیت روشن/خاموش رادیوی Wi-Fi", wifiStatus, if (wifiStatus == "روشن") Lime else TextMuted)
+        ModuleRow("Bluetooth", "وضعیت رادیوی Bluetooth", bluetoothStatus, if (bluetoothStatus == "روشن") Lime else TextMuted)
+        Button(
+            onClick = {
+                wifiStatus = readWifiRadioStatus(context)
+                val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                    context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                if (permitted) {
+                    bluetoothStatus = readBluetoothRadioStatus(context)
+                } else {
+                    bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+        ) { Text("به‌روزرسانی وضعیت رادیوها") }
+        Text(
+            "محدودیت RF: این بخش فقط وضعیت روشن/خاموش Wi-Fi و Bluetooth را می‌خواند؛ شبکه‌های اطراف، بسته‌های دیگران یا طیف فرکانسی را اسکن نمی‌کند. همچنین Android اجازهٔ مشاهدهٔ دسترسی حسگرهای سایر برنامه‌ها را به یک اپ معمولی نمی‌دهد.",
+            color = Orange, fontSize = 11.sp, lineHeight = 17.sp
+        )
+    }
+}
+
+private fun readWifiRadioStatus(context: Context): String {
+    return try {
+        val manager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        if (manager.isWifiEnabled) "روشن" else "خاموش"
+    } catch (_: Exception) {
+        "در دسترس نیست"
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun readBluetoothRadioStatus(context: Context): String {
+    return try {
+        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = manager?.adapter
+        when {
+            adapter == null -> "پشتیبانی نمی‌شود"
+            adapter.isEnabled -> "روشن"
+            else -> "خاموش"
+        }
+    } catch (_: SecurityException) {
+        "مجوز لازم است"
+    } catch (_: Exception) {
+        "در دسترس نیست"
     }
 }
 
