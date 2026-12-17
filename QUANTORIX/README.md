@@ -13,3 +13,7 @@ Open the `QUANTORIX` directory in Android Studio and allow Gradle sync. Build wi
 
 ## Important
 This is an early prototype, not a complete security product. A LOW result does not prove a message or link is safe. The project has not yet been built or tested on a physical Android device.
+
+
+## Share-to-scan
+From a messaging or browser app, use Android's **Share** action and select QUANTORIX. The shared plain text is placed into the local scam-analysis field. The user must tap Analyze; QUANTORIX does not auto-open links or upload shared text.

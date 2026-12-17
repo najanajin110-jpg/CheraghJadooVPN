@@ -46,7 +46,12 @@ private val Border = Color(0xFF292D59)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { QuantorixApp() }
+        val sharedText = SharedTextParser.extract(
+            intent?.action,
+            intent?.type,
+            intent?.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        ).orEmpty()
+        setContent { QuantorixApp(sharedText = sharedText) }
     }
 }
 
@@ -59,9 +64,9 @@ private enum class AppTab(val title: String, val glyph: String) {
 }
 
 @Composable
-private fun QuantorixApp() {
+private fun QuantorixApp(sharedText: String = "") {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
-    var message by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf(sharedText) }
     var result by remember { mutableStateOf<ScamResult?>(null) }
 
     MaterialTheme(
@@ -161,20 +166,20 @@ private fun HomeScreen(
                 Text("مرکز فرمان امنیت", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("وضعیت واقعی قابلیت‌های این نسخه", color = TextMuted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    MetricCard("۲", "قابلیت فعال", Lime, Modifier.weight(1f))
-                    MetricCard("۳", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
+                    MetricCard("۴", "ابزار فعال", Lime, Modifier.weight(1f))
+                    MetricCard("۵", "ماژول در انتظار توسعه", Pink, Modifier.weight(1f))
                     MetricCard("۰", "محافظت بلادرنگ", Cyan, Modifier.weight(1f))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(8.dp).background(Lime, CircleShape))
-                    Text("تحلیل متن به‌صورت آفلاین فعال است", color = Lime, fontSize = 12.sp)
+                    Text(if (message.isNotBlank()) "متن اشتراک‌گذاری‌شده آمادهٔ تحلیل است" else "تحلیل آفلاین و دریافت پیام اشتراکی فعال است", color = Lime, fontSize = 12.sp)
                 }
             }
         }
 
         SectionTitle("ماژول‌های امنیتی", "وضعیت پیاده‌سازی")
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن مشکوک به‌صورت محلی", "فعال", Lime)
+            ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن و پیام‌های اشتراک‌گذاری‌شده به‌صورت محلی", "فعال", Lime)
             ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن", "در انتظار توسعه", Orange)
             ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
             ModuleRow("محافظت پساکوانتومی", "آماده‌سازی الگوریتم‌ها و مدیریت کلید", "در انتظار توسعه", Cyan)
@@ -213,7 +218,7 @@ private fun HomeScreen(
                 }
                 result?.let { AnalysisResultCard(it) }
                 Text(
-                    "این ابزار فقط نشانه‌های متنی را بررسی می‌کند؛ مقصد لینک را باز یا اعتبارسنجی نمی‌کند. نتیجهٔ کم‌خطر به معنی امن‌بودن پیام نیست.",
+                    "برای بررسی پیام از برنامه‌های دیگر، گزینهٔ اشتراک‌گذاری را بزن و QUANTORIX را انتخاب کن. تحلیل فقط محلی و بر پایهٔ نشانه‌هاست؛ مقصد لینک باز یا اعتبارسنجی آنلاین نمی‌شود. نتیجهٔ کم‌خطر به معنی امن‌بودن پیام نیست.",
                     color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp
                 )
             }
