@@ -182,14 +182,16 @@ private fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن و پیام‌های اشتراک‌گذاری‌شده به‌صورت محلی", "فعال", Lime)
             ModuleRow("گزارش اتصال شبکه", "وضعیت اتصال، اینترنت تأییدشده، نوع شبکه و VPN فعال", "فعال", Lime)
-            ModuleRow("فایروال DNS", "فیلتر اولیهٔ DNS؛ فقط IPv4/UDP و با رضایت VPN کاربر", if (DnsFirewallService.isActive) "فعال" else "قابل فعال‌سازی", if (DnsFirewallService.isActive) Lime else Orange)
+            ModuleRow("فایروال DNS", "فیلتر اولیهٔ DNS؛ فقط IPv4/UDP و با رضایت VPN کاربر", if (DnsFirewallService.isActive) "فعال" else if (DnsFirewallService.lastError != null) "خطا در اجرا" else "خاموش", if (DnsFirewallService.isActive) Lime else Orange)
             ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
             ModuleRow("پایش حسگرهای حرکتی", "نمایش حسگرهای موجود و دادهٔ شتاب‌سنج فقط هنگام بازبودن این صفحه", "فعال", Lime)
             ModuleRow("وضعیت رادیویی Wi-Fi و Bluetooth", "نمایش روشن یا خاموش بودن رادیوها؛ بدون اسکن طیف RF", "فعال", Lime)
 
-            ModuleRow("آزمایش ML-KEM-768", "آزمون محلی تبادل راز پساکوانتومی؛ هنوز به پیام‌رسان متصل نیست", "آزمایش فعال", Lime)
-            ModuleRow("پیام‌رسان امن", "نیازمند سرور/انتقال پیام و پروتکل رمزنگاری سرتاسری", "در انتظار توسعه", Pink)
-            ModuleRow("ضدسرقت و پایش از راه دور", "نیازمند طراحی سرویس و زیرساخت امن؛ هنوز ساخته نشده", "در انتظار توسعه", Orange)
+            ModuleRow("آزمایش ML-KEM-768", "آزمون FIPS 203 و رمزگذاری آزمایشی پیام با AES-GCM", "آزمایش فعال", Lime)
+            ModuleRow("پیام‌رسان امن", "نمونهٔ تبادل دستی آفلاین بین دو دستگاه؛ بدون سرور، هویت‌سنجی یا ارسال خودکار", "نمونهٔ آزمایشی", Lime)
+            ModuleRow("قفل ضدسرقت محلی", "قفل همین گوشی پس از تأیید مجوز Device Admin", "قابل آزمایش", Lime)
+            ModuleRow("پایش و فرمان از راه دور", "برای اجرا به سرور امن، ثبت‌نام دستگاه و احراز هویت نیاز دارد", "نیازمند زیرساخت", Orange)
+            ModuleRow("محافظت پساکوانتومی سراسری", "ML-KEM در تبادل آزمایشی پیام استفاده می‌شود؛ صندوق و همهٔ ارتباطات هنوز پوشش ندارند", "در حال توسعه", Orange)
         }
 
         PostQuantumLabCard()

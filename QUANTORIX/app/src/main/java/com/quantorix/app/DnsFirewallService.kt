@@ -34,6 +34,7 @@ class DnsFirewallService : VpnService() {
     private fun startFirewall() {
         createNotificationChannel()
         try {
+            lastError = null
             val notification = buildNotification()
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -48,6 +49,8 @@ class DnsFirewallService : VpnService() {
                 .addRoute(VPN_ADDRESS, 32)
                 .establish()
             if (descriptor == null) {
+                lastError = "Android تونل VPN را ایجاد نکرد؛ مجوز VPN را دوباره بررسی کن."
+                stopFirewall()
                 stopSelf()
                 return
             }
@@ -55,7 +58,8 @@ class DnsFirewallService : VpnService() {
             running.set(true)
             isActive = true
             worker = thread(name = "quantorix-dns-firewall", isDaemon = true) { packetLoop(descriptor) }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            lastError = "راه‌اندازی فایروال ناموفق بود: ${error.localizedMessage ?: error.javaClass.simpleName}"
             stopFirewall()
             stopSelf()
         }
@@ -193,6 +197,8 @@ class DnsFirewallService : VpnService() {
         const val ACTION_STOP = "com.quantorix.app.DNS_STOP"
         const val VPN_ADDRESS = "10.111.0.1"
         @Volatile var isActive: Boolean = false
+            private set
+        @Volatile var lastError: String? = null
             private set
         private const val UPSTREAM_DNS = "1.1.1.1"
         private const val CHANNEL_ID = "quantorix_dns_firewall"

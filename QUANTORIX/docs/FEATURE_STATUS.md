@@ -1,23 +1,33 @@
-# QUANTORIX feature status — 0.9.1
+# QUANTORIX feature status — 0.9.2
 
 | Module | Status |
 |---|---|
 | ML-KEM-768 self-test | Local FIPS 203 KEM round-trip |
-| PQ message lab | Implemented local single-device demonstration: ML-KEM-768 derives a shared secret; AES-GCM encrypts/decrypts a sample message. No network, identity authentication, or multi-device delivery |
-| Device lock | Optional Android Device Admin activation; user can lock this same phone with explicit consent |
-| Remote anti-theft | Not implemented: needs a secure authenticated backend, enrollment, recovery and location/privacy safeguards |
-| Local AI | Not implemented: bundled detector remains a deterministic heuristic, not a trained model |
-| On-device threat heuristic | Available offline as a baseline test; not called AI |
+| PQ message exchange prototype | Manual two-device text transfer: receiver creates ML-KEM-768 key pair; sender encapsulates to recipient public key and encrypts payload with AES-GCM; receiver decrypts with in-memory private key |
+| Message delivery | No relay/server, automatic transport, identity verification, or persistent identity keys. Public-key authenticity must be verified out of band. Do not use for sensitive communications |
+| Local device lock | Optional Android Device Admin force-lock after explicit user consent |
+| Remote anti-theft / monitoring | Not implemented: needs authenticated backend, secure enrollment, device recovery, and explicit privacy/location safeguards |
+| Post-quantum app-wide protection | Not implemented. ML-KEM is used in the message exchange prototype only; vault and general network traffic are not post-quantum protected |
+| Local AI | No trained model bundled; offline text analyzer is deterministic heuristic only |
 | Compatibility detection | Runtime hardware/API/permission assessment |
-| DNS filtering | Initial IPv4 UDP DNS VPN filter; not a full VPN or general firewall |
+| DNS filtering | Initial IPv4 UDP DNS VPN filter; status now follows actual service startup. Not a full VPN or general firewall |
 
-## PQ message lab security boundary
-The lab creates a temporary ML-KEM-768 key pair on the same device, performs encapsulation/decapsulation, and uses the shared secret as an AES-GCM key for a round-trip test. It does not authenticate the recipient public key, persist identities, deliver messages, or protect a real conversation. Do not use it for sensitive communications.
+## Manual message exchange test
+
+1. On the recipient device, open QUANTORIX > Home > Advanced feature lab and tap **ساخت کلید گیرنده**.
+2. Copy the public key and transfer it to the sender device using a trusted local method.
+3. On the sender device, paste the public key, enter a test message, and tap **رمزگذاری برای کلید عمومی مقصد**.
+4. Copy the encrypted envelope to the recipient device.
+5. Paste it into the recipient's received-envelope field and tap **رمزگشایی پیام دریافتی**.
+
+The recipient private key remains in process memory only and is lost if Android kills the app or the app is restarted. Recreate the recipient session if that happens. This prototype does not authenticate the public key; a malicious party could substitute it. Verify the public key fingerprint through a separate trusted channel before treating any communication as private.
 
 ## Anti-theft boundary
-The optional Device Admin receiver requests only the force-lock policy. It does not track location, wipe data, intercept communications, or accept remote commands. The user can revoke the admin permission in Android settings.
 
-## AI boundary
-No ML model is bundled in this build. The local text analysis is a transparent heuristic and must not be represented as AI or a malware scanner.
+The app can request Android Device Admin permission and force-lock this same phone after the user explicitly enables it. Remote location, remote commands, and cross-device monitoring are not provided by this build. Those require a secure backend and a separately reviewed consent and recovery design.
 
-Physical-device validation remains required.
+## Firewall boundary
+
+The DNS filter handles conventional IPv4/UDP DNS requests routed to the local VPN interface. DNS-over-HTTPS, DNS-over-TLS, IPv6, TCP DNS, and traffic not routed to the local DNS endpoint may bypass it. It is not an anonymizing VPN.
+
+Physical-device validation remains required, including VPN consent and network behavior on each target Android/One UI build.
