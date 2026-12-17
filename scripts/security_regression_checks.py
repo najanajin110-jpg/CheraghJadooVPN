@@ -90,7 +90,7 @@ checks = {
     "DNS upstream socket is pinned to the resolver endpoint": "socket.connect(InetAddress.getByName(server),53)" in dns_guard,
     "fragmented IPv4 packets are not misparsed as DNS": "(u16(p,6)&0x3fff)!=0" in dns_guard,
     "CodeQL analyzes Java and Kotlin on pull requests and a weekly schedule": "github/codeql-action/init@v3" in (root / ".github/workflows/codeql.yml").read_text() and "schedule:" in (root / ".github/workflows/codeql.yml").read_text() and "languages: java-kotlin" in (root / ".github/workflows/codeql.yml").read_text(),
-    "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),,
+    "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),
     "Gemini uses current Interactions API with server-side storage disabled": "/v1beta/interactions" in gemini_worker and "store: false" in gemini_worker and 'type === "model_output"' in gemini_worker and "generateContent" not in gemini_worker,
     "Gemini upstream failures return bounded diagnostics with API key redaction": "providerMessage" in gemini_worker and "providerCode" in gemini_worker and 'split(apiKey).join("[redacted]")' in gemini_worker,
     "Gemini upstream calls have a bounded timeout": "new AbortController()" in gemini_worker and "25000" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
