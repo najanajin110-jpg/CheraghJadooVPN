@@ -38,7 +38,8 @@ public class SmsThreatReceiver extends BroadcastReceiver {
             StringBuilder reasons = new StringBuilder();
             boolean knownThreat = false;
             boolean userReported = isUserReportedNumber(context, sender);
-            if (userReported) { score += 3; reasons.append("فرستنده قبلاً توسط کاربر در فهرست محلی مزاحم‌ها ثبت شده است؛ "); }
+            boolean userTrusted = isUserTrustedNumber(context, sender);
+            if (userReported) { score += 5; knownThreat = true; reasons.append("فرستنده قبلاً توسط کاربر در فهرست محلی مسدودسازی ثبت شده است؛ "); }
             if (URGENCY.matcher(text).find()) { score++; reasons.append("فشار زمانی یا تهدید؛ "); }
             if (CREDENTIALS.matcher(text).find()) { score += 2; reasons.append("درخواست رمز یا کد ورود؛ "); }
             if (MONEY.matcher(text).find()) { score++; reasons.append("درخواست پرداخت یا انتقال وجه؛ "); }
@@ -67,10 +68,11 @@ public class SmsThreatReceiver extends BroadcastReceiver {
                 } catch (Exception e) { score++; reasons.append("پیوند قابل اعتبارسنجی نیست؛ "); }
             }
             String masked = mask(sender);
-            String level = knownThreat ? "malicious" : score > 0 ? "review" : "unknown";
-            String title = knownThreat ? "NovaShield: پیامک دارای دامنه مخرب شناخته‌شده"
+            String level = knownThreat ? "malicious" : score > 0 ? "review" : userTrusted ? "safe" : "unknown";
+            String title = knownThreat ? "NovaShield: پیامک از فرستنده/دامنه مسدودشده"
                     : score > 0 ? "NovaShield: پیامک نیازمند احتیاط"
-                    : "NovaShield: پیامک بررسی اولیه شد";
+                    : userTrusted ? "NovaShield: پیامک از فرستنده مورد اعتماد"
+                    : "NovaShield: پیامک بدون نشانه مشکوک آشکار";
             String detail = "فرستنده: " + masked + "\n" +
                     (host == null ? "پیوندی در پیش‌نمایش پیامک پیدا نشد. " : "دامنه: " + host + "\n") +
                     (reasons.length() == 0 ? "نشانه آشکار خودکار پیدا نشد؛ این پیام تأییدشده یا تضمیناً سالم نیست." : reasons.toString()) +
@@ -86,6 +88,15 @@ public class SmsThreatReceiver extends BroadcastReceiver {
         java.util.Set<String> blocked = context.getSharedPreferences("novashield_phone_reputation", Context.MODE_PRIVATE)
                 .getStringSet("blocked_numbers", java.util.Collections.emptySet());
         return blocked != null && blocked.contains(normalized);
+    }
+
+    private static boolean isUserTrustedNumber(Context context, String number) {
+        if (number == null) return false;
+        String normalized = number.replaceAll("\\D", "");
+        if (normalized.length() < 7 || normalized.length() > 15) return false;
+        java.util.Set<String> trusted = context.getSharedPreferences("novashield_phone_reputation", Context.MODE_PRIVATE)
+                .getStringSet("trusted_numbers", java.util.Collections.emptySet());
+        return trusted != null && trusted.contains(normalized);
     }
 
     private static String mask(String number) {
