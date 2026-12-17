@@ -33,8 +33,14 @@ fun DeviceCapabilitiesScreen() {
     val usable = capabilities.count { it.state == CapabilityState.READY || it.state == CapabilityState.OPTIONAL }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("سازگاری و قابلیت‌های دستگاه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("این گزارش روی همین گوشی و براساس سخت‌افزار، نسخهٔ Android، سرویس‌های سیستم و مجوزهای فعلی ساخته می‌شود. با نصب روی گوشی دیگر، وضعیت‌ها دوباره محاسبه می‌شوند.", color = TextMuted, fontSize = 12.sp)
-        ModuleRow("قابلیت‌های قابل استفاده", "سازگار یا قابل استفاده با محدودیت", "$usable از ${capabilities.size}", Lime)
+        Text("این گزارش به‌صورت محلی از خود دستگاه خوانده می‌شود؛ مدل گوشی، نسخهٔ سیستم‌عامل، قابلیت‌های سخت‌افزاری و مجوزهای فعلی مبنای تصمیم هستند. با نصب روی هر گوشی، وضعیت‌ها برای همان دستگاه دوباره محاسبه می‌شوند.", color = TextMuted, fontSize = 12.sp)
+        ModuleRow("سازنده و مدل", "${Build.MANUFACTURER} · ${Build.MODEL}", "شناسایی شد", Cyan)
+        ModuleRow("نسخهٔ سیستم", "Android API ${Build.VERSION.SDK_INT} · ${Build.VERSION.RELEASE}", "شناسایی شد", Cyan)
+        ModuleRow("شناسهٔ ساخت", Build.DISPLAY.ifBlank { "نامشخص" }, "اطلاعات سیستم", Purple)
+        if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+            ModuleRow("پلتفرم سامسونگ", "دستگاه Samsung شناسایی شد. سطح قابلیت‌های Knox باید از API رسمی و وضعیت مجوز سازمانی تأیید شود؛ نام مدل به‌تنهایی کافی نیست.", "بررسی محدود", Orange)
+        }
+        ModuleRow("قابلیت‌های آماده", "سازگار یا قابل استفاده با محدودیت؛ موارد نیازمند اجازه جدا هستند", "$usable از ${capabilities.size}", Lime)
         capabilities.forEach { item ->
             val color = when (item.state) {
                 CapabilityState.READY -> Lime
@@ -45,7 +51,7 @@ fun DeviceCapabilitiesScreen() {
             }
             ModuleRow(item.name, item.detail, item.state.label, color)
         }
-        Text("سازگاری سخت‌افزاری به معنی فعال بودن خودکار نیست. قابلیت‌های حساس فقط پس از مجوز Android یا تأیید صریح کاربر شروع می‌شوند. سرویس‌های ابری و رمزنگاری تخصصی بدون زیرساخت لازم فعال نمی‌شوند.", color = TextMuted, fontSize = 11.sp)
+        Text("تشخیص و آماده‌سازی قابلیت‌های بی‌خطر خودکار است. اسکن رادیویی، VPN، دوربین، موقعیت مکانی و Device Admin فقط پس از اجازهٔ شفاف کاربر اجرا می‌شوند؛ اندروید اجازهٔ اعطای مخفیانهٔ این مجوزها را نمی‌دهد. قابلیت Knox سازمانی نیز روی گوشی شخصی عادی قابل فرض نیست.", color = TextMuted, fontSize = 11.sp)
     }
 }
 
@@ -113,9 +119,9 @@ private fun readDeviceCapabilities(context: Context): List<DeviceCapability> {
         DeviceCapability("مجموع حسگرها", "تعداد حسگرهای شناسایی‌شده: $sensorCount", if (sensorCount > 0) CapabilityState.READY else CapabilityState.UNAVAILABLE),
         DeviceCapability("Android VPNService", if (Build.VERSION.SDK_INT >= 26) "API فایروال DNS اولیه موجود است؛ شروع نیازمند تأیید VPN کاربر است." else "نسخهٔ Android پشتیبانی نمی‌شود.", if (Build.VERSION.SDK_INT >= 26) CapabilityState.PERMISSION else CapabilityState.UNAVAILABLE),
         DeviceCapability("فایروال DNS QUANTORIX", "نسخهٔ اولیه فقط DNS معمولی IPv4/UDP را پوشش می‌دهد؛ DNS رمزگذاری‌شده، TCP و IPv6 پوشش داده نمی‌شوند.", CapabilityState.OPTIONAL),
-        DeviceCapability("محافظت پساکوانتومی", "به کتابخانهٔ استاندارد و آزموده‌شده و تست سازگاری نیاز دارد؛ هنوز پیاده‌سازی نشده است.", CapabilityState.SERVICE),
-        DeviceCapability("پیام‌رسان سرتاسری", "به پروتکل بررسی‌شده، مدیریت کلید و زیرساخت انتقال پیام نیاز دارد؛ هنوز پیاده‌سازی نشده است.", CapabilityState.SERVICE),
+        DeviceCapability("آزمایش رمزنگاری پساکوانتومی ML-KEM-768", "آزمایش محلی تولید کلید و encapsulation/decapsulation در آزمایشگاه برنامه موجود است؛ هنوز به پیام‌رسان، صندوق امن یا ارتباط شبکه‌ای متصل نشده است.", CapabilityState.OPTIONAL),
+        DeviceCapability("پیام‌رسان بین‌دستگاهی سرتاسری", "نمونهٔ فعلی فقط round-trip محلی روی همین گوشی است؛ ارسال بین کاربران، احراز هویت هویت‌ها و سرویس انتقال هنوز پیاده‌سازی نشده است.", CapabilityState.SERVICE),
         DeviceCapability("ضدسرقت از راه دور", "به حساب کاربری، سرور امن و سازوکار بازیابی نیاز دارد؛ هنوز پیاده‌سازی نشده است.", CapabilityState.SERVICE),
-        DeviceCapability("هوش مصنوعی محلی", "تا زمان افزودن مدل واقعی و آزمون حافظه و توان پردازشی، قابل اعلام به‌عنوان فعال نیست.", CapabilityState.SERVICE)
+        DeviceCapability("تحلیل‌گر آفلاین", "تحلیل‌گر فعلی مبتنی بر قواعد و نشانه‌های متنی است؛ مدل یادگیری ماشین یا AI روی دستگاه در APK قرار ندارد.", CapabilityState.OPTIONAL)
     )
 }
