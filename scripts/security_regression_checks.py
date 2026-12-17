@@ -71,6 +71,8 @@ checks = {
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
+    "installed APK scan findings are persisted in the alert center and refreshed in the UI": '"installed_apk_scan"' in main and "scanAlerts" in main and "onSecurityAlertsLoaded(decodeBase64Utf8(atob('" in main,
+    "alert center distinguishes local reload from online threat-feed refresh": "بارگذاری دوباره هشدارها" in html and "برای دریافت فید اینترنتی" in html,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "new package install broadcast is registered": 'android.intent.action.PACKAGE_ADDED' in manifest and '<receiver android:name=".PackageInstallReceiver"' in manifest,
     "package updates trigger another install-time scan": "Intent.ACTION_PACKAGE_REPLACED" in install_receiver and "android.intent.action.PACKAGE_REPLACED" in manifest,
