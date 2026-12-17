@@ -54,7 +54,12 @@ public final class SecurityEventStore {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(context, (int)(now & 0x7fffffff), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        int alertColor = "malicious".equals(level) ? android.graphics.Color.rgb(255, 80, 110)
+                : "safe".equals(level) ? android.graphics.Color.rgb(55, 220, 150)
+                : android.graphics.Color.rgb(245, 190, 70);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setColor(alertColor)
+                .setCategory("incoming_call".equals(source) ? Notification.CATEGORY_CALL : Notification.CATEGORY_MESSAGE)
                 .setContentTitle(title == null ? "NovaShield: رویداد ارتباطی" : title)
                 .setContentText(detail == null ? "" : detail)
                 .setStyle(new Notification.BigTextStyle().bigText(detail == null ? "" : detail))
