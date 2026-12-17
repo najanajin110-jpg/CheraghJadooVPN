@@ -2,6 +2,8 @@ package com.quantorix.app
 
 import android.os.Bundle
 import android.os.Build
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -227,6 +229,7 @@ private fun DeviceSecurityScreen() {
     val isDebuggable = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     val version = packageInfo.versionName ?: "نامشخص"
     val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "در دسترس نیست" }
+    val declaredPermissions = remember { readDeclaredPermissions(context) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("گزارش امنیت دستگاه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
@@ -237,6 +240,25 @@ private fun DeviceSecurityScreen() {
         ModuleRow("نسخهٔ اندروید", "Android ${Build.VERSION.RELEASE} — API ${Build.VERSION.SDK_INT}", "اطلاعات سیستم", Cyan)
         ModuleRow("سطح وصلهٔ امنیتی", patch, "گزارش سیستم", Cyan)
         ModuleRow("نسخهٔ QUANTORIX", version, "اطلاعات برنامه", Purple)
+
+        SectionTitle("مجوزهای خود QUANTORIX", "شفافیت دسترسی‌ها")
+        if (declaredPermissions.isEmpty()) {
+            ModuleRow(
+                "مجوزی در Manifest درخواست نشده",
+                "این نسخه برای قابلیت‌های فعلی خود مجوز زمان‌اجرایی از کاربر نمی‌خواهد.",
+                "بدون مجوز", Lime
+            )
+        } else {
+            declaredPermissions.forEach { permission ->
+                val granted = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+                ModuleRow(
+                    permission.substringAfterLast("."),
+                    permission,
+                    if (granted) "اعطا شده" else "اعطا نشده",
+                    if (granted) Lime else Orange
+                )
+            }
+        }
         ModuleRow(
             "نوع ساخت برنامه",
             if (isDebuggable) "این نسخه قابلیت اشکال‌زدایی دارد." else "پرچم اشکال‌زدایی فعال نیست.",
@@ -258,6 +280,16 @@ private fun DeviceSecurityScreen() {
         }
     }
 }
+
+@Suppress("DEPRECATION")
+private fun readDeclaredPermissions(context: Context): List<String> {
+    return context.packageManager
+        .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        .requestedPermissions
+        ?.distinct()
+        .orEmpty()
+}
+
 
 @Composable
 private fun VaultScreen() {
