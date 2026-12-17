@@ -15,17 +15,29 @@ public class IncomingCallScreeningService extends CallScreeningService {
             if (handle != null) number = handle.getSchemeSpecificPart();
         } catch (Exception ignored) {}
         String masked = mask(number);
-        String detail = number == null || number.trim().isEmpty()
-                ? "تماس ورودی با شماره پنهان یا در دسترس‌نبودن شناسه تماس؛ هویت تماس‌گیرنده تأیید نشد."
-                : "تماس ورودی از شماره " + masked + " دریافت شد. هویت و اعتبار این شماره از سوی NovaShield تأیید نشده است.";
-        SecurityEventStore.record(this, "incoming_call", "NovaShield: بررسی تماس ورودی", detail, "unknown", false);
+        boolean blocked = isLocallyBlocked(number);
+        String detail = blocked
+                ? "شماره " + masked + " قبلاً توسط خود کاربر در فهرست مسدودسازی محلی ثبت شده است؛ تماس رد شد."
+                : number == null || number.trim().isEmpty()
+                    ? "تماس ورودی با شماره پنهان یا شناسهٔ در دسترس‌نبودن؛ هویت تماس‌گیرنده تأیید نشد."
+                    : "تماس ورودی از شماره " + masked + " دریافت شد. اعتبار این شماره از سوی پایگاه جهانی تأیید نشده است.";
+        SecurityEventStore.record(this, "incoming_call", blocked ? "NovaShield: شمارهٔ مسدودشده" : "NovaShield: بررسی تماس ورودی", detail, blocked ? "malicious" : "unknown", blocked);
         CallResponse response = new CallResponse.Builder()
-                .setDisallowCall(false)
-                .setRejectCall(false)
+                .setDisallowCall(blocked)
+                .setRejectCall(blocked)
                 .setSkipCallLog(false)
                 .setSkipNotification(false)
                 .build();
         respondToCall(details, response);
+    }
+
+    private boolean isLocallyBlocked(String number) {
+        if (number == null) return false;
+        String normalized = number.replaceAll("\\D", "");
+        if (normalized.length() < 7 || normalized.length() > 15) return false;
+        java.util.Set<String> blocked = getSharedPreferences("novashield_phone_reputation", MODE_PRIVATE)
+                .getStringSet("blocked_numbers", java.util.Collections.emptySet());
+        return blocked != null && blocked.contains(normalized);
     }
 
     private static String mask(String number) {
