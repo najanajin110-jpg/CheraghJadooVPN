@@ -322,6 +322,13 @@ function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("nov
 @keyframes novaStars{to{background-position:0 180px,31px 207px}}
 @keyframes novaPulse{50%{box-shadow:0 0 35px #ff5ecb}}
 @media(prefers-reduced-motion:reduce){#novaStage:before,#novaMic.listening{animation:none}}
+/* Final low-overhead rendering overrides for mid-range Android devices. */
+#novaStage:before{animation:none!important}
+#novaStage .cosmos-ship{animation:none!important;filter:none!important;box-shadow:none!important}
+#novaStage #novaRobot,#novaRobot{filter:none!important;transform-style:flat!important;transition:none!important}
+#novaStage .quantum-core{animation:none!important;box-shadow:0 0 12px #36edff55!important}
+#novaStage .holo-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:inset 0 0 8px #39dfff10!important}
+#novaMic.listening{animation:none!important}
 </style>
 <section id="novaStage" aria-label="مرکز فرماندهی صوتی NovaShield">
  <div class="stageTitle">NOVA AI COMMAND • QUANTUM HOLOGRAPHIC INTERFACE</div><div class="cosmos-earth" aria-hidden="true"></div><div class="cosmos-ship" aria-hidden="true"></div><div class="cosmos-ship ship-two" aria-hidden="true"></div>
