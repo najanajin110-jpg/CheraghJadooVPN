@@ -1,6 +1,7 @@
 package com.quantorix.app
 
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -102,16 +103,7 @@ private fun QuantorixApp() {
                                 )
                             )
                             AppTab.PRIVACY -> VaultScreen()
-                            AppTab.SETTINGS -> ModuleScreen(
-                                "تنظیمات",
-                                "تنظیمات برنامه و شفافیت امنیتی",
-                                listOf(
-                                    ModuleInfo("زبان برنامه", "فارسی — راست‌چین", "فعال", Lime),
-                                    ModuleInfo("پردازش پیام", "کاملاً محلی؛ متن برای سرور ارسال نمی‌شود", "فعال", Lime),
-                                    ModuleInfo("نسخه", "نسخهٔ آزمایشی ۰٫۱ — مخصوص بررسی اولیه", "آزمایشی", Orange),
-                                    ModuleInfo("گزارش وضعیت قابلیت‌ها", "فقط قابلیت‌های واقعاً پیاده‌سازی‌شده فعال نمایش داده می‌شوند", "شفافیت", Cyan)
-                                )
-                            )
+                            AppTab.SETTINGS -> DeviceSecurityScreen()
                         }
                         FooterNote()
                     }
@@ -224,6 +216,48 @@ private fun HomeScreen(
     }
 }
 
+
+@Composable
+private fun DeviceSecurityScreen() {
+    val context = LocalContext.current
+    val packageInfo = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    val appInfo = context.applicationInfo
+    val isDebuggable = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    val version = packageInfo.versionName ?: "نامشخص"
+    val patch = Build.VERSION.SECURITY_PATCH.ifBlank { "در دسترس نیست" }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("گزارش امنیت دستگاه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text(
+            "این صفحه فقط اطلاعاتی را می‌خواند که خود Android در اختیار برنامه گذاشته است؛ هیچ اسکن پنهانی یا تغییر تنظیماتی انجام نمی‌شود.",
+            color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
+        )
+        ModuleRow("نسخهٔ اندروید", "Android ${Build.VERSION.RELEASE} — API ${Build.VERSION.SDK_INT}", "اطلاعات سیستم", Cyan)
+        ModuleRow("سطح وصلهٔ امنیتی", patch, "گزارش سیستم", Cyan)
+        ModuleRow("نسخهٔ QUANTORIX", version, "اطلاعات برنامه", Purple)
+        ModuleRow(
+            "نوع ساخت برنامه",
+            if (isDebuggable) "این نسخه قابلیت اشکال‌زدایی دارد." else "پرچم اشکال‌زدایی فعال نیست.",
+            if (isDebuggable) "آزمایشی" else "غیرفعال",
+            if (isDebuggable) Orange else Lime
+        )
+        Card(
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, Orange.copy(alpha = .45f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("محدودیت مهم", color = Orange, fontWeight = FontWeight.Bold)
+                Text(
+                    "این گزارش به‌تنهایی امنیت دستگاه را تأیید نمی‌کند. به‌روز بودن وصله‌ها را با تنظیمات سیستم بررسی کن. نسخهٔ برنامه نیز هنوز جایگزین ابزار امنیتی کامل نیست.",
+                    color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun VaultScreen() {
