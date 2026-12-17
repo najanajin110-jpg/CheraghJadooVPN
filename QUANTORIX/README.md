@@ -8,7 +8,8 @@ A Persian-first Android security diagnostics prototype.
 - Local single-note AES-256-GCM vault backed by Android Keystore
 - Device security summary and active network diagnostics
 - Sensor inventory and foreground readings for accelerometer, gyroscope, magnetic field, light, proximity and pressure sensors when available
-- Wi-Fi and Bluetooth radio on/off status (Bluetooth permission requested when required)
+- Wi-Fi and Bluetooth radio on/off status
+- Nearby Wi-Fi scan results on explicit user action, gated by Android location permission and system scan throttling
 - Persian RTL Jetpack Compose interface
 
 ## Build

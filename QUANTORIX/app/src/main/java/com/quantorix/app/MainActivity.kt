@@ -461,6 +461,8 @@ private fun NetworkSecurityScreen() {
         ) { Text("به‌روزرسانی وضعیت اتصال") }
         ModuleRow("فایروال", "قابلیت مسدودسازی ترافیک هنوز ساخته نشده است.", "در انتظار توسعه", Orange)
         ModuleRow("VPN داخلی", "سرویس تونل امن و سرور VPN در این نسخه وجود ندارد.", "در انتظار توسعه", Orange)
+
+        WifiScanPanel()
     }
 }
 
