@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
     };
     private boolean dnsReceiverRegistered = false;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // Keep long APK scans from blocking unrelated native actions.
+    private static final ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
     private WebView webView;
     private SpeechRecognizer voiceRecognizer;
     private static final int VOICE_PERMISSION_REQUEST = 2093;
@@ -578,6 +580,47 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        private String scanCacheKey(PackageInfo info, java.io.File apk) {
+            return "apk_" + Integer.toHexString((info.packageName + "|" + apk.getAbsolutePath()).hashCode());
+        }
+
+        private String scanFingerprint(PackageInfo info, java.io.File apk) {
+            return info.packageName + "|" + info.lastUpdateTime + "|" + apk.length() + "|" + apk.lastModified();
+        }
+
+        private ThreatScanner.Result readCachedScan(PackageInfo info, java.io.File apk) {
+            try {
+                android.content.SharedPreferences cache = getSharedPreferences("novashield_scan_cache", MODE_PRIVATE);
+                JSONObject saved = new JSONObject(cache.getString(scanCacheKey(info, apk), "{}"));
+                if (!scanFingerprint(info, apk).equals(saved.optString("fingerprint"))) return null;
+                JSONArray values = saved.optJSONArray("findings");
+                java.util.List<String> findings = new java.util.ArrayList<>();
+                if (values != null) for (int i = 0; i < values.length(); i++) findings.add(values.optString(i));
+                return new ThreatScanner.Result(saved.optInt("score"), saved.optString("verdict"),
+                        findings, saved.optString("sha256"));
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+
+        private void writeCachedScan(PackageInfo info, java.io.File apk, ThreatScanner.Result result) {
+            try {
+                android.content.SharedPreferences cache = getSharedPreferences("novashield_scan_cache", MODE_PRIVATE);
+                if (cache.getAll().size() > 400) cache.edit().clear().apply();
+                JSONObject saved = new JSONObject();
+                saved.put("fingerprint", scanFingerprint(info, apk));
+                saved.put("score", result.score);
+                saved.put("verdict", result.verdict);
+                saved.put("sha256", result.sha256);
+                JSONArray values = new JSONArray();
+                for (String finding : result.findings) values.put(finding);
+                saved.put("findings", values);
+                cache.edit().putString(scanCacheKey(info, apk), saved.toString()).apply();
+            } catch (Exception ignored) {
+                // A cache write failure must never affect scan results.
+            }
+        }
+
         private void sendScanProgress(int done, int total, String label) {
             String safe = label == null ? "" : label;
             String encoded = Base64.encodeToString(safe.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -585,7 +628,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void scanInstalledThreats() {
-            executor.execute(() -> {
+            scanExecutor.execute(() -> {
                 StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 try {
@@ -616,7 +659,12 @@ public class MainActivity extends Activity {
                                     "در حال بررسی " + getPackageManager().getApplicationLabel(pi.applicationInfo)
                                             + " / " + new java.io.File(apkPath).getName());
                             try {
-                                ThreatScanner.Result result = ThreatScanner.scan(new java.io.File(apkPath), pi);
+                                java.io.File apkFile = new java.io.File(apkPath);
+                                ThreatScanner.Result result = readCachedScan(pi, apkFile);
+                                if (result == null) {
+                                    result = ThreatScanner.scan(apkFile, pi);
+                                    writeCachedScan(pi, apkFile, result);
+                                }
                                 scannedApks++;
                                 boolean knownMalware = ThreatIntel.isKnownMalwareHash(MainActivity.this, result.sha256);
                                 if (knownMalware) knownMatches++;
