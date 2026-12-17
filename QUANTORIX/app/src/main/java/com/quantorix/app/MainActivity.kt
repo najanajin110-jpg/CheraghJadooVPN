@@ -288,25 +288,45 @@ private fun DeviceSensorsScreen() {
     val sensorManager = remember {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
-    val accelerometer = remember(sensorManager) {
-        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    }
     val availableSensors = remember(sensorManager) {
-        sensorManager.getSensorList(Sensor.TYPE_ALL).map { it.name }.distinct()
+        sensorManager.getSensorList(Sensor.TYPE_ALL).distinctBy { it.type }
     }
-    var acceleration by remember { mutableStateOf("در انتظار دادهٔ حسگر…") }
+    val monitoredTypes = remember {
+        listOf(
+            Sensor.TYPE_ACCELEROMETER,
+            Sensor.TYPE_GYROSCOPE,
+            Sensor.TYPE_MAGNETIC_FIELD,
+            Sensor.TYPE_LIGHT,
+            Sensor.TYPE_PROXIMITY,
+            Sensor.TYPE_PRESSURE
+        )
+    }
+    val monitoredSensors = remember(sensorManager, availableSensors) {
+        monitoredTypes.mapNotNull { sensorManager.getDefaultSensor(it) }
+    }
+    val sensorReadings = remember { mutableStateMapOf<Int, String>() }
 
-    DisposableEffect(sensorManager, accelerometer) {
+    DisposableEffect(sensorManager, monitoredSensors) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (event.sensor.type == Sensor.TYPE_ACCELEROMETER && event.values.size >= 3) {
-                    acceleration = "X: ${String.format(Locale.US, "%.2f", event.values[0])}  |  Y: ${String.format(Locale.US, "%.2f", event.values[1])}  |  Z: ${String.format(Locale.US, "%.2f", event.values[2])} m/s²"
+                val values = event.values.take(3).joinToString("  |  ") {
+                    String.format(Locale.US, "%.2f", it)
                 }
+                val unit = when (event.sensor.type) {
+                    Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GRAVITY, Sensor.TYPE_LINEAR_ACCELERATION -> "m/s²"
+                    Sensor.TYPE_GYROSCOPE -> "rad/s"
+                    Sensor.TYPE_MAGNETIC_FIELD -> "µT"
+                    Sensor.TYPE_LIGHT -> "lux"
+                    Sensor.TYPE_PROXIMITY -> "cm"
+                    Sensor.TYPE_PRESSURE -> "hPa"
+                    else -> ""
+                }
+                sensorReadings[event.sensor.type] = if (unit.isBlank()) values else "$values $unit"
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (accelerometer != null) {
-            sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+        monitoredSensors.forEach { sensor ->
+            sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
         }
         onDispose { sensorManager.unregisterListener(listener) }
     }
@@ -326,20 +346,23 @@ private fun DeviceSensorsScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("پایش حسگرها و رادیوها", "فقط هنگام بازبودن این صفحه")
         ModuleRow(
-            "شتاب‌سنج",
-            if (accelerometer == null) "این حسگر در دستگاه موجود نیست." else acceleration,
-            if (accelerometer == null) "موجود نیست" else "در حال خواندن",
-            if (accelerometer == null) Orange else Lime
-        )
-        ModuleRow(
             "حسگرهای شناسایی‌شده",
             if (availableSensors.isEmpty()) "حسگری از طریق Android گزارش نشد."
-            else availableSensors.take(10).joinToString("، "),
+            else availableSensors.joinToString("، ") { it.name },
             "${availableSensors.size} مورد",
             Cyan
         )
+        SectionTitle("خوانش زندهٔ حسگرها", "فقط حسگرهای موجود دستگاه")
+        if (monitoredSensors.isEmpty()) {
+            ModuleRow("حسگر قابل پایش", "هیچ‌یک از حسگرهای پشتیبانی‌شده در این دستگاه پیدا نشد.", "موجود نیست", Orange)
+        } else {
+            monitoredSensors.forEach { sensor ->
+                val reading = sensorReadings[sensor.type] ?: "در انتظار نخستین نمونه…"
+                ModuleRow(sensorLabel(sensor.type), reading, "زنده", Lime)
+            }
+        }
         Text(
-            "دادهٔ حرکتی فقط در زمان نمایش این صفحه خوانده می‌شود و ذخیره یا ارسال نمی‌شود.",
+            "شتاب‌سنج، ژیروسکوپ، میدان مغناطیسی، نور، مجاورت و فشار (در صورت وجود) فقط هنگام نمایش این صفحه خوانده می‌شوند. داده‌ها ذخیره یا ارسال نمی‌شوند.",
             color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp
         )
         SectionTitle("وضعیت رادیویی پایه", "بدون اسکن محیط")
@@ -364,6 +387,16 @@ private fun DeviceSensorsScreen() {
             color = Orange, fontSize = 11.sp, lineHeight = 17.sp
         )
     }
+}
+
+private fun sensorLabel(type: Int): String = when (type) {
+    Sensor.TYPE_ACCELEROMETER -> "شتاب‌سنج"
+    Sensor.TYPE_GYROSCOPE -> "ژیروسکوپ"
+    Sensor.TYPE_MAGNETIC_FIELD -> "میدان مغناطیسی"
+    Sensor.TYPE_LIGHT -> "نور محیط"
+    Sensor.TYPE_PROXIMITY -> "مجاورت"
+    Sensor.TYPE_PRESSURE -> "فشار هوا"
+    else -> "حسگر"
 }
 
 private fun readWifiRadioStatus(context: Context): String {
