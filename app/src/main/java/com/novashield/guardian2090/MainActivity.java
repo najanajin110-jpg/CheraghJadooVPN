@@ -420,6 +420,22 @@ public class MainActivity extends Activity {
             sendJs("onSecurityAlertsLoaded('[]');");
         }
 
+        @JavascriptInterface public void clearCommunicationAlerts(String source) {
+            if (!"sms_incoming".equals(source) && !"incoming_call".equals(source)) return;
+            try {
+                android.content.SharedPreferences prefs = getSharedPreferences("novashield_alerts", MODE_PRIVATE);
+                JSONArray old = new JSONArray(prefs.getString("items", "[]"));
+                JSONArray kept = new JSONArray();
+                for (int i = 0; i < old.length(); i++) {
+                    JSONObject item = old.optJSONObject(i);
+                    if (item != null && !source.equals(item.optString("source"))) kept.put(item);
+                }
+                prefs.edit().putString("items", kept.toString()).apply();
+                String encoded = Base64.encodeToString(kept.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                sendJs("onSecurityAlertsLoaded(decodeBase64Utf8(atob('" + encoded + "')));");
+            } catch (Exception ignored) { }
+        }
+
         @JavascriptInterface public void startMonitoring() { runOnUiThread(() -> {
             try {
                 Intent i = new Intent(MainActivity.this, MonitorService.class);
