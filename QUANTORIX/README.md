@@ -3,7 +3,7 @@
 
 A Persian-first Android security diagnostics prototype.
 
-## Current implementation (0.4.2)
+## Current implementation (0.4.3)
 - Offline heuristic scam/phishing text review (including bare domains without a URL scheme) and Android Share intake
 - Local single-note AES-256-GCM vault backed by Android Keystore
 - Device security summary and active network diagnostics

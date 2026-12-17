@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -45,8 +46,11 @@ object VaultStore {
     @Synchronized
     fun load(context: Context): String? {
         val atomicFile = AtomicFile(File(context.filesDir, FILE_NAME))
-        if (!atomicFile.baseFile.exists() && !atomicFile.backupFile.exists()) return null
-        val stored = atomicFile.openRead().use { it.readBytes() }
+        val stored = try {
+            atomicFile.openRead().use { it.readBytes() }
+        } catch (_: FileNotFoundException) {
+            return null
+        }
         require(stored.size > IV_LENGTH + TAG_LENGTH_BITS / 8) { "دادهٔ صندوق ناقص است." }
         val iv = stored.copyOfRange(0, IV_LENGTH)
         val encrypted = stored.copyOfRange(IV_LENGTH, stored.size)
