@@ -94,23 +94,12 @@ private fun QuantorixApp(sharedText: String = "") {
                                 result = result,
                                 onAnalyze = { result = ScamAnalyzer.analyze(message) }
                             )
-                            AppTab.NETWORK -> ModuleScreen(
-                                "امنیت شبکه",
-                                "مدیریت اتصال و محافظت ارتباطات",
-                                listOf(
-                                    ModuleInfo("فایروال برنامه", "کنترل دسترسی شبکهٔ برنامه‌ها", "در حال توسعه", Orange),
-                                    ModuleInfo("تونل امن VPN", "اتصال رمزگذاری‌شده با سرویس VPN اندروید", "پیاده‌سازی نشده", TextMuted),
-                                    ModuleInfo("بررسی اتصال", "نمایش وضعیت اتصال؛ بدون اسکن شبکه در این نسخه", "اطلاعات پایه", Cyan)
-                                )
-                            )
-                            AppTab.RADAR -> ModuleScreen(
-                                "رادار تهدید",
-                                "ابزارهای پایش امنیتی و تحلیل سیگنال",
-                                listOf(
-                                    ModuleInfo("تحلیل پیام مشکوک", "تحلیل آفلاین متن واردشده توسط کاربر", "فعال", Lime),
-                                    ModuleInfo("رادار طیف رادیویی", "نیازمند دسترسی و سخت‌افزار سازگار؛ هنوز ساخته نشده", "پیاده‌سازی نشده", TextMuted),
-                                    ModuleInfo("هشدار حسگرها", "هیچ پایش حسگر یا فعالیت پس‌زمینه‌ای فعال نیست", "پیاده‌سازی نشده", TextMuted)
-                                )
+                            AppTab.NETWORK -> NetworkSecurityScreen()
+                            AppTab.RADAR -> RadarScreen(
+                                message = message,
+                                onMessageChange = { message = it; result = null },
+                                result = result,
+                                onAnalyze = { result = ScamAnalyzer.analyze(message) }
                             )
                             AppTab.PRIVACY -> VaultScreen()
                             AppTab.SETTINGS -> DeviceSecurityScreen()
@@ -140,7 +129,7 @@ private fun Header() {
             shape = RoundedCornerShape(50),
             border = BorderStroke(1.dp, Lime)
         ) {
-            Text("نسخهٔ آزمایشی", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            Text("نسخهٔ توسعه", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
@@ -180,7 +169,8 @@ private fun HomeScreen(
         SectionTitle("ماژول‌های امنیتی", "وضعیت پیاده‌سازی")
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ModuleRow("تحلیل‌گر ضد فیشینگ", "بررسی متن و پیام‌های اشتراک‌گذاری‌شده به‌صورت محلی", "فعال", Lime)
-            ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن", "در انتظار توسعه", Orange)
+            ModuleRow("گزارش اتصال شبکه", "وضعیت اتصال، اینترنت تأییدشده، نوع شبکه و VPN فعال", "فعال", Lime)
+            ModuleRow("فایروال و VPN", "کنترل ترافیک و تونل امن؛ هنوز پیاده‌سازی نشده", "در انتظار توسعه", Orange)
             ModuleRow("صندوق امن", "ذخیره‌سازی رمزگذاری‌شدهٔ محلی", "نسخهٔ اولیه فعال", Lime)
             ModuleRow("محافظت پساکوانتومی", "آماده‌سازی الگوریتم‌ها و مدیریت کلید", "در انتظار توسعه", Cyan)
             ModuleRow("پیام‌رسان امن", "رمزگذاری سرتاسری ارتباطات", "در انتظار توسعه", Pink)
@@ -226,6 +216,95 @@ private fun HomeScreen(
     }
 }
 
+
+@Composable
+private fun RadarScreen(
+    message: String,
+    onMessageChange: (String) -> Unit,
+    result: ScamResult?,
+    onAnalyze: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("رادار تهدید", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text(
+            "تحلیل آفلاین و دستی متن پیام‌ها. این ابزار شنود، پایش پس‌زمینه یا اسکن امواج رادیویی انجام نمی‌دهد.",
+            color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
+        )
+        Card(
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Purple)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("متن برای تحلیل", color = TextMain, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = message,
+                    onValueChange = onMessageChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 5,
+                    placeholder = { Text("متن پیام یا نشانی را وارد کن…", color = TextMuted) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Cyan,
+                        unfocusedBorderColor = Border,
+                        focusedTextColor = TextMain,
+                        unfocusedTextColor = TextMain,
+                        cursorColor = Cyan
+                    )
+                )
+                Button(
+                    onClick = onAnalyze,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Pink)
+                ) { Text("اجرای تحلیل آفلاین") }
+                result?.let { AnalysisResultCard(it) }
+                Text(
+                    "نتیجه بر اساس الگوهای متنی است و جایگزین بررسی انسانی یا اعتبارسنجی آنلاین مقصد لینک نیست.",
+                    color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp
+                )
+            }
+        }
+        ModuleRow("پایش حسگرها و RF", "در این نسخه به حسگرها یا طیف رادیویی دسترسی گرفته نمی‌شود.", "ساخته نشده", TextMuted)
+    }
+}
+
+@Composable
+private fun NetworkSecurityScreen() {
+    val context = LocalContext.current
+    var snapshot by remember { mutableStateOf(NetworkDiagnostics.read(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("وضعیت شبکه", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text(
+            "گزارش محلی اتصال فعال دستگاه با اطلاعاتی که Android ارائه می‌کند. این بخش ترافیک برنامه‌های دیگر را رهگیری یا مسدود نمی‌کند.",
+            color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp
+        )
+        ModuleRow(
+            "اتصال شبکه",
+            NetworkStatusText.connectionLabel(snapshot.hasInternet, snapshot.validated),
+            if (snapshot.hasInternet) "متصل" else "قطع",
+            if (snapshot.hasInternet && snapshot.validated) Lime else Orange
+        )
+        ModuleRow("نوع اتصال", snapshot.transport, "گزارش سیستم", Cyan)
+        ModuleRow(
+            "VPN دستگاه",
+            if (snapshot.vpnActive) "Android یک انتقال VPN فعال را گزارش می‌کند." else "انتقال VPN در اتصال فعال شناسایی نشد.",
+            if (snapshot.vpnActive) "فعال" else "شناسایی نشد",
+            if (snapshot.vpnActive) Lime else TextMuted
+        )
+        ModuleRow(
+            "مصرف شبکه",
+            if (snapshot.metered) "اتصال فعلی محدود یا هزینه‌دار علامت‌گذاری شده است." else "اتصال فعلی به‌عنوان شبکهٔ نامحدود گزارش شده است.",
+            if (snapshot.metered) "محدود" else "نامحدود",
+            if (snapshot.metered) Orange else Cyan
+        )
+        Button(
+            onClick = { snapshot = NetworkDiagnostics.read(context) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+        ) { Text("به‌روزرسانی وضعیت اتصال") }
+        ModuleRow("فایروال", "قابلیت مسدودسازی ترافیک هنوز ساخته نشده است.", "در انتظار توسعه", Orange)
+        ModuleRow("VPN داخلی", "سرویس تونل امن و سرور VPN در این نسخه وجود ندارد.", "در انتظار توسعه", Orange)
+    }
+}
 
 @Composable
 private fun DeviceSecurityScreen() {

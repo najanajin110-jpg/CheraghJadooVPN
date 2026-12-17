@@ -17,3 +17,7 @@ This is an early prototype, not a complete security product. A LOW result does n
 
 ## Share-to-scan
 From a messaging or browser app, use Android's **Share** action and select QUANTORIX. The shared plain text is placed into the local scam-analysis field. The user must tap Analyze; QUANTORIX does not auto-open links or upload shared text.
+
+
+## Network diagnostics
+The Network tab reads Android's active-network capabilities locally (internet capability and validation, transport type, VPN transport, and metered status). It does not inspect or block other apps' traffic. The Radar tab provides a manual local text-analysis interface. Firewall, VPN tunneling, RF monitoring, and background protection are not implemented.
