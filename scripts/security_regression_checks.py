@@ -22,6 +22,12 @@ call_screening = (root / "app/src/main/java/com/novashield/guardian2090/Incoming
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 
 checks = {
+    "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
+    "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
+    "installed-app scan report can be cleared independently": "clearInstalledScanReport()" in html and "novaInstalledScanReport" in html,
+    "SMS and incoming-call reports are separated and independently clearable": "smsEventReports" in html and "callEventReports" in html and "clearCommunicationReports('sms_incoming')" in html and "clearCommunicationReports('incoming_call')" in html,
+    "communication event clearing preserves unrelated security alerts": "clearCommunicationAlerts(String source)" in main and "!source.equals(item.optString(\"source\"))" in main,
+
     "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
     "periodic scan stores findings without claiming clean results": "periodic_static_scan" in background_scan and "knownMalware" in background_scan and "اسکن ناقص" in background_scan,
     "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12, TimeUnit.HOURS" in scheduler,
