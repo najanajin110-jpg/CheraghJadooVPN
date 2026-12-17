@@ -54,4 +54,14 @@ class ScamAnalyzerTest {
         val result = ScamAnalyzer.analyze("https://trusted.example@evil.example/login")
         assertTrue(result.signals.any { it.contains("@") })
     }
+
+    @Test fun bareDomainWithoutSchemeIsDetected() {
+        val result = ScamAnalyzer.analyze("برای ورود به login.example.com/reset برو")
+        assertTrue(result.signals.any { it.contains("نشانی اینترنتی") })
+    }
+
+    @Test fun emailAddressIsNotMistakenForALink() {
+        val result = ScamAnalyzer.analyze("ایمیل پشتیبانی help@example.com است")
+        assertTrue(result.signals.none { it.contains("نشانی اینترنتی") })
+    }
 }
