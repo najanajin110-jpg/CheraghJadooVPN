@@ -70,7 +70,8 @@ private enum class AppTab(val title: String, val glyph: String) {
     NETWORK("شبکه", "⌁"),
     RADAR("رادار", "◎"),
     PRIVACY("حریم خصوصی", "◇"),
-    SETTINGS("تنظیمات", "⚙")
+    SETTINGS("تنظیمات", "⚙"),
+    DEVICE("سازگاری", "▦")
 }
 
 @Composable
@@ -113,6 +114,7 @@ private fun QuantorixApp(sharedText: String = "") {
                             )
                             AppTab.PRIVACY -> VaultScreen()
                             AppTab.SETTINGS -> DeviceSecurityScreen()
+                            AppTab.DEVICE -> DeviceCapabilitiesScreen()
                         }
                         FooterNote()
                     }
