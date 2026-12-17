@@ -93,7 +93,7 @@ export default {
     // Keep the timeout active until the complete response body has been read.
     // fetch() may resolve on headers while the model response body is still pending.
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 35000);
+    const timeout = setTimeout(() => controller.abort(), 55000);
     let upstream;
     let upstreamText = "";
     try {
@@ -104,7 +104,7 @@ export default {
           "Content-Type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
         },
-        body: JSON.stringify({ model: MODEL, input, store: false, generation_config: { thinking_level: "low", max_output_tokens: 1024 } })
+        body: JSON.stringify({ model: MODEL, input, store: false, generation_config: { thinking_level: "low", max_output_tokens: 512 } })
       });
       upstreamText = await upstream.text();
     } catch (error) {
