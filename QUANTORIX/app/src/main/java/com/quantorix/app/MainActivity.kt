@@ -42,14 +42,14 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 private val Background = Color(0xFF070711)
-private val SurfaceDark = Color(0xFF101126)
+val SurfaceDark = Color(0xFF101126)
 private val SurfaceRaised = Color(0xFF171A35)
 val Cyan = Color(0xFF00E5F2)
 private val Purple = Color(0xFF9464FF)
-private val Pink = Color(0xFFFF2AC6)
+val Pink = Color(0xFFFF2AC6)
 val Lime = Color(0xFFB6FF35)
 val Orange = Color(0xFFFF824A)
-private val TextMain = Color(0xFFE8E9FF)
+val TextMain = Color(0xFFE8E9FF)
 val TextMuted = Color(0xFF929BBF)
 private val Border = Color(0xFF292D59)
 
