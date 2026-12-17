@@ -18,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -123,12 +124,12 @@ fun AdvancedFeatureLab() {
     val context = LocalContext.current
     val admin = remember(context) { ComponentName(context, QuantorixAdminReceiver::class.java) }
     val policy = remember(context) { context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager }
-    var draft by remember { mutableStateOf("پیام آزمایشی کوانتوریکس") }
+    var draft by rememberSaveable { mutableStateOf("پیام آزمایشی کوانتوریکس") }
     var messageResult by remember { mutableStateOf<LocalMessageRoundTrip?>(null) }
     var messageError by remember { mutableStateOf<String?>(null) }
-    var recipientPublicKey by remember { mutableStateOf("") }
-    var outgoingEnvelope by remember { mutableStateOf("") }
-    var incomingEnvelope by remember { mutableStateOf("") }
+    var recipientPublicKey by rememberSaveable { mutableStateOf("") }
+    var outgoingEnvelope by rememberSaveable { mutableStateOf("") }
+    var incomingEnvelope by rememberSaveable { mutableStateOf("") }
     var recipientSession by remember { mutableStateOf<PqRecipientSession?>(null) }
     var exchangeStatus by remember { mutableStateOf("") }
     var aiText by remember { mutableStateOf("") }
@@ -140,38 +141,69 @@ fun AdvancedFeatureLab() {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
     }
 
+    fun pasteFromClipboard(): String {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        return clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    }
+
     Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("پیام‌رسان آزمایشی پساکوانتومی", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text("نمونهٔ تبادل آفلاین بین دو دستگاه با انتقال دستی متن: دستگاه گیرنده کلید ML-KEM-768 می‌سازد؛ فرستنده با کلید عمومی پیام را رمز می‌کند؛ گیرنده بسته را باز می‌کند. سرور یا ارسال خودکار وجود ندارد. کلید خصوصی فقط تا وقتی این صفحه و فرایند برنامه زنده است در حافظه می‌ماند.", color = TextMuted, fontSize = 11.sp)
+            Text("گوشی گیرنده", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("اگر این گوشی پیام را دریافت می‌کند، اول برایش کلید بساز.", color = TextMuted, fontSize = 11.sp)
             Button(onClick = {
                 exchangeStatus = try {
                     recipientSession = LocalPqMessageLab.createRecipientSession()
-                    "کلید گیرنده ساخته شد؛ کلید عمومی را به دستگاه فرستنده منتقل کن."
-                } catch (e: Exception) { "ساخت کلید ناموفق: ${e.message ?: "خطا"}" }
-            }, modifier = Modifier.fillMaxWidth()) { Text("۱. ساخت کلید گیرنده در این دستگاه") }
+                    "کلید ساخته شد؛ آن را کپی کن و برای گوشی فرستنده بفرست."
+                } catch (e: Exception) { "ساخت کلید ناموفق بود: " + (e.message ?: "خطای نامشخص") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("۱. ساخت کلید برای این گوشی") }
+
             recipientSession?.let { session ->
-                Text("کلید عمومی گیرنده آماده است (${session.publicKeyText.length} نویسه).", color = Lime, fontSize = 11.sp)
-                Button(onClick = { copyToClipboard("QUANTORIX recipient public key", session.publicKeyText); exchangeStatus = "کلید عمومی کپی شد." }, modifier = Modifier.fillMaxWidth()) { Text("کپی کلید عمومی گیرنده") }
-                OutlinedTextField(value = incomingEnvelope, onValueChange = { incomingEnvelope = it }, modifier = Modifier.fillMaxWidth(), label = { Text("بستهٔ رمز‌شدهٔ دریافتی") })
+                Text("کلید این گوشی آماده است.", color = Lime, fontSize = 12.sp)
                 Button(onClick = {
-                    exchangeStatus = try {
-                        val clear = LocalPqMessageLab.decryptForRecipient(session, incomingEnvelope)
-                        "پیام با موفقیت رمزگشایی شد: $clear"
-                    } catch (e: Exception) { "رمزگشایی انجام نشد: ${e.message ?: "بسته نامعتبر"}" }
-                }, modifier = Modifier.fillMaxWidth()) { Text("۳. رمزگشایی پیام دریافتی") }
+                    copyToClipboard("QUANTORIX recipient public key", session.publicKeyText)
+                    exchangeStatus = "کلید کپی شد؛ آن را با واتساپ برای گوشی فرستنده بفرست."
+                }, modifier = Modifier.fillMaxWidth()) { Text("کپی کلید این گوشی") }
             }
-            OutlinedTextField(value = recipientPublicKey, onValueChange = { recipientPublicKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کلید عمومی دریافتی از دستگاه مقصد") })
-            OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("متن پیام") })
+
+            OutlinedTextField(value = incomingEnvelope, onValueChange = { incomingEnvelope = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیام رمز‌شده‌ای که از گوشی دیگر گرفتی") }, minLines = 2)
+            Button(onClick = {
+                val pasted = pasteFromClipboard()
+                if (pasted.isNotBlank()) incomingEnvelope = pasted
+                exchangeStatus = if (pasted.isNotBlank()) "متن از حافظه چسبانده شد." else "چیزی در حافظه کپی نیست."
+            }, modifier = Modifier.fillMaxWidth()) { Text("چسباندن پیام کپی‌شده") }
+            Button(onClick = {
+                exchangeStatus = try {
+                    val session = recipientSession ?: error("این گوشی هنوز کلید گیرنده نساخته است. اول دکمه ساخت کلید را بزن.")
+                    "پیام دریافتی: " + LocalPqMessageLab.decryptForRecipient(session, incomingEnvelope)
+                } catch (e: Exception) { "بازکردن پیام ناموفق بود: " + (e.message ?: "متن یا کلید نامعتبر است.") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("۳. بازکردن پیام دریافتی") }
+
+            Text("گوشی فرستنده", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("کلید عمومی گوشی گیرنده را اینجا بچسبان؛ بسته رمز‌شده را در این کادر نگذار.", color = TextMuted, fontSize = 11.sp)
+            OutlinedTextField(value = recipientPublicKey, onValueChange = { recipientPublicKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کلید عمومی گوشی گیرنده") }, minLines = 2)
+            Button(onClick = {
+                val pasted = pasteFromClipboard()
+                if (pasted.isNotBlank()) recipientPublicKey = pasted
+                exchangeStatus = if (pasted.isNotBlank()) "کلید از حافظه چسبانده شد." else "چیزی در حافظه کپی نیست."
+            }, modifier = Modifier.fillMaxWidth()) { Text("چسباندن کلید کپی‌شده") }
+            OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیامی که می‌خواهی بفرستی") })
             Button(onClick = {
                 exchangeStatus = try {
                     outgoingEnvelope = LocalPqMessageLab.encryptForRecipient(recipientPublicKey, draft)
-                    "بستهٔ رمز‌شده ساخته شد؛ آن را به دستگاه گیرنده منتقل کن."
-                } catch (e: Exception) { "رمزگذاری انجام نشد: ${e.message ?: "کلید نامعتبر"}" }
-            }, modifier = Modifier.fillMaxWidth()) { Text("۲. رمزگذاری برای کلید عمومی مقصد") }
+                    "پیام رمز شد. بسته را کپی کن و برای گوشی گیرنده بفرست."
+                } catch (e: Exception) {
+                    val reason = if (recipientPublicKey.trim().startsWith("QX1.")) "این بسته رمز‌شده است، نه کلید عمومی. این کادر فقط کلید عمومی را می‌پذیرد." else (e.message ?: "کلید عمومی نامعتبر است.")
+                    "رمزگذاری انجام نشد: " + reason
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("۲. رمزگذاری پیام برای گوشی گیرنده") }
             if (outgoingEnvelope.isNotBlank()) {
-                Text("بستهٔ رمز‌شده آماده است (${outgoingEnvelope.length} نویسه).", color = Lime, fontSize = 11.sp)
-                Button(onClick = { copyToClipboard("QUANTORIX encrypted message", outgoingEnvelope); exchangeStatus = "بستهٔ رمز‌شده کپی شد." }, modifier = Modifier.fillMaxWidth()) { Text("کپی بستهٔ رمز‌شده") }
+                Text("بسته رمز‌شده آماده است.", color = Lime, fontSize = 12.sp)
+                Button(onClick = {
+                    copyToClipboard("QUANTORIX encrypted message", outgoingEnvelope)
+                    exchangeStatus = "بسته کپی شد؛ آن را با واتساپ برای گوشی گیرنده بفرست."
+                }, modifier = Modifier.fillMaxWidth()) { Text("کپی بسته رمز‌شده برای ارسال") }
             }
             if (exchangeStatus.isNotBlank()) Text(exchangeStatus, color = if (exchangeStatus.contains("ناموفق") || exchangeStatus.contains("نشد")) Orange else Lime, fontSize = 12.sp)
 

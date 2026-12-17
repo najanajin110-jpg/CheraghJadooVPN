@@ -1,4 +1,4 @@
-# QUANTORIX feature status — 0.9.2
+# QUANTORIX feature status — 0.9.3
 
 | Module | Status |
 |---|---|
@@ -31,3 +31,8 @@ The app can request Android Device Admin permission and force-lock this same pho
 The DNS filter handles conventional IPv4/UDP DNS requests routed to the local VPN interface. DNS-over-HTTPS, DNS-over-TLS, IPv6, TCP DNS, and traffic not routed to the local DNS endpoint may bypass it. It is not an anonymizing VPN.
 
 Physical-device validation remains required, including VPN consent and network behavior on each target Android/One UI build.
+
+
+## 0.9.3 message UI changes
+
+The message screen now keeps sender and receiver actions visible together, labels the public-key and received-message fields clearly, and provides paste-from-clipboard buttons. Pasting a QX1 encrypted envelope into the public-key field now produces a plain-language explanation. Text fields use saveable Compose state across ordinary activity recreation. The recipient private key remains in process memory only and is lost if Android kills the app or the app is restarted; recreate the recipient key if that happens. This is a manual-transfer prototype, not a server-based messenger. Verify the recipient public key through a separate trusted channel; do not use for sensitive communications.
