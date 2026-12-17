@@ -17,12 +17,14 @@ The app calls:
 ## Safety and privacy
 
 - The key is read only from the Worker secret binding.
-- The Worker does not persist prompts or model responses.
+- The Worker calls the Gemini Interactions API with store=false and does not persist prompts or model responses.
 - Only text deliberately pasted by the user is sent to Google Gemini; APKs, installed-app data, private files and background telemetry are not uploaded.
 - Do not submit passwords, one-time codes, payment details, personal identifiers or confidential content.
-- The in-memory per-IP limiter (5 requests/minute per isolate) is best-effort, not a substitute for account-level rate limiting. Configure Cloudflare rate limiting before broad public distribution.
+- The in-memory per-IP limiter (5 requests/minute per isolate) is best-effort and can reset across isolates; it is not a substitute for Cloudflare account-level rate limiting. Configure Cloudflare rate limiting before broad public distribution.
 - Gemini free-tier eligibility and quotas depend on Google's current account/model rules; a free tier is not guaranteed. Do not enable billing automatically.
-- If the key is absent or the model quota is exhausted, the Android app keeps its local analysis available and reports the AI service as unavailable.
+- If the key is absent, the model rejects the request, or quota is exhausted, the Worker returns bounded provider status/code/message fields with the key redacted; the Android app keeps local analysis available. The upstream call has a 25-second timeout.
+
+The upstream request uses POST to the Gemini Interactions API and disables server-side storage for each one-shot request.
 
 ## Endpoints
 
