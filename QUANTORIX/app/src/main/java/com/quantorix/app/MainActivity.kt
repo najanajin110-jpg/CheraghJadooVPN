@@ -44,13 +44,13 @@ import java.util.Locale
 private val Background = Color(0xFF070711)
 private val SurfaceDark = Color(0xFF101126)
 private val SurfaceRaised = Color(0xFF171A35)
-private val Cyan = Color(0xFF00E5F2)
+val Cyan = Color(0xFF00E5F2)
 private val Purple = Color(0xFF9464FF)
 private val Pink = Color(0xFFFF2AC6)
-private val Lime = Color(0xFFB6FF35)
-private val Orange = Color(0xFFFF824A)
+val Lime = Color(0xFFB6FF35)
+val Orange = Color(0xFFFF824A)
 private val TextMain = Color(0xFFE8E9FF)
-private val TextMuted = Color(0xFF929BBF)
+val TextMuted = Color(0xFF929BBF)
 private val Border = Color(0xFF292D59)
 
 class MainActivity : ComponentActivity() {
@@ -688,7 +688,7 @@ private fun SectionTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun ModuleRow(title: String, description: String, status: String, accent: Color) {
+fun ModuleRow(title: String, description: String, status: String, accent: Color) {
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceDark),
         shape = RoundedCornerShape(16.dp),
