@@ -16,10 +16,10 @@ object ScamAnalyzer {
         val text = input.trim().lowercase()
         if (text.isBlank()) return ScamResult("REVIEW", "متنی برای بررسی وارد نشده است.", emptyList())
         val signals = buildList {
-            if (urgency.any { indicator -> text.contains(indicator) }) add("Urgency or pressure language detected")
-            if (credentials.any { indicator -> text.contains(indicator) }) add("Request involving passwords or verification codes detected")
-            if (payment.any { indicator -> text.contains(indicator) }) add("Unusual payment wording detected")
-            if (linkPattern.containsMatchIn(text)) add("A web link is present; its destination was not checked")
+            if (urgency.any { indicator -> text.contains(indicator) }) add("عبارت‌های ایجادکنندهٔ فوریت یا فشار زمانی دیده شد")
+            if (credentials.any { indicator -> text.contains(indicator) }) add("درخواست رمز عبور یا کد تأیید شناسایی شد")
+            if (payment.any { indicator -> text.contains(indicator) }) add("عبارت مرتبط با روش پرداخت غیرمعمول دیده شد")
+            if (linkPattern.containsMatchIn(text)) add("پیوند اینترنتی وجود دارد؛ مقصد آن بررسی نشده است")
         }
         val level = when {
             signals.size >= 3 -> "HIGH"
@@ -27,9 +27,9 @@ object ScamAnalyzer {
             else -> "LOW"
         }
         val explanation = when (level) {
-            "HIGH" -> "Several common scam indicators were found. Treat this message with caution."
-            "REVIEW" -> "Some warning signs were found. Verify the sender independently."
-            else -> "No listed indicators were detected. This does not establish that the message is safe."
+            "HIGH" -> "چند نشانهٔ رایج کلاهبرداری پیدا شد. با احتیاط برخورد کن."
+            "REVIEW" -> "برخی نشانه‌های هشدار دیده شد. هویت فرستنده را از راهی مستقل بررسی کن."
+            else -> "از میان نشانه‌های تعریف‌شده موردی پیدا نشد؛ این نتیجه امن‌بودن پیام را ثابت نمی‌کند."
         }
         return ScamResult(level, explanation, signals)
     }
