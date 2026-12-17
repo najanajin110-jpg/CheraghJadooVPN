@@ -77,7 +77,7 @@ public class SmsThreatReceiver extends BroadcastReceiver {
                     (host == null ? "پیوندی در پیش‌نمایش پیامک پیدا نشد. " : "دامنه: " + host + "\n") +
                     (reasons.length() == 0 ? "نشانه آشکار خودکار پیدا نشد؛ این پیام تأییدشده یا تضمیناً سالم نیست." : reasons.toString()) +
                     "\nمحتوای کامل پیامک ذخیره یا ارسال نشد.";
-            SecurityEventStore.record(context, "sms_incoming", title, detail, level, score > 0);
+            SecurityEventStore.record(context, "sms_incoming", title, detail, level, true);
         } catch (Exception ignored) {}
     }
 
