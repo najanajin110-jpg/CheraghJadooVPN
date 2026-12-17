@@ -37,6 +37,8 @@ public class SmsThreatReceiver extends BroadcastReceiver {
             int score = 0;
             StringBuilder reasons = new StringBuilder();
             boolean knownThreat = false;
+            boolean userReported = isUserReportedNumber(context, sender);
+            if (userReported) { score += 3; reasons.append("فرستنده قبلاً توسط کاربر در فهرست محلی مزاحم‌ها ثبت شده است؛ "); }
             if (URGENCY.matcher(text).find()) { score++; reasons.append("فشار زمانی یا تهدید؛ "); }
             if (CREDENTIALS.matcher(text).find()) { score += 2; reasons.append("درخواست رمز یا کد ورود؛ "); }
             if (MONEY.matcher(text).find()) { score++; reasons.append("درخواست پرداخت یا انتقال وجه؛ "); }
@@ -75,6 +77,15 @@ public class SmsThreatReceiver extends BroadcastReceiver {
                     "\nمحتوای کامل پیامک ذخیره یا ارسال نشد.";
             SecurityEventStore.record(context, "sms_incoming", title, detail, level, score > 0);
         } catch (Exception ignored) {}
+    }
+
+    private static boolean isUserReportedNumber(Context context, String number) {
+        if (number == null) return false;
+        String normalized = number.replaceAll("\\D", "");
+        if (normalized.length() < 7 || normalized.length() > 15) return false;
+        java.util.Set<String> blocked = context.getSharedPreferences("novashield_phone_reputation", Context.MODE_PRIVATE)
+                .getStringSet("blocked_numbers", java.util.Collections.emptySet());
+        return blocked != null && blocked.contains(normalized);
     }
 
     private static String mask(String number) {
