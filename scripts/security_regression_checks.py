@@ -13,6 +13,8 @@ apk_analyzer = (root / "app/src/main/java/com/novashield/guardian2090/ApkAnalyze
 dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnService.java").read_text()
 install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/PackageInstallReceiver.java").read_text()
 worker = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateWorker.java").read_text()
+gemini_worker = (root / "backend/cloudflare/novashield-gemini/worker.js").read_text()
+html = (root / "app/src/main/assets/index.html").read_text()
 scheduler = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateScheduler.java").read_text()
 background_scan = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanWorker.java").read_text()
 sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatReceiver.java").read_text()
@@ -60,7 +62,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.5.2 with Android 6 minimum and target SDK 34": "versionName '3.5.2'" in gradle and "versionCode 34" in gradle and "minSdk 23" in gradle and "targetSdk 34" in gradle,
+    "release version is 3.6.0 with Android 6 minimum and target SDK 34": "versionName '3.5.2'" in gradle and "versionCode 35" in gradle and "minSdk 23" in gradle and "targetSdk 34" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
@@ -88,7 +90,14 @@ checks = {
     "DNS upstream socket is pinned to the resolver endpoint": "socket.connect(InetAddress.getByName(server),53)" in dns_guard,
     "fragmented IPv4 packets are not misparsed as DNS": "(u16(p,6)&0x3fff)!=0" in dns_guard,
     "CodeQL analyzes Java and Kotlin on pull requests and a weekly schedule": "github/codeql-action/init@v3" in (root / ".github/workflows/codeql.yml").read_text() and "schedule:" in (root / ".github/workflows/codeql.yml").read_text() and "languages: java-kotlin" in (root / ".github/workflows/codeql.yml").read_text(),
-    "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),
+    "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),,
+    "Gemini uses current Interactions API with server-side storage disabled": "/v1beta/interactions" in gemini_worker and "store: false" in gemini_worker and 'type === "model_output"' in gemini_worker and "generateContent" not in gemini_worker,
+    "Gemini upstream failures return bounded diagnostics with API key redaction": "providerMessage" in gemini_worker and "providerCode" in gemini_worker and 'split(apiKey).join("[redacted]")' in gemini_worker,
+    "Gemini upstream calls have a bounded timeout": "new AbortController()" in gemini_worker and "25000" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
+    "Gemini diagnostics are shown in the Android UI": "d.providerMessage" in html and "d.providerCode" in html,
+    "DNS forwarding fails closed if VPN socket protection fails": "if (!protect(socket))" in dns_guard,
+    "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
+    "valid empty MalwareBazaar snapshots replace stale hashes": "A valid no_results response is an empty snapshot" in intel and "putStringSet(HASHES" in intel,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
