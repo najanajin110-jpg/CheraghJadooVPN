@@ -84,7 +84,7 @@ internal fun BluetoothScanPanel() {
                                 } catch (_: SecurityException) {
                                     "دستگاه Bluetooth"
                                 }
-                                val row = if (rssi == Short.MIN_VALUE) name else "$name  •  $rssi dBm"
+                                val row = if (rssi == Short.MIN_VALUE.toInt()) name else "$name  •  $rssi dBm"
                                 if (!foundDevices.contains(row)) foundDevices.add(row)
                             }
                         } catch (_: SecurityException) {
