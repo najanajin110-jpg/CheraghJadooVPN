@@ -23,7 +23,8 @@ call_screening = (root / "app/src/main/java/com/novashield/guardian2090/Incoming
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
-checks = {\n    "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
+checks = {
+    "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
     "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
     "installed-app scan report can be cleared independently": "clearInstalledScanReport()" in html and "novaInstalledScanReport" in html,
