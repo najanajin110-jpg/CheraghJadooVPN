@@ -20,6 +20,8 @@ public final class MonitorService extends Service {
     private String networkState = "در حال بررسی شبکه";
     private String thermalState = "وضعیت حرارتی در حال بررسی";
     private String batteryState = "دمای باتری در دسترس نیست";
+    private String lastLoggedNetworkState = "";
+    private String lastLoggedThermalState = "";
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         ensureChannel();
@@ -66,6 +68,10 @@ public final class MonitorService extends Service {
                 c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi متصل" :
                 c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "داده همراه متصل" : "شبکه متصل";
         } catch (RuntimeException e) { networkState = "وضعیت شبکه در دسترس نیست"; }
+        if (!networkState.equals(lastLoggedNetworkState)) {
+            lastLoggedNetworkState = networkState;
+            recordLocalMonitorEvent("monitor_network", "تغییر وضعیت اتصال", networkState);
+        }
         updateNotification();
     }
 
@@ -77,6 +83,10 @@ public final class MonitorService extends Service {
         thermalListener = status -> {
             String[] levels = {"عادی", "خفیف", "متوسط", "شدید", "بحرانی", "اضطراری", "خاموشی"};
             thermalState = "وضعیت حرارتی: " + levels[Math.max(0, Math.min(status, levels.length - 1))];
+            if (!thermalState.equals(lastLoggedThermalState)) {
+                lastLoggedThermalState = thermalState;
+                recordLocalMonitorEvent("monitor_thermal", "تغییر وضعیت حرارتی دستگاه", thermalState);
+            }
             updateNotification();
         };
         try {
@@ -97,6 +107,32 @@ public final class MonitorService extends Service {
         };
         try { registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); }
         catch (RuntimeException ignored) {}
+    }
+
+    /** Records only device-level connectivity/thermal state changes; no traffic, app content or identifiers. */
+    private void recordLocalMonitorEvent(String source, String title, String detail) {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("novashield_alerts", MODE_PRIVATE);
+            org.json.JSONArray old = new org.json.JSONArray(prefs.getString("items", "[]"));
+            org.json.JSONArray next = new org.json.JSONArray();
+            org.json.JSONObject item = new org.json.JSONObject();
+            long now = System.currentTimeMillis();
+            item.put("id", now);
+            item.put("source", source);
+            item.put("package", "");
+            item.put("app", "پایش دستگاه");
+            item.put("title", title);
+            item.put("reasons", detail);
+            item.put("level", "info");
+            item.put("score", 0);
+            item.put("time", now);
+            next.put(item);
+            for (int i = 0; i < old.length() && next.length() < 50; i++) {
+                org.json.JSONObject previous = old.optJSONObject(i);
+                if (previous != null) next.put(previous);
+            }
+            prefs.edit().putString("items", next.toString()).apply();
+        } catch (Exception ignored) {}
     }
 
     private void ensureChannel() {
