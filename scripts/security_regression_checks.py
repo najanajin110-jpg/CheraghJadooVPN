@@ -141,6 +141,9 @@ checks = {
     "foreground monitor records only local network and thermal state changes": "recordLocalMonitorEvent" in monitor_service and '"monitor_network"' in monitor_service and '"monitor_thermal"' in monitor_service,
     "device monitor event records contain no app traffic or message content": "پایش دستگاه" in monitor_service and "networkState" in monitor_service and "thermalState" in monitor_service and "no traffic" in monitor_service,
     "alert details show APK findings, incomplete status and link reasoning": "item.findings" in html and "item.incomplete" in html and "item.linkReason" in html and "item.knownMalware" in html,
+    "install and update screenings are recorded locally with bounded metadata and findings": "recordPackageScreening" in event_store and '"package_install_screening"' in event_store and "knownMalware" in event_store and "scannedFiles" in event_store and "incomplete" in event_store,
+    "package install and update receiver records each completed bounded screening": "SecurityEventStore.recordPackageScreening" in install_receiver and "غربالگری" in install_receiver and "result.findings" in install_receiver,
+    "user-confirmed uninstall request uses Android system package deletion UI": "requestPackageUninstall" in main and "Intent.ACTION_DELETE" in main and "NovaNative.requestPackageUninstall(item.package)" in html and "پنجره سیستمی" in html,
     "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
 }
 for name, passed in checks.items():

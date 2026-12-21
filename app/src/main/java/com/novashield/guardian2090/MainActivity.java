@@ -366,6 +366,18 @@ public class MainActivity extends Activity {
                 sendJs("onPrivacyAudit(decodeBase64Utf8(atob('" + encoded + "')));");
             });
         }
+        @JavascriptInterface public void requestPackageUninstall(String packageName) {
+            if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")
+                    || packageName.equals(getPackageName())) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent uninstall = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + packageName));
+                    startActivity(uninstall);
+                } catch (Exception ignored) {
+                    sendJs("msg('درخواست حذف برنامه توسط اندروید باز نشد.');");
+                }
+            });
+        }
         @JavascriptInterface public void openPackageSecuritySettings(String packageName) {
             if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")) return;
             runOnUiThread(() -> {

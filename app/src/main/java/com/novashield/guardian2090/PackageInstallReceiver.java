@@ -58,6 +58,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         boolean knownMalware = false;
         boolean incomplete = false;
         int scanned = 0;
+        List<String> findings = new ArrayList<>();
         for (String path : paths) {
             if (path == null) continue;
             ThreatScanner.Result result = ThreatScanner.scan(new File(path), info);
@@ -65,9 +66,16 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
             highestScore = Math.max(highestScore, result.score);
             knownMalware |= ThreatIntel.isKnownMalwareHash(context, result.sha256);
             incomplete |= result.verdict.contains("اسکن ناقص");
+            for (String finding : result.findings) if (findings.size() < 24 && !findings.contains(finding)) findings.add(finding);
         }
-        if (scanned == 0 || (!knownMalware && highestScore < 20)) return;
-        postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete);
+        String action = Intent.ACTION_PACKAGE_REPLACED.equals(intent.getAction()) ? "به‌روزرسانی" : "نصب";
+        String label;
+        try { label = pm.getApplicationLabel(info.applicationInfo).toString(); }
+        catch (Exception ignored) { label = packageName; }
+        SecurityEventStore.recordPackageScreening(context, packageName, label, action,
+                highestScore, knownMalware, incomplete || scanned == 0, scanned, findings);
+        if (scanned > 0 && (knownMalware || highestScore >= 20))
+            postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete);
     }
 
     private static void postAlert(Context context, PackageManager pm, PackageInfo info,
