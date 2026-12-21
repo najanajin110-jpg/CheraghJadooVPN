@@ -3,7 +3,7 @@ name: NovaShield 2090 Release
 
 on:
   push:
-    branches: [ "main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0", "target-sdk-34-3.3.0", "professional-hybrid-3.4.0", "cinematic-voice-command-3.5.0", "a22-5g-compat-scan-fix-3.5.1", "security-audit-hardening-3.6.0" ]
+    branches: [ "main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0", "target-sdk-34-3.3.0", "professional-hybrid-3.4.0", "cinematic-voice-command-3.5.0", "a22-5g-compat-scan-fix-3.5.1", "security-audit-hardening-3.6.0", "android16-api36-compat-3.7.0" ]
   pull_request:
     branches: [ "main", "security-hardening-2.8.0" ]
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       - name: Compile and assemble debug validation build
         run: gradle --no-daemon assembleDebug
@@ -38,7 +38,7 @@ jobs:
       - name: Upload debug-signed APK for personal testing
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v3.6.0-debug-signed
+          name: NovaShield2090-v3.7.0-debug-signed
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -185,14 +185,14 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "package: name='com.novashield.guardian2090'" /tmp/apk-badging.txt
           grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
-          grep -q "targetSdkVersion:'34'" /tmp/apk-badging.txt
+          grep -q "targetSdkVersion:'36'" /tmp/apk-badging.txt
           mkdir -p dist
           cp "$APK" dist/NovaShield2090-v3.6.0.apk
           cat > dist/INSTALL.txt <<'EOF'
           NovaShield 2090 v3.6.0
           Package: com.novashield.guardian2090
           Minimum Android: 6.0 (API 23)
-          Target Android: 14 (API 34)
+          Target Android: 16 (API 36)
           Install only the signed APK. Verify SHA256SUMS.txt before installation.
           EOF
           (cd dist && sha256sum NovaShield2090-v3.6.0.apk > SHA256SUMS.txt)
