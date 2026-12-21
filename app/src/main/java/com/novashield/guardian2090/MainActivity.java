@@ -46,6 +46,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1001;
+    private static final int PICK_QUARANTINE_FILE = 1003;
     private static final int VPN_REQUEST = 1002;
     private static final int SMS_PERMISSION_REQUEST = 2091;
     private static final int PHONE_STATE_PERMISSION_REQUEST = 2094;
@@ -572,6 +573,31 @@ public class MainActivity extends Activity {
                 startActivityForResult(i, PICK_FILE);
             });
         }
+        @JavascriptInterface public void quarantineSelectedFile() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, PICK_QUARANTINE_FILE);
+            });
+        }
+        @JavascriptInterface public String getQuarantineItems() {
+            return QuarantineStore.list(MainActivity.this).toString();
+        }
+        @JavascriptInterface public void deleteQuarantinedFile(String id) {
+            if (id == null || !id.matches("[a-f0-9-]{36}")) return;
+            executor.execute(() -> {
+                try {
+                    boolean deleted = QuarantineStore.delete(MainActivity.this, id);
+                    String payload = QuarantineStore.list(MainActivity.this).toString();
+                    String encoded = Base64.encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onQuarantineItems(decodeBase64Utf8(atob('" + encoded + "')));");
+                    sendJs(deleted ? "msg('نسخه قرنطینه‌شده حذف شد.');" : "msg('حذف فایل قرنطینه‌شده انجام نشد.');");
+                } catch (Exception ignored) {
+                    sendJs("msg('حذف فایل قرنطینه‌شده ناموفق بود.');");
+                }
+            });
+        }
 
         @JavascriptInterface public String networkStatus() {
             try {
@@ -973,6 +999,22 @@ public class MainActivity extends Activity {
         if (requestCode == CALL_SCREENING_REQUEST) {
             refreshPermissionStatus();
             sendJs(resultCode == RESULT_OK ? "msg('نقش غربالگری تماس بررسی شد.');" : "msg('دسترسی غربالگری تماس فعال نشد.');");
+            return;
+        }
+        if (requestCode == PICK_QUARANTINE_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri selected = data.getData();
+            executor.execute(() -> {
+                try {
+                    JSONObject item = QuarantineStore.quarantine(MainActivity.this, selected);
+                    String payload = QuarantineStore.list(MainActivity.this).toString();
+                    String encoded = Base64.encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    sendJs("onQuarantineItems(decodeBase64Utf8(atob('" + encoded + "')));");
+                    String detail = "فایل در فضای خصوصی برنامه کپی شد. فایل اصلی حذف یا غیرفعال نشده است.\nSHA-256: " + item.optString("sha256");
+                    sendJs("onQuarantineResult(" + JSONObject.quote(detail) + ");");
+                } catch (Exception e) {
+                    sendJs("onQuarantineResult('قرنطینه انجام نشد؛ فایل قابل‌دسترسی و سقف ۲۵۶ مگابایت را بررسی کن.');");
+                }
+            });
             return;
         }
         if (requestCode == PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
