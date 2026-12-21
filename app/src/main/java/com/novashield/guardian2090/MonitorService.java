@@ -136,7 +136,7 @@ public final class MonitorService extends Service {
         }
         String detail = findings.isEmpty()
                 ? "در سیگنال‌های محدود بررسی‌شده مورد پرخطری پیدا نشد؛ این بررسی جامع نیست."
-                : android.text.TextUtils.join("\\n", findings);
+                : android.text.TextUtils.join("\n", findings);
         String signature = detail;
         android.content.SharedPreferences state = getSharedPreferences("novashield_posture", MODE_PRIVATE);
         long last = state.getLong("last_time", 0L);
