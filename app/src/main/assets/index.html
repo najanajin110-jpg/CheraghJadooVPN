@@ -188,15 +188,24 @@ function stopDnsGuard(){if(window.NovaNative)NovaNative.stopDnsGuard();else msg(
 function onDnsGuardState(on,detail){document.getElementById("dnsStatus").textContent=detail;msg(on?"محافظ DNS فعال شد":"محافظ DNS متوقف شد");}
 function addDnsDomain(){let d=prompt("دامنه‌ای که می‌خواهی مسدود شود را وارد کن؛ بدون https://");if(d&&window.NovaNative)NovaNative.addBlockedDomain(d);}
 function onDnsBlocklist(s){document.getElementById("dnsStatus").textContent=s;refreshDnsBlocklist();}
-function refreshDnsBlocklist(){if(!window.NovaNative)return;try{let a=JSON.parse(NovaNative.getBlockedDomains());document.getElementById("dnsBlocklist").textContent="دامنه‌های مسدود ("+a.length+"):\n"+(a.length?a.join("\n"):"فهرست خالی است.");}catch(e){document.getElementById("dnsBlocklist").textContent="خواندن فهرست ناموفق بود.";}}
+function refreshDnsBlocklist(){if(!window.NovaNative)return;try{let a=JSON.parse(NovaNative.getBlockedDomains());document.getElementById("dnsBlocklist").textContent="دامنه‌های مسدود ("+a.length+"):
+"+(a.length?a.join("
+"):"فهرست خالی است.");}catch(e){document.getElementById("dnsBlocklist").textContent="خواندن فهرست ناموفق بود.";}}
 function requestNotificationPermission(){if(window.NovaNative)NovaNative.requestNotificationPermission();else msg('فقط در نسخه اندروید');}
-function refreshPermissions(){if(window.NovaNative){let access=NovaNative.hasNotificationAccess();let sms=NovaNative.hasSmsMonitoring();let calls=NovaNative.hasCallScreeningRole();document.getElementById('permissionStatus').textContent='اعلان‌های NovaShield: '+(access?'فعال ✓':'نیازمند اجازه')+'\nپیامک ورودی: '+(sms?'فعال ✓':'نیازمند اجازه')+'\nتماس ورودی: '+(calls?'فعال ✓':'نیازمند تأیید نقش اندروید');}else document.getElementById('permissionStatus').textContent='وضعیت مجوزها در نسخه اندروید نمایش داده می‌شود.';}
-function onPermissionStatus(notifications,listener){let a=notifications?'فعال ✓':'فعال نیست؛ دکمه مرحله ۱ را بزن';let b=listener?'فعال ✓':'فعال نیست؛ دکمه مرحله ۲ تنظیمات اندروید را باز می‌کند';document.getElementById('permissionStatus').textContent='نمایش هشدارهای خود NovaShield: '+a+'\nبررسی پیش‌نمایش اعلان برنامه‌های دیگر: '+b+'\nوضعیت: '+(notifications&&listener?'هر دو اجازه فعال‌اند':'بخشی از حفاظت اعلان‌ها هنوز فعال نشده است');}
+function refreshPermissions(){if(window.NovaNative){let access=NovaNative.hasNotificationAccess();let sms=NovaNative.hasSmsMonitoring();let calls=NovaNative.hasCallScreeningRole();document.getElementById('permissionStatus').textContent='اعلان‌های NovaShield: '+(access?'فعال ✓':'نیازمند اجازه')+'
+پیامک ورودی: '+(sms?'فعال ✓':'نیازمند اجازه')+'
+تماس ورودی: '+(calls?'فعال ✓':'نیازمند تأیید نقش اندروید');}else document.getElementById('permissionStatus').textContent='وضعیت مجوزها در نسخه اندروید نمایش داده می‌شود.';}
+function onPermissionStatus(notifications,listener){let a=notifications?'فعال ✓':'فعال نیست؛ دکمه مرحله ۱ را بزن';let b=listener?'فعال ✓':'فعال نیست؛ دکمه مرحله ۲ تنظیمات اندروید را باز می‌کند';document.getElementById('permissionStatus').textContent='نمایش هشدارهای خود NovaShield: '+a+'
+بررسی پیش‌نمایش اعلان برنامه‌های دیگر: '+b+'
+وضعیت: '+(notifications&&listener?'هر دو اجازه فعال‌اند':'بخشی از حفاظت اعلان‌ها هنوز فعال نشده است');}
 function requestSmsMonitoring(){if(window.NovaNative)NovaNative.requestSmsMonitoring();else msg('فقط در نسخه اندروید');}
 function requestCallScreeningRole(){if(window.NovaNative)NovaNative.requestCallScreeningRole();else msg('فقط در نسخه اندروید');}
-function onMonitoringPermissionStatus(notifications,listener,sms,calls){let lines=['اعلان‌های NovaShield: '+(notifications?'فعال ✓':'غیرفعال'),'اعلان پیام‌رسان‌ها: '+(listener?'فعال ✓':'غیرفعال'),'پیامک ورودی: '+(sms?'فعال ✓':'غیرفعال'),'تماس ورودی: '+(calls?'فعال ✓':'غیرفعال')];let el=document.getElementById('communicationStatus');if(el)el.textContent=lines.join('\\n')+'\\nپیامک و تماس خروجی در این نسخه پایش نمی‌شوند. تماس‌های ورودی فقط با فهرست محلیِ شماره‌هایی که خودت گزارش کرده‌ای قابل رد خودکارند.';refreshBlockedCallerCount();}
+function onMonitoringPermissionStatus(notifications,listener,sms,calls){let lines=['اعلان‌های NovaShield: '+(notifications?'فعال ✓':'غیرفعال'),'اعلان پیام‌رسان‌ها: '+(listener?'فعال ✓':'غیرفعال'),'پیامک ورودی: '+(sms?'فعال ✓':'غیرفعال'),'تماس ورودی: '+(calls?'فعال ✓':'غیرفعال')];let el=document.getElementById('communicationStatus');if(el)el.textContent=lines.join('\
+')+'\
+پیامک و تماس خروجی در این نسخه پایش نمی‌شوند. تماس‌های ورودی فقط با فهرست محلیِ شماره‌هایی که خودت گزارش کرده‌ای قابل رد خودکارند.';refreshBlockedCallerCount();}
 function enableNotificationScan(){if(window.NovaNative)NovaNative.openNotificationAccessSettings();else msg('فقط در نسخه اندروید');}
-function inspectLinkNow(raw){let value=(raw||document.getElementById('linkToInspect').value||'').trim();let box=document.getElementById('linkVerdict');if(!value){box.textContent='ابتدا پیوند را وارد کن یا از برنامه‌ای دیگر به NovaShield اشتراک بگذار.';return;}let result;try{result=JSON.parse(NovaNative.inspectSharedLink(value));}catch(e){box.textContent='بررسی پیوند در این نسخه در دسترس نیست.';return;}box.textContent='';let badge=document.createElement('b');let icon=result.verdict==='clear'?'✓':result.verdict==='blocked'?'✕':'⚠';badge.textContent=icon+' '+(result.verdict==='clear'?'تهدید شناخته‌شده پیدا نشد':result.verdict==='blocked'?'مسدود شد':'نیازمند احتیاط');badge.style.color=result.verdict==='clear'?'#38ffad':result.verdict==='blocked'?'#ff647c':'#ffd36a';let detail=document.createElement('div');detail.className='note';detail.textContent='دامنه: '+(result.host||'نامشخص')+'\\n'+(result.reason||'');box.append(badge,detail);if(result.verdict==='clear'){let open=document.createElement('button');open.className='action primary';open.textContent='بازکردن با تأیید من';open.onclick=()=>NovaNative.openApprovedLink(value);box.appendChild(open);}else if(result.verdict==='review'){let warn=document.createElement('div');warn.className='note';warn.textContent='برای این پیوند دکمهٔ بازکردن ارائه نمی‌شود؛ ابتدا منبع و نشانی را جداگانه بررسی کن.';box.appendChild(warn);}}
+function inspectLinkNow(raw){let value=(raw||document.getElementById('linkToInspect').value||'').trim();let box=document.getElementById('linkVerdict');if(!value){box.textContent='ابتدا پیوند را وارد کن یا از برنامه‌ای دیگر به NovaShield اشتراک بگذار.';return;}let result;try{result=JSON.parse(NovaNative.inspectSharedLink(value));}catch(e){box.textContent='بررسی پیوند در این نسخه در دسترس نیست.';return;}box.textContent='';let badge=document.createElement('b');let icon=result.verdict==='clear'?'✓':result.verdict==='blocked'?'✕':'⚠';badge.textContent=icon+' '+(result.verdict==='clear'?'تهدید شناخته‌شده پیدا نشد':result.verdict==='blocked'?'مسدود شد':'نیازمند احتیاط');badge.style.color=result.verdict==='clear'?'#38ffad':result.verdict==='blocked'?'#ff647c':'#ffd36a';let detail=document.createElement('div');detail.className='note';detail.textContent='دامنه: '+(result.host||'نامشخص')+'\
+'+(result.reason||'');box.append(badge,detail);if(result.verdict==='clear'){let open=document.createElement('button');open.className='action primary';open.textContent='بازکردن با تأیید من';open.onclick=()=>NovaNative.openApprovedLink(value);box.appendChild(open);}else if(result.verdict==='review'){let warn=document.createElement('div');warn.className='note';warn.textContent='برای این پیوند دکمهٔ بازکردن ارائه نمی‌شود؛ ابتدا منبع و نشانی را جداگانه بررسی کن.';box.appendChild(warn);}}
 function onSharedLinkReceived(text){let candidate=(text||'').trim();if(!/^https?:\/\//i.test(candidate)){candidate=(text||'').split(/\s+/).find(part=>/^https?:\/\//i.test(part))||'';}if(!candidate){document.getElementById('linkToInspect').value=text||'';document.getElementById('linkVerdict').textContent='متن اشتراک‌گذاری‌شده پیوند کامل HTTP/HTTPS ندارد. پیوند را بررسی و وارد کن.';}else{let clean=candidate.replace(/[),.،؛!?]+$/,'');document.getElementById('linkToInspect').value=clean;inspectLinkNow(clean);}document.getElementById('linkGuard').scrollIntoView({behavior:'smooth'});}
 function openSecurityAlerts(){document.getElementById('securityAlerts').scrollIntoView({behavior:'smooth'});refreshSecurityAlerts();setActiveNav(4);}
 function refreshSecurityAlerts(){if(window.NovaNative){try{onSecurityAlertsLoaded(NovaNative.getSecurityAlerts())}catch(e){document.getElementById('securityAlertList').textContent='خواندن گزارش‌ها ممکن نشد.'}}}
@@ -218,7 +227,9 @@ function onSecurityAlertsLoaded(raw){
   if(item.knownMalware!==undefined)lines.push('تطبیق با هش بدافزار شناخته‌شده: '+(item.knownMalware?'بله':'خیر'));
   if(item.scannedFiles!==undefined)lines.push('تعداد فایل‌های APK بررسی‌شده: '+item.scannedFiles);
   if(item.incomplete)lines.push('وضعیت اسکن: ناقص؛ نتیجه پاک بودن قطعی نیست');
-  if(Array.isArray(item.findings)&&item.findings.length)lines.push('یافته‌های اسکن:\\n• '+item.findings.join('\\n• '));
+  if(Array.isArray(item.findings)&&item.findings.length)lines.push('یافته‌های اسکن:\
+• '+item.findings.join('\
+• '));
   if(item.sha256)lines.push('SHA-256: '+item.sha256);
   if(item.link)lines.push('پیوند: '+item.link);
   if(item.linkVerdict)lines.push('نتیجه پیوند: '+item.linkVerdict);
@@ -227,7 +238,8 @@ function onSecurityAlertsLoaded(raw){
   if(item.blockedDomain)lines.push('دامنه مسدودشده: '+item.blockedDomain);
   if(item.reasons)lines.push('نشانه‌های تشخیص: '+item.reasons);
   if(item.time)lines.push('زمان: '+new Date(item.time).toLocaleString('fa-IR'));
-  let detail=document.createElement('div');detail.className='note';detail.style.whiteSpace='pre-wrap';detail.textContent=lines.join('\n');
+  let detail=document.createElement('div');detail.className='note';detail.style.whiteSpace='pre-wrap';detail.textContent=lines.join('
+');
   card.append(heading,detail);
   if(item.package && /^[A-Za-z0-9_.]+$/.test(item.package)){
    let action=document.createElement('button');action.className='action primary';action.textContent='بررسی مجوزها و گزینه حذف برنامه';
@@ -243,7 +255,9 @@ function scanApps(){if(!window.NovaNative){msg('فقط در نسخه اندرو�
 function onInstalledThreatProgress(done,total,label){let pct=total?Math.min(99,Math.floor(done*100/total)):0;let p=document.getElementById('scanPercent'),f=document.getElementById('scanFill'),c=document.getElementById('scanCurrent'),n=document.getElementById('scanCounts');if(p)p.textContent=pct.toLocaleString('fa-IR')+'٪';if(f)f.style.width=pct+'%';if(c)c.textContent='در حال بررسی: '+(label||'برنامه بعدی');if(n)n.textContent=done.toLocaleString('fa-IR')+' از '+total.toLocaleString('fa-IR')+' برنامه';}
 function onInstalledThreatScan(report){let box=document.getElementById('appInventory');let f=document.getElementById('scanFill'),p=document.getElementById('scanPercent'),c=document.getElementById('scanCurrent');if(f)f.style.width='100%';if(p)p.textContent='۱۰۰٪';if(c)c.textContent='اسکن پایان یافت';box.textContent=report;try{localStorage.setItem('novaInstalledScanReport',String(report))}catch(e){}audit('غربالگری بدافزار APK','تحلیل ایستا',report.slice(0,500));msg('اسکن برنامه‌های قابل‌دسترسی پایان یافت');}
 function runPrivacyAudit(){if(!window.NovaNative){msg('ممیزی کامل فقط در نسخه اندروید در دسترس است.');return;}document.getElementById('privacyAuditResult').textContent='در حال شمارش مجوزهای حساس برنامه‌های قابل مشاهده…';NovaNative.runPrivacyAudit();}
-function onPrivacyAudit(raw){let d;try{d=JSON.parse(raw)}catch(e){document.getElementById('privacyAuditResult').textContent='گزارش ممیزی قابل خواندن نیست.';return;}if(d.error){document.getElementById('privacyAuditResult').textContent=d.error;return;}let lines=['شاخص راهنمای مواجهه با مجوزها (عدد بالاتر یعنی مواجهه بیشتر، نه احتمال بدافزار): '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی بررسی‌شده: '+d.thirdPartyApps,'برنامه‌های دارای دست‌کم یک مجوز حساس: '+d.appsWithSensitivePermissions,'دوربین: '+d.cameraApps+' برنامه','میکروفون: '+d.microphoneApps+' برنامه','موقعیت مکانی: '+d.locationApps+' برنامه','پیامک: '+d.smsApps+' برنامه','مخاطبین: '+d.contactsApps+' برنامه','گزارش تماس: '+d.callLogApps+' برنامه','برنامه‌های دارای پرچم Debuggable: '+d.debuggableApps,'زمان بررسی: '+new Date(d.checkedAt).toLocaleString('fa-IR'),'\\nاین شاخص تشخیص بدافزار نیست و مجوزهای عادی برنامه‌ها نیز ممکن است کاربرد مشروع داشته باشند.'];document.getElementById('privacyAuditResult').textContent=lines.join('\\n');audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');}
+function onPrivacyAudit(raw){let d;try{d=JSON.parse(raw)}catch(e){document.getElementById('privacyAuditResult').textContent='گزارش ممیزی قابل خواندن نیست.';return;}if(d.error){document.getElementById('privacyAuditResult').textContent=d.error;return;}let lines=['شاخص راهنمای مواجهه با مجوزها (عدد بالاتر یعنی مواجهه بیشتر، نه احتمال بدافزار): '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی بررسی‌شده: '+d.thirdPartyApps,'برنامه‌های دارای دست‌کم یک مجوز حساس: '+d.appsWithSensitivePermissions,'دوربین: '+d.cameraApps+' برنامه','میکروفون: '+d.microphoneApps+' برنامه','موقعیت مکانی: '+d.locationApps+' برنامه','پیامک: '+d.smsApps+' برنامه','مخاطبین: '+d.contactsApps+' برنامه','گزارش تماس: '+d.callLogApps+' برنامه','برنامه‌های دارای پرچم Debuggable: '+d.debuggableApps,'زمان بررسی: '+new Date(d.checkedAt).toLocaleString('fa-IR'),'\
+این شاخص تشخیص بدافزار نیست و مجوزهای عادی برنامه‌ها نیز ممکن است کاربرد مشروع داشته باشند.'];document.getElementById('privacyAuditResult').textContent=lines.join('\
+');audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');}
 
 function inspectFile(){if(window.NovaNative){document.getElementById('scanResult').textContent='انتخاب فایل از حافظه دستگاه…';NovaNative.inspectFile()}else msg('انتخاب و تحلیل فایل فقط در نسخه اندروید در دسترس است.')}
 function quarantineSelectedFile(){if(!window.NovaNative){msg('قرنطینه فقط در نسخه اندروید در دسترس است.');return;}document.getElementById('quarantineResult').textContent='فایل را خودت انتخاب کن؛ کپی خصوصی انجام می‌شود…';NovaNative.quarantineSelectedFile();}
@@ -253,15 +267,19 @@ function onQuarantineItems(raw){let items=[];try{items=typeof raw==='string'?JSO
 
 function openSettings(){if(window.NovaNative)NovaNative.openAppSettings();else msg('فقط در نسخه اندروید')}
 function networkCheck(){if(window.NovaNative){let v=NovaNative.networkStatus();document.getElementById('networkResult').textContent=v;audit('وضعیت شبکه','بررسی شد',v)}else document.getElementById('networkResult').textContent='وضعیت شبکه فقط در نسخه اندروید قابل بررسی است.'}
-function wifiSecurityCheck(){if(!window.NovaNative){document.getElementById('wifiSecurityResult').textContent='فقط در نسخه اندروید';return;}document.getElementById('wifiSecurityResult').textContent=NovaNative.wifiSecurityStatus();audit('امنیت Wi-Fi','نوع امنیت شبکه بررسی شد',document.getElementById('wifiSecurityResult').textContent);}\nfunction deviceTelemetryCheck(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}document.getElementById('deviceTelemetryResult').textContent='در حال خواندن اطلاعات شبکه و دما…';NovaNative.requestPhoneStatePermission();}
-function onDeviceTelemetry(raw){let d;try{d=typeof raw==='string'?JSON.parse(raw):raw}catch(e){document.getElementById('deviceTelemetryResult').textContent='خواندن اطلاعات دستگاه ناموفق بود.';return;}let lines=['شبکه: '+(d.network||'نامشخص'),'شبکهٔ همراه: '+(d.mobileNetwork||'نامشخص'),'وضعیت حرارتی سیستم: '+(d.thermal||'نامشخص'),d.batteryTempC!==null&&d.batteryTempC!==undefined?'دمای باتری: '+d.batteryTempC+'°C':'دمای باتری: در دسترس نیست','Android API: '+d.androidApi];if(!d.thermalApi)lines.push('توجه: اندروید این دستگاه API حرارتی سیستم را ارائه نمی‌کند؛ دمای باتری شاخص CPU نیست.');document.getElementById('deviceTelemetryResult').textContent=lines.join('\\n');audit('سلامت دستگاه','تله‌متری محلی',lines.join(' | '));}
+function wifiSecurityCheck(){if(!window.NovaNative){document.getElementById('wifiSecurityResult').textContent='فقط در نسخه اندروید';return;}document.getElementById('wifiSecurityResult').textContent=NovaNative.wifiSecurityStatus();audit('امنیت Wi-Fi','نوع امنیت شبکه بررسی شد',document.getElementById('wifiSecurityResult').textContent);}
+function deviceTelemetryCheck(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}document.getElementById('deviceTelemetryResult').textContent='در حال خواندن اطلاعات شبکه و دما…';NovaNative.requestPhoneStatePermission();}
+function onDeviceTelemetry(raw){let d;try{d=typeof raw==='string'?JSON.parse(raw):raw}catch(e){document.getElementById('deviceTelemetryResult').textContent='خواندن اطلاعات دستگاه ناموفق بود.';return;}let lines=['شبکه: '+(d.network||'نامشخص'),'شبکهٔ همراه: '+(d.mobileNetwork||'نامشخص'),'وضعیت حرارتی سیستم: '+(d.thermal||'نامشخص'),d.batteryTempC!==null&&d.batteryTempC!==undefined?'دمای باتری: '+d.batteryTempC+'°C':'دمای باتری: در دسترس نیست','Android API: '+d.androidApi];if(!d.thermalApi)lines.push('توجه: اندروید این دستگاه API حرارتی سیستم را ارائه نمی‌کند؛ دمای باتری شاخص CPU نیست.');document.getElementById('deviceTelemetryResult').textContent=lines.join('\
+');audit('سلامت دستگاه','تله‌متری محلی',lines.join(' | '));}
 function clearCache(){if(window.NovaNative)NovaNative.clearAppCache();else msg('فقط در نسخه اندروید')}
 function resetLocal(){if(confirm('تنظیمات محلی و یادداشت رمزگذاری‌شده پاک شوند؟')){if(window.NovaNative)NovaNative.resetLocalSettings();}}
 function vaultSave(){let v=document.getElementById('secureNote').value;if(!v){result('ابتدا یادداشت وارد کن.');return}if(window.NovaNative)NovaNative.saveSecureNote(v);else result('ذخیره امن فقط در نسخه اندروید انجام می‌شود.')}
 function vaultLoad(){if(window.NovaNative)NovaNative.loadSecureNote();else result('بازیابی امن فقط در نسخه اندروید انجام می‌شود.')}
 function onVaultLoaded(v){document.getElementById('secureNote').value=v;result(v?'یادداشت رمزگذاری‌شده بازیابی شد.':'یادداشتی در گاوصندوق ذخیره نشده است.')}
 function onNativeResult(v){result(v);audit('عملیات محلی','نتیجه',v);msg(v)}
-function renderFileScanHistory(){let items=[];try{items=JSON.parse(localStorage.getItem('novaFileScanHistory')||'[]')}catch(e){}let el=document.getElementById('fileScanHistory');if(el)el.textContent=items.length?items.map(x=>x.at+' | '+x.summary).join('\\n\\n'):'هنوز گزارشی از اسکن فایل ثبت نشده است.'}
+function renderFileScanHistory(){let items=[];try{items=JSON.parse(localStorage.getItem('novaFileScanHistory')||'[]')}catch(e){}let el=document.getElementById('fileScanHistory');if(el)el.textContent=items.length?items.map(x=>x.at+' | '+x.summary).join('\
+\
+'):'هنوز گزارشی از اسکن فایل ثبت نشده است.'}
 function onFileInspection(v){document.getElementById('scanResult').textContent=v;let b=document.getElementById('lookupSelectedHashButton');let h=String(v).match(/SHA-256(?: فایل)?:\\s*([a-f0-9]{64})/i);b.style.display=h?'inline-flex':'none';document.getElementById('hashLookupResult').style.display='none';let items=[];try{items=JSON.parse(localStorage.getItem('novaFileScanHistory')||'[]')}catch(e){}items.unshift({at:new Date().toLocaleString('fa-IR'),summary:String(v).slice(0,1200),report:String(v).slice(0,12000)});try{localStorage.setItem('novaFileScanHistory',JSON.stringify(items.slice(0,10)))}catch(e){}renderFileScanHistory();audit('بررسی فایل','تحلیل ایستا انجام شد',v);msg('بررسی فایل تمام شد')}
 function clearFileScanReports(){if(!confirm('گزارش فعلی و تاریخچه اسکن فایل‌ها پاک شود؟'))return;localStorage.removeItem('novaFileScanHistory');let box=document.getElementById('scanResult');if(box)box.textContent='گزارش اسکن فایل پاک شد. برای بررسی دوباره، فایل را انتخاب کن.';let b=document.getElementById('lookupSelectedHashButton');if(b)b.style.display='none';let hash=document.getElementById('hashLookupResult');if(hash){hash.textContent='';hash.style.display='none'}renderFileScanHistory();msg('گزارش اسکن فایل‌ها پاک شد')}
 function clearAuditLog(){if(!confirm('گزارش‌های محلی سلامت، شبکه و ممیزی پاک شوند؟'))return;localStorage.removeItem('novaAudit');let el=document.getElementById('auditLog');if(el)el.textContent='گزارشی ثبت نشده است.';msg('گزارش‌های محلی پاک شدند')}
@@ -277,7 +295,8 @@ function removeCallerNumberBlock(){let number=prompt('شماره‌ای را ک�
 
 function lookupSelectedHash(){let v=document.getElementById('scanResult').textContent;let h=v.match(/SHA-256(?: فایل)?:\\s*([a-f0-9]{64})/i);if(!h){msg('هش فایل پیدا نشد');return;}document.getElementById('hashLookupResult').style.display='block';document.getElementById('hashLookupResult').textContent='در حال جست‌وجوی مستقیم در پایگاه MalwareBazaar…';NovaNative.lookupMalwareHash(h[1]);}
 function onMalwareHashLookup(v){let el=document.getElementById('hashLookupResult');el.style.display='block';el.textContent=v;audit('جست‌وجوی MalwareBazaar','گزارش هش',v);msg('گزارش آنلاین هش دریافت شد')}
-function audit(kind,level,detail){let items=[];try{items=JSON.parse(localStorage.getItem('novaAudit')||'[]')}catch(e){}items.unshift({kind,level,detail:String(detail).slice(0,100),at:new Date().toLocaleString('fa-IR')});items=items.slice(0,5);try{localStorage.setItem('novaAudit',JSON.stringify(items))}catch(e){}let el=document.getElementById('auditLog');if(el)el.textContent=items.map(x=>x.at+' | '+x.kind+' | '+x.level+' | '+x.detail).join('\n')}
+function audit(kind,level,detail){let items=[];try{items=JSON.parse(localStorage.getItem('novaAudit')||'[]')}catch(e){}items.unshift({kind,level,detail:String(detail).slice(0,100),at:new Date().toLocaleString('fa-IR')});items=items.slice(0,5);try{localStorage.setItem('novaAudit',JSON.stringify(items))}catch(e){}let el=document.getElementById('auditLog');if(el)el.textContent=items.map(x=>x.at+' | '+x.kind+' | '+x.level+' | '+x.detail).join('
+')}
 function inspectUrl(raw){
  let flags=[],u;
  const value=String(raw||'').trim();
@@ -303,7 +322,11 @@ function inspectUrl(raw){
  const score=Math.min(100,flags.length*18+(u.protocol!=='https:'?10:0));
  return {level:score>=55?'هشدار بالا':score>=20?'نیازمند احتیاط':'نشانه آشکار محدود',score,flags};
 }
-function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:\n• '+a.flags.join('\n• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='\nسطح غربالگری: '+a.level+'\nاین تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
+function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:
+• '+a.flags.join('
+• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='
+سطح غربالگری: '+a.level+'
+این تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
 const NOVASHIELD_GEMINI_ENDPOINT="https://novashield-gemini-api.shieldguard-app.workers.dev";
 async function checkGeminiStatus(){
  const el=document.getElementById('geminiStatus');
@@ -325,7 +348,9 @@ async function testGeminiEndToEnd(){
   if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
   if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ مدل خالی بود.');
   status.textContent='آزمایش سرتاسری موفق شد · مدل: '+(d.model||'Gemini');
-  out.textContent=d.analysis+'\n\nاین پاسخ از درخواست آزمایشی واقعی دریافت شد.';
+  out.textContent=d.analysis+'
+
+این پاسخ از درخواست آزمایشی واقعی دریافت شد.';
  }catch(e){
   const reason=e&&e.name==='AbortError'?'مهلت ۴۵ ثانیه‌ای درخواست تمام شد؛ پاسخ Gemini یا Worker به‌موقع نرسید.':(e.message||'خطای شبکه');
   status.textContent='آزمایش سرتاسری ناموفق بود.';out.textContent='خطای آزمایش: '+reason;
@@ -344,23 +369,38 @@ async function analyzeWithGemini(){
   if(r.status===503){status.textContent='سرویس فعال است، اما کلید Gemini هنوز در Cloudflare تنظیم نشده است.';throw new Error('کلید GEMINI_API_KEY در Worker تنظیم نشده است.');}
   if(!r.ok){const detail=[d.providerCode,d.providerMessage].filter(Boolean).join(' — ');throw new Error((d.error||'درخواست تحلیل ناموفق بود')+(detail?' · '+detail:'')+' (HTTP '+r.status+')');}
   if(typeof d.analysis!=='string'||!d.analysis.trim())throw new Error('پاسخ متنی قابل‌نمایش از Gemini دریافت نشد.');
-  out.textContent=d.analysis+'\n\nمدل: '+(d.model||'Gemini Flash')+'\nاین نتیجه تشخیصی قطعی نیست.';
+  out.textContent=d.analysis+'
+
+مدل: '+(d.model||'Gemini Flash')+'
+این نتیجه تشخیصی قطعی نیست.';
   status.textContent='تحلیل از طریق سرویس Gemini دریافت شد.';
   audit('تحلیل هوش مصنوعی','تحلیل متنی',text.slice(0,160));
  }catch(e){
   const reason=e&&e.name==='AbortError'?'مهلت ۶۰ ثانیه‌ای تمام شد؛ پاسخ Gemini یا Worker به‌موقع نرسید.':(e.message||'خطای شبکه');
   const local=localMessageRiskReview(text);
   status.textContent='Gemini پاسخ نداد؛ نتیجهٔ زیر فقط غربالگری محلی است و تحلیل هوش مصنوعی محسوب نمی‌شود.';
-  out.textContent='تحلیل Gemini در دسترس نیست: '+reason+'\n\n'+local+'\n\nاز فیدهای تهدید و بررسی محلی استفاده کن؛ این نتیجه تشخیص قطعی نیست.';
+  out.textContent='تحلیل Gemini در دسترس نیست: '+reason+'
+
+'+local+'
+
+از فیدهای تهدید و بررسی محلی استفاده کن؛ این نتیجه تشخیص قطعی نیست.';
  }finally{clearTimeout(timeout);button.disabled=false;}
 }
 function localMessageRiskReview(text){
  const rules=[['درخواست رمز یا کد یک‌بارمصرف',/(رمز|کد).{0,12}(تایید|تأیید|ورود|یک.?بارمصرف)|otp|password|one.?time.?code/i,2],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i,1],['درخواست پرداخت یا انتقال وجه',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i,1],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه رایگان|سود تضمینی|prize|giveaway/i,1],['پیوند اینترنتی',new RegExp("https?://|www\\\\.", "i"),1],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|مالیات|شرکت پست|bank|support/i,1]];
  let score=0,hits=[];for(const r of rules){if(r[1].test(text)){score+=r[2];hits.push(r[0]);}}
  const level=score>=3?'احتیاط زیاد':score>0?'نیازمند بررسی':'نشانهٔ محدود';
- return 'غربالگری آفلاین NovaShield — سطح: '+level+'\\n'+(hits.length?'نشانه‌ها:\\n• '+hits.join('\\n• '):'با قواعد سادهٔ محلی نشانهٔ آشکاری پیدا نشد.')+'\\nمتن به Gemini ارسال یا توسط این بخش ذخیره نشده است.';
+ return 'غربالگری آفلاین NovaShield — سطح: '+level+'\
+'+(hits.length?'نشانه‌ها:\
+• '+hits.join('\
+• '):'با قواعد سادهٔ محلی نشانهٔ آشکاری پیدا نشد.')+'\
+متن به Gemini ارسال یا توسط این بخش ذخیره نشده است.';
 }
-function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:\n• '+hits.join('\n• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'\nسطح غربالگری: '+level+'\nاین ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
+function behaviorCheck(){let s=prompt('متن پیام مشکوک را وارد کن:');if(!s)return;let tests=[['درخواست رمز یا کد یک‌بارمصرف',/رمز|کد.{0,5}(تایید|تأیید|ورود)|otp|one.?time.?password/i],['فشار زمانی یا تهدید',/فوری|همین الان|مسدود|تعلیق|آخرین فرصت|urgent|immediately|suspend/i],['جایزه یا سود غیرمنتظره',/برنده|جایزه|هدیه|سود تضمینی|رایگان|prize|giveaway|guaranteed profit/i],['درخواست پرداخت یا انتقال پول',/واریز|پرداخت|کارت به کارت|انتقال وجه|wallet|crypto|payment/i],['لینک یا دامنه در پیام',/https?:\/\/|www\./i],['جعل هویت سازمانی',/بانک|پلیس|پشتیبانی|اداره|مالیات|شرکت پست|bank|support/i]];let hits=tests.filter(x=>x[1].test(s)).map(x=>x[0]);let level=hits.length>=3?'هشدار بالا':hits.length?'نیازمند احتیاط':'نشانه محدود';document.getElementById('scanResult').textContent=(hits.length?'نشانه‌های قابل بررسی:
+• '+hits.join('
+• '):'نشانه‌ای از قواعد ساده پیدا نشد.')+'
+سطح غربالگری: '+level+'
+این ابزار فقط متن واردشده را تحلیل می‌کند و پیام را به‌صورت خودکار دریافت یا مسدود نمی‌کند.';audit('پیام',level,s)}
 
 
 function cloakText(){
@@ -377,7 +417,8 @@ function cloakText(){
 document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache,runPrivacyAudit];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
 function onNativeStatus(s){result(s)}
 window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();checkGeminiStatus();});
-function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
+function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\
+"):"هنوز رویدادی ثبت نشده است."; }
 renderFileScanHistory();let installed=localStorage.getItem("novaInstalledScanReport");let installedBox=document.getElementById("appInventory");if(installed&&installedBox)installedBox.textContent=installed;
 
 </script>
@@ -487,7 +528,8 @@ renderFileScanHistory();let installed=localStorage.getItem("novaInstalledScanRep
    else if(/فایل apk|بررسی فایل|تحلیل فایل|انتخاب apk/.test(t)){el=document.getElementById('scanResult');fn=()=>inspectFile();label='بررسی فایل APK';}
    else if(/هشدار|گزارش|مرکز امنیت/.test(t)){el=document.getElementById('securityAlerts');fn=()=>openSecurityAlerts();label='نمایش هشدارها و گزارش‌ها';}
    else if(/دما|سلامت دستگاه|وضعیت دستگاه/.test(t)){el=document.getElementById('deviceTelemetryResult');fn=()=>deviceTelemetryCheck();label='بررسی سلامت دستگاه';}
-   else if(/امنیت.*(وای.?فای|wifi)|(وای.?فای|wifi).*امنیت/.test(t)){el=document.getElementById('wifiSecurityResult');fn=()=>wifiSecurityCheck();label='بررسی امنیت Wi-Fi';}\n   else if(/شبکه|اتصال|وای.?فای|wifi/.test(t)){el=document.getElementById('networkResult');fn=()=>networkCheck();label='بررسی وضعیت شبکه';}
+   else if(/امنیت.*(وای.?فای|wifi)|(وای.?فای|wifi).*امنیت/.test(t)){el=document.getElementById('wifiSecurityResult');fn=()=>wifiSecurityCheck();label='بررسی امنیت Wi-Fi';}
+   else if(/شبکه|اتصال|وای.?فای|wifi/.test(t)){el=document.getElementById('networkResult');fn=()=>networkCheck();label='بررسی وضعیت شبکه';}
    else if(/گاوصندوق|یادداشت امن/.test(t)){el=document.getElementById('vault');fn=()=>vaultLoad();label='بازکردن گاوصندوق';}
    else if(/پیوند|لینک/.test(t)){el=document.getElementById('linkGuard');fn=()=>{document.getElementById('linkToInspect').focus();};label='رفتن به بررسی پیوند';}
    else {status.textContent='این فرمان شناخته نشد. از نمونه‌های نمایش‌داده‌شده زیر میکروفون استفاده کن.';return;}
