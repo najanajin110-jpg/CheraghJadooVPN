@@ -145,6 +145,8 @@ checks = {
     "package install and update receiver records each completed bounded screening": "SecurityEventStore.recordPackageScreening" in install_receiver and "غربالگری" in install_receiver and "result.findings" in install_receiver,
     "user-confirmed uninstall request uses Android system package deletion UI": "requestPackageUninstall" in main and "Intent.ACTION_DELETE" in main and "NovaNative.requestPackageUninstall(item.package)" in html and "پنجره سیستمی" in html,
     "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
+    "high-risk install findings ask the user before opening Android uninstall confirmation": "آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟" in html and "بله، درخواست حذف را باز کن" in html and "خیر، فعلاً حذف نکن" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
+    "declining guided cleanup leaves the installed app unchanged": "درخواست حذف رد شد؛ هیچ تغییری در برنامه ایجاد نشد." in html,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
