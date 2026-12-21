@@ -124,6 +124,11 @@ checks = {
     "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
     "SMS phishing checks flag impersonation and remote-access app requests": "IMPERSONATION.matcher(text).find()" in sms_receiver and "REMOTE_ACCESS.matcher(text).find()" in sms_receiver,
     "valid empty MalwareBazaar snapshots replace stale hashes": "A valid no_results response is an empty snapshot" in intel and "putStringSet(HASHES" in intel,
+    "scanner correlates Accessibility, credential and overlay indicators": "احتمال فیشینگ یا سرقت ورودی" in scanner and "TYPE_APPLICATION_OVERLAY" in scanner,
+    "scanner correlates private communication data with background network activity": "احتمال خروج داده" in scanner and "contactscontract" in scanner and "workmanager" in scanner,
+    "scanner flags dynamic code loading combined with decryption": "بارگذاری پنهان کد" in scanner and "inmemorydexclassloader" in scanner and "aes/gcm" in scanner,
+    "scanner checks encryption and file deletion combinations without declaring them definitive": "عملیات رمزنگاری، حذف فایل" in scanner and "کاربرد پشتیبان‌گیری یا رمزگذاری مشروع" in scanner,
+    "scanner correlates device identifiers with background network activity": "شناسه دستگاه، ارتباط شبکه و اجرای پس‌زمینه" in scanner,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
