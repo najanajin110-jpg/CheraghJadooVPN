@@ -90,7 +90,7 @@ checks = {
     "package updates trigger another install-time scan": "Intent.ACTION_PACKAGE_REPLACED" in install_receiver and "android.intent.action.PACKAGE_REPLACED" in manifest,
     "install-time scan is asynchronous and finishes its broadcast": "goAsync()" in install_receiver and "pending.finish()" in install_receiver,
     "install-time scan screens split APKs with a hard count limit": "splitSourceDirs" in install_receiver and "MAX_APK_FILES = 16" in install_receiver,
-    "install-time alerts only fire for known or suspicious results": "if (scanned == 0 || (!knownMalware && highestScore < 20)) return;" in install_receiver,
+    "install-time alerts only fire for known or suspicious results while every screening is logged": "if (scanned > 0 && (knownMalware || highestScore >= 20))" in install_receiver and "recordPackageScreening" in install_receiver,
     "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
     "native ELF scanning has an independent hard byte budget": "MAX_NATIVE_BYTES = 24 * 1024 * 1024" in scanner and "nativeScannedBytes >= MAX_NATIVE_BYTES" in scanner,
     "native library screening validates ELF headers": "hasValidElfHeader(nativeBytes)" in scanner and "elfClass != 1 && elfClass != 2" in scanner and "machine == 183" in scanner,
