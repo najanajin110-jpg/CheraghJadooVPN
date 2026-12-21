@@ -11,14 +11,14 @@ def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAl
 
 android {
     namespace 'com.novashield.guardian2090'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.novashield.guardian2090'
-        minSdk 24
-        targetSdk 34
-        versionCode 29
-        versionName '3.4.0'
+        minSdk 23
+        targetSdk 36
+        versionCode 37
+        versionName '3.8.0'
     }
 
     signingConfigs {

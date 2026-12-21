@@ -204,6 +204,32 @@ public final class ThreatScanner {
                     if (containsAny(lower, "android.telephony.telephonymanager", "getimei", "getdeviceid") && containsAny(lower, "http://", "https://", "socket")) score += add(findings, 6, "نشانه دسترسی به شناسه‌های تلفن همراه همراه با قابلیت ارتباط شبکه‌ای دیده شد.");
                     if (containsAny(lower, "android.content.clipboardmanager", "getprimaryclip") && containsAny(lower, "http://", "https://", "okhttp", "java.net.socket")) score += add(findings, 5, "نشانه خواندن Clipboard همراه با قابلیت ارسال داده از شبکه دیده شد.");
                     if (containsAny(lower, "http://") && containsAny(lower, "password", "passwd", "token", "authorization")) score += add(findings, 4, "رشته‌های HTTP همراه با واژه‌های حساس احراز هویت دیده شد؛ زمینه استفاده نیازمند بررسی است.");
+                    // Correlated indicators reduce false positives compared with isolated API names.
+                    if (containsAny(lower, "accessibilityservice", "onaccessibilityevent")
+                            && containsAny(lower, "password", "passwd", "credential", "login")
+                            && containsAny(lower, "system_alert_window", "TYPE_APPLICATION_OVERLAY", "draw_overlays")) {
+                        score += add(findings, 16, "ترکیب Accessibility، واژه‌های اعتبارنامه و قابلیت نمایش Overlay دیده شد؛ احتمال فیشینگ یا سرقت ورودی باید بررسی شود.");
+                    }
+                    if (containsAny(lower, "contactscontract", "content://com.android.contacts", "content://sms")
+                            && containsAny(lower, "okhttp", "httpurlconnection", "java.net.socket", "retrofit")
+                            && containsAny(lower, "workmanager", "jobintentservice", "startforeground", "alarmmanager")) {
+                        score += add(findings, 12, "ترکیب دسترسی به داده‌های ارتباطی، شبکه و اجرای پس‌زمینه دیده شد؛ احتمال خروج داده نیازمند بررسی است.");
+                    }
+                    if (containsAny(lower, "dexclassloader", "inmemorydexclassloader")
+                            && containsAny(lower, "javax.crypto.cipher", "aes/gcm", "base64.decode", "android.util.base64")
+                            && containsAny(lower, "assets/", "getcacheddir", "getfilesdir")) {
+                        score += add(findings, 13, "ترکیب بارگذاری کد پویا، رمزگشایی و ذخیره‌سازی محلی دیده شد؛ احتمال بارگذاری پنهان کد بررسی شود.");
+                    }
+                    if (containsAny(lower, "encrypt", "cipher.getinstance", "aes/gcm", "aes/cbc")
+                            && containsAny(lower, "delete", "deletefile", "deleteall", "wipe")
+                            && containsAny(lower, "externalstorage", "environment.getexternalstoragedirectory", "mediastore")) {
+                        score += add(findings, 14, "ترکیب عملیات رمزنگاری، حذف فایل و دسترسی به فضای ذخیره‌سازی دیده شد؛ کاربرد پشتیبان‌گیری یا رمزگذاری مشروع را نیز بررسی کنید.");
+                    }
+                    if (containsAny(lower, "getdeviceid", "getimei", "android_id", "advertising_id")
+                            && containsAny(lower, "https://", "http://", "socket")
+                            && containsAny(lower, "background", "workmanager", "jobservice", "startforeground")) {
+                        score += add(findings, 8, "ترکیب شناسه دستگاه، ارتباط شبکه و اجرای پس‌زمینه دیده شد؛ هدف جمع‌آوری داده باید بررسی شود.");
+                    }
                     if (containsAny(lower, "com.android.vending.billing", "google.android.finsky")) {
                         // Common legitimate billing strings; intentionally not a finding.
                     }
