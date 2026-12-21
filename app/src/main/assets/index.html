@@ -215,9 +215,14 @@ function onSecurityAlertsLoaded(raw){
   if(item.source)lines.push('منبع تشخیص: '+item.source);
   if(item.score!==undefined)lines.push('امتیاز نشانه‌ها: '+item.score);
   if(item.level)lines.push('سطح: '+item.level);
+  if(item.knownMalware!==undefined)lines.push('تطبیق با هش بدافزار شناخته‌شده: '+(item.knownMalware?'بله':'خیر'));
+  if(item.scannedFiles!==undefined)lines.push('تعداد فایل‌های APK بررسی‌شده: '+item.scannedFiles);
+  if(item.incomplete)lines.push('وضعیت اسکن: ناقص؛ نتیجه پاک بودن قطعی نیست');
+  if(Array.isArray(item.findings)&&item.findings.length)lines.push('یافته‌های اسکن:\\n• '+item.findings.join('\\n• '));
   if(item.sha256)lines.push('SHA-256: '+item.sha256);
   if(item.link)lines.push('پیوند: '+item.link);
   if(item.linkVerdict)lines.push('نتیجه پیوند: '+item.linkVerdict);
+  if(item.linkReason)lines.push('دلیل بررسی پیوند: '+item.linkReason);
   if(item.linkHost)lines.push('دامنه: '+item.linkHost);
   if(item.blockedDomain)lines.push('دامنه مسدودشده: '+item.blockedDomain);
   if(item.reasons)lines.push('نشانه‌های تشخیص: '+item.reasons);
@@ -225,8 +230,8 @@ function onSecurityAlertsLoaded(raw){
   let detail=document.createElement('div');detail.className='note';detail.style.whiteSpace='pre-wrap';detail.textContent=lines.join('\n');
   card.append(heading,detail);
   if(item.package && /^[A-Za-z0-9_.]+$/.test(item.package)){
-   let action=document.createElement('button');action.className='action primary';action.textContent='مشاهده تنظیمات برنامه';
-   action.onclick=()=>{if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)};
+   let action=document.createElement('button');action.className='action primary';action.textContent='بررسی مجوزها و گزینه حذف برنامه';
+   action.onclick=()=>{if(confirm('صفحه تنظیمات اندروید باز می‌شود. در آنجا می‌توانی مجوزها را بررسی کنی یا در صورت اطمینان، برنامه را خودت حذف کنی. NovaShield بدون اجازه تو برنامه را حذف نمی‌کند.')){if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)}};
    card.append(action);
   }
   list.appendChild(card);
