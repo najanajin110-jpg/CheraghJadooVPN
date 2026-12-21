@@ -10,7 +10,7 @@ import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.Uri;
+import android.net.Uri;\nimport android.net.wifi.WifiInfo;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.telephony.TelephonyManager;
@@ -609,6 +609,36 @@ public class MainActivity extends Activity {
                 if (c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "اتصال داده همراه فعال است؛ این برنامه ترافیک دستگاه را فیلتر نمی‌کند.";
                 return "شبکه فعال است؛ نوع اتصال در دسترس نیست.";
             } catch (Exception e) { return "وضعیت شبکه در دسترس نیست."; }
+        }
+
+        @JavascriptInterface public String wifiSecurityStatus() {
+            if (Build.VERSION.SDK_INT < 31) return "جزئیات نوع رمزنگاری Wi-Fi به Android 12 (API 31) یا بالاتر نیاز دارد.";
+            try {
+                ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                Network network = cm == null ? null : cm.getActiveNetwork();
+                NetworkCapabilities caps = network == null || cm == null ? null : cm.getNetworkCapabilities(network);
+                if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
+                    return "در حال حاضر اتصال Wi-Fi فعال نیست.";
+                Object transport = caps.getTransportInfo();
+                if (!(transport instanceof WifiInfo)) return "اطلاعات امنیت شبکه Wi-Fi توسط سیستم ارائه نشد.";
+                int security = ((WifiInfo) transport).getCurrentSecurityType();
+                switch (security) {
+                    case 0: return "شبکه باز (بدون رمزنگاری)؛ برای ورود یا انتقال اطلاعات حساس مناسب نیست.";
+                    case 1: return "WEP قدیمی؛ این روش رمزنگاری ناامن و منسوخ است.";
+                    case 2: return "شبکه شخصی مبتنی بر PSK (معمولاً WPA/WPA2).";
+                    case 3: return "شبکه سازمانی مبتنی بر EAP.";
+                    case 4: return "WPA3-Personal (SAE).";
+                    case 5: return "WPA3-Enterprise.";
+                    case 6: return "Enhanced Open (OWE)؛ رمزنگاری بدون گذرواژه.";
+                    case 7: return "WAPI-PSK.";
+                    case 8: return "WAPI-CERT.";
+                    case 9: return "Passpoint Release 1/2.";
+                    case 10: return "Passpoint Release 3.";
+                    default: return "نوع امنیت Wi-Fi ناشناخته یا توسط سازنده پشتیبانی‌نشده است (کد " + security + ").";
+                }
+            } catch (Exception e) {
+                return "خواندن نوع امنیت Wi-Fi ممکن نشد.";
+            }
         }
 
         @JavascriptInterface public void requestNotificationPermission() {
