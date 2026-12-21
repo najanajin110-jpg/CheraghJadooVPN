@@ -233,11 +233,18 @@ function onSecurityAlertsLoaded(raw){
    let action=document.createElement('button');action.className='action primary';action.textContent='بررسی مجوزها و گزینه حذف برنامه';
    action.onclick=()=>{if(confirm('صفحه تنظیمات اندروید باز می‌شود. در آنجا می‌توانی مجوزها را بررسی کنی یا در صورت اطمینان، برنامه را خودت حذف کنی. NovaShield بدون اجازه تو برنامه را حذف نمی‌کند.')){if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)}};
    card.append(action);
-   if(item.source==='package_install_screening'){
-    let remove=document.createElement('button');remove.className='action';remove.style.marginLeft='6px';
-    remove.textContent='درخواست حذف برنامه';
-    remove.onclick=()=>{if(confirm('اندروید صفحه تأیید حذف «'+(item.app||item.package)+'» را باز می‌کند. حذف فقط پس از تأیید نهایی در پنجره سیستمی انجام می‌شود. ادامه می‌دهی؟')){if(window.NovaNative)NovaNative.requestPackageUninstall(item.package)}};
-    card.append(remove);
+   if(item.source==='package_install_screening' && (item.knownMalware===true || (Number(item.score)>=20 && item.incomplete!==true))){
+    let prompt=document.createElement('div');prompt.className='note';prompt.style.cssText='margin-top:12px;padding:12px;border:1px solid #ffb84d;border-radius:10px;background:#39250b55;color:#ffe4b2';
+    let question=document.createElement('div');question.textContent='آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟ حذف فقط پس از تأیید نهایی خودت در پنجره اندروید انجام می‌شود.';
+    let yes=document.createElement('button');yes.className='action primary';yes.style.margin='8px 6px 0 0';yes.textContent='بله، درخواست حذف را باز کن';
+    let no=document.createElement('button');no.className='action';no.style.marginTop='8px';no.textContent='خیر، فعلاً حذف نکن';
+    yes.onclick=()=>{
+     yes.disabled=true;no.disabled=true;
+     if(window.NovaNative){prompt.appendChild(document.createTextNode('در حال بازکردن تأییدیه سیستمی اندروید…'));NovaNative.requestPackageUninstall(item.package);}
+     else {prompt.appendChild(document.createTextNode('این اقدام فقط در نسخه اندروید در دسترس است.'));yes.disabled=false;no.disabled=false;}
+    };
+    no.onclick=()=>{prompt.textContent='درخواست حذف رد شد؛ هیچ تغییری در برنامه ایجاد نشد.';};
+    prompt.append(question,yes,no);card.append(prompt);
    }
   }
   list.appendChild(card);
