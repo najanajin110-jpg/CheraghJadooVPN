@@ -451,4 +451,53 @@ renderFileScanHistory();let installed=localStorage.getItem("novaInstalledScanRep
 })();
 </script>
 <script>(function(){const stage=document.getElementById("novaStage");const hero=document.querySelector(".main .hero");if(stage&&hero)hero.parentNode.insertBefore(stage,hero);})();</script>
+
+<script>
+/* NovaShield 3.10: expanded, one-shot Persian voice command router. */
+(function(){
+ const status=document.getElementById('novaVoiceStatus');
+ const mic=document.getElementById('novaMic');
+ const robot=document.getElementById('novaRobot');
+ const hint=document.getElementById('novaCommandHint');
+ if(hint) hint.textContent='فرمان‌ها: اسکن برنامه‌ها • ممیزی حریم خصوصی • شروع/توقف پایش • فعال/توقف DNS • بررسی شبکه • گزارش‌ها • قرنطینه • به‌روزرسانی تهدیدها';
+ const norm=s=>(s||'').toLocaleLowerCase('fa-IR').replace(/[\u200c\s]+/g,' ').trim();
+ function go(el,fn,label){
+   if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
+   if(robot) robot.classList.add('pointing');
+   status.textContent='در حال اجرای فرمان: '+label;
+   try { fn(); status.textContent='فرمان «'+label+'» اجرا شد؛ نتیجه در بخش مربوط نمایش داده می‌شود.'; }
+   catch(e){ status.textContent='اجرای فرمان ناموفق بود. قابلیت را از پنل مربوط بررسی کن.'; }
+   setTimeout(()=>{if(robot)robot.classList.remove('pointing');},500);
+ }
+ window.onVoiceResult=function(raw){
+   if(mic){mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';}
+   const t=norm(raw);
+   status.textContent='فرمان تشخیص داده شد: «'+raw+'»';
+   let el=null,fn=null,label='';
+   if(/توقف.*(پایش|مانیتور)|خاموش.*پایش/.test(t)){el=document.getElementById('monitorStatus');fn=()=>stopMonitor();label='توقف پایش';}
+   else if(/(شروع|فعال|روشن).*پایش|پایش.*(شروع|فعال)/.test(t)){el=document.getElementById('monitorStatus');fn=()=>startMonitor();label='شروع پایش';}
+   else if(/توقف.*(dns|دی ان اس|فایروال)|خاموش.*(dns|دی ان اس)/.test(t)){el=document.getElementById('dnsGuard');fn=()=>stopDnsGuard();label='توقف محافظ DNS';}
+   else if(/(فعال|روشن|شروع).*?(dns|دی ان اس|فایروال)|(dns|دی ان اس).*فعال/.test(t)){el=document.getElementById('dnsGuard');fn=()=>startDnsGuard();label='فعال‌سازی محافظ DNS';}
+   else if(/قرنطینه.*(نمایش|فهرست|لیست)|نمایش.*قرنطینه/.test(t)){el=document.getElementById('quarantinePanel');fn=()=>refreshQuarantine();label='نمایش قرنطینه';}
+   else if(/قرنطینه|نگهداری امن فایل/.test(t)){el=document.getElementById('quarantinePanel');fn=()=>quarantineSelectedFile();label='انتخاب فایل برای قرنطینه';}
+   else if(/به روز رسانی|بروزرسانی|تازه سازی/.test(t) && /تهدید|پایگاه|فید/.test(t)){el=document.getElementById('threatIntel');fn=()=>refreshThreatIntel();label='به‌روزرسانی پایگاه تهدید';}
+   else if(/گزارش قبلی|نتیجه اسکن قبلی|آخرین اسکن/.test(t)){el=document.getElementById('appInventory');fn=()=>{const v=localStorage.getItem('novaInstalledScanReport');document.getElementById('appInventory').textContent=v||'گزارش اسکن قبلی ذخیره نشده است.';};label='نمایش آخرین گزارش اسکن';}
+   else if(/اسکن|برنامه.?ها|اپلیکیشن|آنتی.?ویروس/.test(t)){el=document.getElementById('appInventory');fn=()=>scanApps();label='اسکن برنامه‌ها';}
+   else if(/حریم خصوصی|ممیزی|مجوز/.test(t)){el=document.getElementById('privacyAuditPanel');fn=()=>runPrivacyAudit();label='ممیزی حریم خصوصی';}
+   else if(/فایل apk|بررسی فایل|تحلیل فایل|انتخاب apk/.test(t)){el=document.getElementById('scanResult');fn=()=>inspectFile();label='بررسی فایل APK';}
+   else if(/هشدار|گزارش|مرکز امنیت/.test(t)){el=document.getElementById('securityAlerts');fn=()=>openSecurityAlerts();label='نمایش هشدارها و گزارش‌ها';}
+   else if(/دما|سلامت دستگاه|وضعیت دستگاه/.test(t)){el=document.getElementById('deviceTelemetryResult');fn=()=>deviceTelemetryCheck();label='بررسی سلامت دستگاه';}
+   else if(/شبکه|اتصال|وای.?فای|wifi/.test(t)){el=document.getElementById('networkResult');fn=()=>networkCheck();label='بررسی وضعیت شبکه';}
+   else if(/گاوصندوق|یادداشت امن/.test(t)){el=document.getElementById('vault');fn=()=>vaultLoad();label='بازکردن گاوصندوق';}
+   else if(/پیوند|لینک/.test(t)){el=document.getElementById('linkGuard');fn=()=>{document.getElementById('linkToInspect').focus();};label='رفتن به بررسی پیوند';}
+   else {status.textContent='این فرمان شناخته نشد. از نمونه‌های نمایش‌داده‌شده زیر میکروفون استفاده کن.';return;}
+   go(el,fn,label);
+ };
+ window.onVoiceError=function(message){
+   if(mic){mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';}
+   status.textContent=message||'تشخیص صدا ناموفق بود.';
+ };
+})();
+</script>
+
 </body></html>
