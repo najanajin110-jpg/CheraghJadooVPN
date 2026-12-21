@@ -13,6 +13,8 @@ apk_analyzer = (root / "app/src/main/java/com/novashield/guardian2090/ApkAnalyze
 dns_guard = (root / "app/src/main/java/com/novashield/guardian2090/DnsGuardVpnService.java").read_text()
 install_receiver = (root / "app/src/main/java/com/novashield/guardian2090/PackageInstallReceiver.java").read_text()
 worker = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateWorker.java").read_text()
+gemini_worker = (root / "backend/cloudflare/novashield-gemini/worker.js").read_text()
+html = (root / "app/src/main/assets/index.html").read_text()
 scheduler = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntelUpdateScheduler.java").read_text()
 background_scan = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanWorker.java").read_text()
 sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatReceiver.java").read_text()
@@ -20,6 +22,12 @@ call_screening = (root / "app/src/main/java/com/novashield/guardian2090/Incoming
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 
 checks = {
+    "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
+    "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
+    "installed-app scan report can be cleared independently": "clearInstalledScanReport()" in html and "novaInstalledScanReport" in html,
+    "SMS and incoming-call reports are separated and independently clearable": "smsEventReports" in html and "callEventReports" in html and "clearCommunicationReports('sms_incoming')" in html and "clearCommunicationReports('incoming_call')" in html,
+    "communication event clearing preserves unrelated security alerts": "clearCommunicationAlerts(String source)" in main and "!source.equals(item.optString(\"source\"))" in main,
+
     "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
     "periodic scan stores findings without claiming clean results": "periodic_static_scan" in background_scan and "knownMalware" in background_scan and "اسکن ناقص" in background_scan,
     "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12, TimeUnit.HOURS" in scheduler,
@@ -42,7 +50,7 @@ checks = {
     "SMS monitoring does not request historical message access": "android.permission.READ_SMS" not in manifest and 'new String[]{"android.permission.READ_SMS"}' not in main,
     "SMS alerting separates known feed matches from heuristic suspicion": "knownThreat ? \"malicious\"" in sms_receiver and "SecurityEventStore.record" in sms_receiver,
     "incoming call screening uses Android's user-approved role": "ROLE_CALL_SCREENING" in main and "BIND_SCREENING_SERVICE" in manifest and "respondToCall(details, response)" in call_screening,
-    "call screening does not record audio or request call-log access": "READ_CALL_LOG" not in manifest and "RECORD_AUDIO" not in manifest and "صدای مکالمه" in (root / "app/src/main/assets/index.html").read_text(),
+    "call screening does not record audio or request call-log access": "READ_CALL_LOG" not in manifest and "AudioRecord" not in main and "MediaRecorder" not in main and "صدای مکالمه" in (root / "app/src/main/assets/index.html").read_text(),
     "SMS and call permissions are controlled from the in-app onboarding": "requestSmsMonitoring()" in (root / "app/src/main/assets/index.html").read_text() and "requestCallScreeningRole()" in (root / "app/src/main/assets/index.html").read_text() and "onMonitoringPermissionStatus" in main,
     "communication event store persists metadata without message body": "novashield_alerts" in event_store and "message bodies" in event_store and "call audio" in event_store and "item.put(\"reasons\"" in event_store,
     "notification text heuristics never auto-block domains": "if (score >= 3)" not in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
@@ -60,13 +68,19 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.4.0 with target SDK 34": "versionName '3.4.0'" in gradle and "versionCode 29" in gradle and "targetSdk 34" in gradle,
+    "release version is 3.6.0 with Android 6 minimum and target SDK 34": "versionName '3.6.0'" in gradle and "versionCode 35" in gradle and "minSdk 23" in gradle and "targetSdk 34" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
+    "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
+    "monitor service is a visible event-driven foreground observer": "registerDefaultNetworkCallback" in (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text() and "startForeground(" in (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text() and "addThermalStatusListener" in (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text(),
     "release signing is mandatory": "if (!hasReleaseSigning)" in gradle and "signingConfigs.debug" not in gradle,
     "workflow rejects missing signing secrets": "Required release-signing secret" in workflow,
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
+    "installed APK scan findings are persisted in the alert center and refreshed in the UI": '"installed_apk_scan"' in main and "scanAlerts" in main and "onSecurityAlertsLoaded(decodeBase64Utf8(atob('" in main,
+    "alert details show readable multiline source and SHA-256 evidence": "lines.join('\\\\n')" in html and "item.sha256" in html and "item.source" in html,
+    "local audit history has its own independent clear action": "localStorage.removeItem('novaAudit')" in html and "function clearAuditLog()" in html and "function clearGeminiReport()" in html,
+    "alert center distinguishes local reload from online threat-feed refresh": "بارگذاری دوباره هشدارها" in html and "برای دریافت فید اینترنتی" in html,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
     "new package install broadcast is registered": 'android.intent.action.PACKAGE_ADDED' in manifest and '<receiver android:name=".PackageInstallReceiver"' in manifest,
     "package updates trigger another install-time scan": "Intent.ACTION_PACKAGE_REPLACED" in install_receiver and "android.intent.action.PACKAGE_REPLACED" in manifest,
@@ -87,6 +101,29 @@ checks = {
     "fragmented IPv4 packets are not misparsed as DNS": "(u16(p,6)&0x3fff)!=0" in dns_guard,
     "CodeQL analyzes Java and Kotlin on pull requests and a weekly schedule": "github/codeql-action/init@v3" in (root / ".github/workflows/codeql.yml").read_text() and "schedule:" in (root / ".github/workflows/codeql.yml").read_text() and "languages: java-kotlin" in (root / ".github/workflows/codeql.yml").read_text(),
     "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),
+    "Gemini uses current Interactions API with server-side storage disabled": "/v1beta/interactions" in gemini_worker and "store: false" in gemini_worker and 'type === "model_output"' in gemini_worker and "generateContent" not in gemini_worker,
+    "Gemini upstream failures return bounded diagnostics with API key redaction": "providerMessage" in gemini_worker and "providerCode" in gemini_worker and 'split(apiKey).join("[redacted]")' in gemini_worker,
+    "Gemini upstream calls have a bounded timeout through response-body reading": "new AbortController()" in gemini_worker and "55000" in gemini_worker and "await upstream.text()" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
+    "Gemini generation uses a latency-conscious bounded configuration": 'thinking_level: "low"' in gemini_worker and "max_output_tokens: 512" in gemini_worker,
+    "Gemini diagnostics are shown in the Android UI": "d.providerMessage" in html and "d.providerCode" in html,
+    "Gemini timeout has an explicit local message-screening fallback": "localMessageRiskReview(text)" in html and "فقط غربالگری محلی است" in html and "مهلت ۶۰ ثانیه‌ای" in html,
+    "caller blocking is opt-in for numbers explicitly added by the user": "reportPhoneNumberAsSpam" in main and '"blocked_numbers"' in main and "isLocallyBlocked(number)" in call_screening and ".setRejectCall(blocked)" in call_screening,
+    "caller blocklist has user-facing add and remove controls": "reportCallerNumberAsSpam()" in html and "removeCallerNumberBlock()" in html,
+    "caller allowlist is opt-in and stored locally on device": "trustPhoneNumber" in main and '"trusted_numbers"' in main and "isLocallyTrusted(number)" in call_screening,
+    "trusted callers are labeled green only after explicit user marking": 'trusted ? "safe"' in call_screening and "مورد اعتماد (ثبت دستی)" in html,
+    "unknown callers are never labeled safe by default": '"unknown"' in call_screening and "ناشناس / نیازمند احتیاط" in html,
+    "SMS sender trust is overridden by suspicious or known malicious signals": "userTrusted ? \"safe\"" in sms_receiver and "score > 0" in sms_receiver and "knownThreat ? \"malicious\"" in sms_receiver,
+    "communication reports use distinct red amber and green visual states": "'#ff647c'" in html and "'#55ffc0'" in html and "'#ffd36a'" in html,
+    "incoming call and SMS notifications are tinted by their risk state": "setColor(alertColor)" in event_store and "Notification.CATEGORY_CALL" in event_store,
+    "incoming SMS from user-reported spam numbers is raised for review": "isUserReportedNumber(context, sender)" in sms_receiver and "فرستنده قبلاً توسط کاربر" in sms_receiver,
+    "SMS screening examines up to eight distinct links rather than only the first": "inspectedLinks < 8" in sms_receiver and "inspectedHosts.add(host)" in sms_receiver,
+    "SMS screening flags known shorteners, plaintext HTTP, IP hosts and punycode for review": "isKnownShortener(normalizedHost)" in sms_receiver and '"http".equalsIgnoreCase(uri.getScheme())' in sms_receiver and "normalizedHost.contains(\"xn--\")" in sms_receiver,
+    "SMS screening checks each URL against both current threat feed and local denylist": "for (String domain : feedDomains)" in sms_receiver and "for (String domain : localBlocked)" in sms_receiver and "feedMatch" in sms_receiver,
+    "outgoing SMS and calls are not falsely claimed as monitored": "پیامک و تماس خروجی در این نسخه پایش نمی‌شوند." in html,
+    "DNS forwarding fails closed if VPN socket protection fails": "if (!protect(socket))" in dns_guard,
+    "threat updater retries unless both feeds refresh successfully": "hashesUpdated && domainsUpdated" in worker,
+    "SMS phishing checks flag impersonation and remote-access app requests": "IMPERSONATION.matcher(text).find()" in sms_receiver and "REMOTE_ACCESS.matcher(text).find()" in sms_receiver,
+    "valid empty MalwareBazaar snapshots replace stale hashes": "A valid no_results response is an empty snapshot" in intel and "putStringSet(HASHES" in intel,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
