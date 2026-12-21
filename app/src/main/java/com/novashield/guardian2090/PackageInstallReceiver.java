@@ -34,7 +34,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
-                inspectInstalledPackage(app, packageName);
+                inspectInstalledPackage(app, packageName, intent.getAction());
             } catch (Exception ignored) {
                 // A failed or inaccessible scan must not be reported as clean.
             } finally {
@@ -43,7 +43,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         }, "NovaShield-Install-Scan").start();
     }
 
-    private static void inspectInstalledPackage(Context context, String packageName) throws Exception {
+    private static void inspectInstalledPackage(Context context, String packageName, String packageAction) throws Exception {
         PackageManager pm = context.getPackageManager();
         int flags = PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS;
         PackageInfo info = pm.getPackageInfo(packageName, flags);
@@ -68,7 +68,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
             incomplete |= result.verdict.contains("اسکن ناقص");
             for (String finding : result.findings) if (findings.size() < 24 && !findings.contains(finding)) findings.add(finding);
         }
-        String action = Intent.ACTION_PACKAGE_REPLACED.equals(intent.getAction()) ? "به‌روزرسانی" : "نصب";
+        String action = Intent.ACTION_PACKAGE_REPLACED.equals(packageAction) ? "به‌روزرسانی" : "نصب";
         String label;
         try { label = pm.getApplicationLabel(info.applicationInfo).toString(); }
         catch (Exception ignored) { label = packageName; }
