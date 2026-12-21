@@ -4,6 +4,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 scanner = (root / "app/src/main/java/com/novashield/guardian2090/ThreatScanner.java").read_text()
+quarantine = (root / "app/src/main/java/com/novashield/guardian2090/QuarantineStore.java").read_text()
 intel = (root / "app/src/main/java/com/novashield/guardian2090/ThreatIntel.java").read_text()
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 gradle = (root / "app/build.gradle").read_text()
@@ -20,6 +21,7 @@ background_scan = (root / "app/src/main/java/com/novashield/guardian2090/Install
 sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatReceiver.java").read_text()
 call_screening = (root / "app/src/main/java/com/novashield/guardian2090/IncomingCallScreeningService.java").read_text()
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
+monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
 checks = {
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
@@ -68,7 +70,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.7.0 with Android 6 minimum and target SDK 36": "versionName '3.8.0'" in gradle and "versionCode 37" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.9.0 with Android 6 minimum and target SDK 36": "versionName '3.9.0'" in gradle and "versionCode 38" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
@@ -129,6 +131,15 @@ checks = {
     "scanner flags dynamic code loading combined with decryption": "بارگذاری پنهان کد" in scanner and "inmemorydexclassloader" in scanner and "aes/gcm" in scanner,
     "scanner checks encryption and file deletion combinations without declaring them definitive": "عملیات رمزنگاری، حذف فایل" in scanner and "کاربرد پشتیبان‌گیری یا رمزگذاری مشروع" in scanner,
     "scanner correlates device identifiers with background network activity": "شناسه دستگاه، ارتباط شبکه و اجرای پس‌زمینه" in scanner,
+    "user-selected quarantine copies files into app-private storage with a hard size cap": 'getFilesDir(), "quarantine"' in quarantine and "MAX_BYTES = 256L * 1024L * 1024L" in quarantine,
+    "quarantine computes SHA-256 and removes partial copies on failure": 'MessageDigest.getInstance("SHA-256")' in quarantine and "target.delete()" in quarantine,
+    "quarantine is user-selected and does not claim to remove the original": "ACTION_OPEN_DOCUMENT" in main and "PICK_QUARANTINE_FILE" in main and "فایل اصلی حذف یا غیرفعال نشده است" in main,
+    "quarantine entries can be listed and individually deleted": "getQuarantineItems()" in main and "deleteQuarantinedFile(String id)" in main and "QuarantineStore.delete" in main,
+    "quarantine dashboard explains copy-only scope": "فایل اصلی حذف یا غیرفعال نمی‌شود" in html and "onQuarantineItems" in html and "quarantineSelectedFile" in html,
+    "foreground monitor records only local network and thermal state changes": "recordLocalMonitorEvent" in monitor_service and '"monitor_network"' in monitor_service and '"monitor_thermal"' in monitor_service,
+    "device monitor event records contain no app traffic or message content": "پایش دستگاه" in monitor_service and "networkState" in monitor_service and "thermalState" in monitor_service and "no traffic" in monitor_service,
+    "alert details show APK findings, incomplete status and link reasoning": "item.findings" in html and "item.incomplete" in html and "item.linkReason" in html and "item.knownMalware" in html,
+    "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)

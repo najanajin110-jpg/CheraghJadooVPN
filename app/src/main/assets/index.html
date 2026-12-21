@@ -115,7 +115,13 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۵.۱</div></header>
 <div class="layout"><aside class="side"><button class="nav active" onclick="goDashboard()">⌂ &nbsp; داشبورد</button><button class="nav" onclick="inspectFile()">⌕ &nbsp; بررسی APK و مجوزها</button><button class="nav" onclick="openSettings()">⚙ &nbsp; مجوزهای برنامه</button><button class="nav" onclick="networkCheck()">⌁ &nbsp; وضعیت شبکه</button><button class="nav" onclick="openSecurityAlerts()">⚠ &nbsp; هشدارها و گزارش‌ها</button><button class="nav" onclick="document.getElementById('vault').scrollIntoView()">▣ &nbsp; گاوصندوق امن</button><button class="nav" onclick="document.getElementById('tools').scrollIntoView()">✧ &nbsp; ابزارهای پیشرفته</button></aside>
-<main class="main"><section class="panel hero"><div class="heroCopy"><div class="eyebrow">وضعیت ابزارهای امنیتی محلی</div><div class="score">HYBRID</div><div class="green">هسته محلی آماده • قابلیت‌های اختیاری با اجازه کاربر</div><ul class="checks"><li>غربالگری ایستای APK</li><li>تحلیل ایستای APK و امضا</li><li>بررسی پیوند با فید تهدید</li><li>فایروال DNS با اجازه VPN</li></ul><div class="actions"><button class="action primary" onclick="inspectFile()">بررسی APK و مجوزها</button><button class="action" onclick="openSettings()">تنظیمات و مجوزها</button></div><div class="result" id="scanResult">برای شروع یکی از ابزارها را انتخاب کن.</div><div class="actions"><button class="action" onclick="clearFileScanReports()">پاک‌کردن گزارش اسکن فایل</button></div><div class="note" id="fileScanHistory">هنوز گزارشی از اسکن فایل ثبت نشده است.</div><div class="actions"><button class="action" id="lookupSelectedHashButton" style="display:none" onclick="lookupSelectedHash()">جست‌وجوی دقیق SHA-256 در کل فهرست MalwareBazaar</button></div><div class="result" id="hashLookupResult" style="display:none"></div></div><div class="orbzone"><div class="planet"><div class="shield">⬡</div></div><div class="smart">محافظ محلی NovaShield<small>ابزارهای واقعی در محدوده مجاز برنامه</small></div></div></section>
+<main class="main"><section class="panel hero"><div class="heroCopy"><div class="eyebrow">وضعیت ابزارهای امنیتی محلی</div><div class="score">HYBRID</div><div class="green">هسته محلی آماده • قابلیت‌های اختیاری با اجازه کاربر</div><ul class="checks"><li>غربالگری ایستای APK</li><li>تحلیل ایستای APK و امضا</li><li>بررسی پیوند با فید تهدید</li><li>فایروال DNS با اجازه VPN</li></ul><div class="actions"><button class="action primary" onclick="inspectFile()">بررسی APK و مجوزها</button><button class="action" onclick="openSettings()">تنظیمات و مجوزها</button></div><div class="result" id="scanResult">برای شروع یکی از ابزارها را انتخاب کن.</div><section class="panel advanced" id="quarantinePanel" style="margin-top:12px">
+<div class="title">قرنطینهٔ خصوصی فایل انتخاب‌شده</div>
+<p class="note">فقط فایلی را که خودت انتخاب می‌کنی، در فضای خصوصی NovaShield کپی می‌کند. فایل اصلی حذف یا غیرفعال نمی‌شود و این قابلیت برنامهٔ نصب‌شده را متوقف نمی‌کند.</p>
+<div class="actions"><button class="action" onclick="quarantineSelectedFile()">انتخاب فایل برای قرنطینه</button><button class="action" onclick="refreshQuarantine()">نمایش قرنطینه</button></div>
+<div class="result" id="quarantineResult">هنوز فایلی در قرنطینه ثبت نشده است.</div>
+<div class="note" id="quarantineItems">فهرست قرنطینه بارگذاری نشده است.</div>
+</section><div class="actions"><button class="action" onclick="clearFileScanReports()">پاک‌کردن گزارش اسکن فایل</button></div><div class="note" id="fileScanHistory">هنوز گزارشی از اسکن فایل ثبت نشده است.</div><div class="actions"><button class="action" id="lookupSelectedHashButton" style="display:none" onclick="lookupSelectedHash()">جست‌وجوی دقیق SHA-256 در کل فهرست MalwareBazaar</button></div><div class="result" id="hashLookupResult" style="display:none"></div></div><div class="orbzone"><div class="planet"><div class="shield">⬡</div></div><div class="smart">محافظ محلی NovaShield<small>ابزارهای واقعی در محدوده مجاز برنامه</small></div></div></section>
 <section class="cards">
 <button type="button" class="panel module" onclick="inspectFile()"><div class="ico">🛡</div><b>بررسی فایل</b><small>تحلیل ایستای APK، مجوزها و امضای دیجیتال</small></button>
 <button type="button" class="panel module" onclick="document.getElementById('linkGuard').scrollIntoView({behavior:'smooth'})"><div class="ico">◇</div><b>تحلیل پیوند</b><small>بررسی نشانی با قواعد محلی و فید تهدید</small></button>
@@ -209,9 +215,14 @@ function onSecurityAlertsLoaded(raw){
   if(item.source)lines.push('منبع تشخیص: '+item.source);
   if(item.score!==undefined)lines.push('امتیاز نشانه‌ها: '+item.score);
   if(item.level)lines.push('سطح: '+item.level);
+  if(item.knownMalware!==undefined)lines.push('تطبیق با هش بدافزار شناخته‌شده: '+(item.knownMalware?'بله':'خیر'));
+  if(item.scannedFiles!==undefined)lines.push('تعداد فایل‌های APK بررسی‌شده: '+item.scannedFiles);
+  if(item.incomplete)lines.push('وضعیت اسکن: ناقص؛ نتیجه پاک بودن قطعی نیست');
+  if(Array.isArray(item.findings)&&item.findings.length)lines.push('یافته‌های اسکن:\\n• '+item.findings.join('\\n• '));
   if(item.sha256)lines.push('SHA-256: '+item.sha256);
   if(item.link)lines.push('پیوند: '+item.link);
   if(item.linkVerdict)lines.push('نتیجه پیوند: '+item.linkVerdict);
+  if(item.linkReason)lines.push('دلیل بررسی پیوند: '+item.linkReason);
   if(item.linkHost)lines.push('دامنه: '+item.linkHost);
   if(item.blockedDomain)lines.push('دامنه مسدودشده: '+item.blockedDomain);
   if(item.reasons)lines.push('نشانه‌های تشخیص: '+item.reasons);
@@ -219,8 +230,8 @@ function onSecurityAlertsLoaded(raw){
   let detail=document.createElement('div');detail.className='note';detail.style.whiteSpace='pre-wrap';detail.textContent=lines.join('\n');
   card.append(heading,detail);
   if(item.package && /^[A-Za-z0-9_.]+$/.test(item.package)){
-   let action=document.createElement('button');action.className='action primary';action.textContent='مشاهده تنظیمات برنامه';
-   action.onclick=()=>{if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)};
+   let action=document.createElement('button');action.className='action primary';action.textContent='بررسی مجوزها و گزینه حذف برنامه';
+   action.onclick=()=>{if(confirm('صفحه تنظیمات اندروید باز می‌شود. در آنجا می‌توانی مجوزها را بررسی کنی یا در صورت اطمینان، برنامه را خودت حذف کنی. NovaShield بدون اجازه تو برنامه را حذف نمی‌کند.')){if(window.NovaNative)NovaNative.openPackageSecuritySettings(item.package)}};
    card.append(action);
   }
   list.appendChild(card);
@@ -235,6 +246,11 @@ function runPrivacyAudit(){if(!window.NovaNative){msg('ممیزی کامل فق�
 function onPrivacyAudit(raw){let d;try{d=JSON.parse(raw)}catch(e){document.getElementById('privacyAuditResult').textContent='گزارش ممیزی قابل خواندن نیست.';return;}if(d.error){document.getElementById('privacyAuditResult').textContent=d.error;return;}let lines=['شاخص راهنمای مواجهه با مجوزها (عدد بالاتر یعنی مواجهه بیشتر، نه احتمال بدافزار): '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی بررسی‌شده: '+d.thirdPartyApps,'برنامه‌های دارای دست‌کم یک مجوز حساس: '+d.appsWithSensitivePermissions,'دوربین: '+d.cameraApps+' برنامه','میکروفون: '+d.microphoneApps+' برنامه','موقعیت مکانی: '+d.locationApps+' برنامه','پیامک: '+d.smsApps+' برنامه','مخاطبین: '+d.contactsApps+' برنامه','گزارش تماس: '+d.callLogApps+' برنامه','برنامه‌های دارای پرچم Debuggable: '+d.debuggableApps,'زمان بررسی: '+new Date(d.checkedAt).toLocaleString('fa-IR'),'\\nاین شاخص تشخیص بدافزار نیست و مجوزهای عادی برنامه‌ها نیز ممکن است کاربرد مشروع داشته باشند.'];document.getElementById('privacyAuditResult').textContent=lines.join('\\n');audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');}
 
 function inspectFile(){if(window.NovaNative){document.getElementById('scanResult').textContent='انتخاب فایل از حافظه دستگاه…';NovaNative.inspectFile()}else msg('انتخاب و تحلیل فایل فقط در نسخه اندروید در دسترس است.')}
+function quarantineSelectedFile(){if(!window.NovaNative){msg('قرنطینه فقط در نسخه اندروید در دسترس است.');return;}document.getElementById('quarantineResult').textContent='فایل را خودت انتخاب کن؛ کپی خصوصی انجام می‌شود…';NovaNative.quarantineSelectedFile();}
+function refreshQuarantine(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}onQuarantineItems(NovaNative.getQuarantineItems());}
+function onQuarantineResult(message){document.getElementById('quarantineResult').textContent=message||'عملیات پایان یافت.';}
+function onQuarantineItems(raw){let items=[];try{items=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){}const box=document.getElementById('quarantineItems');box.textContent='';if(!Array.isArray(items)||!items.length){box.textContent='قرنطینه خالی است.';return;}items.forEach(item=>{const row=document.createElement('div');row.style.cssText='padding:8px 0;border-bottom:1px solid #31598766;overflow-wrap:anywhere';const info=document.createElement('div');info.textContent=(item.name||'فایل')+' • '+Number(item.size||0).toLocaleString('fa-IR')+' بایت • SHA-256: '+(item.sha256||'نامشخص');const del=document.createElement('button');del.className='action';del.textContent='حذف نسخه قرنطینه‌شده';del.onclick=()=>{if(confirm('نسخه کپی‌شده در فضای خصوصی برنامه حذف شود؟'))NovaNative.deleteQuarantinedFile(item.id);};row.appendChild(info);row.appendChild(del);box.appendChild(row);});}
+
 function openSettings(){if(window.NovaNative)NovaNative.openAppSettings();else msg('فقط در نسخه اندروید')}
 function networkCheck(){if(window.NovaNative){let v=NovaNative.networkStatus();document.getElementById('networkResult').textContent=v;audit('وضعیت شبکه','بررسی شد',v)}else document.getElementById('networkResult').textContent='وضعیت شبکه فقط در نسخه اندروید قابل بررسی است.'}
 function deviceTelemetryCheck(){if(!window.NovaNative){msg('فقط در نسخه اندروید');return;}document.getElementById('deviceTelemetryResult').textContent='در حال خواندن اطلاعات شبکه و دما…';NovaNative.requestPhoneStatePermission();}

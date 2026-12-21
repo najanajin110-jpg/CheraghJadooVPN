@@ -2,7 +2,7 @@ name: NovaShield CodeQL Security Analysis
 
 on:
   push:
-    branches: ["main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0"]
+    branches: ["main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0", "malware-engine-hardening-3.8.0", "security-monitor-quarantine-3.9.0"]
   pull_request:
   schedule:
     - cron: "23 4 * * 1"
@@ -33,7 +33,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
