@@ -612,6 +612,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "وضعیت شبکه در دسترس نیست."; }
         }
 
+
         @JavascriptInterface public String wifiSecurityStatus() {
             if (Build.VERSION.SDK_INT < 31) return "جزئیات نوع رمزنگاری Wi-Fi به Android 12 (API 31) یا بالاتر نیاز دارد.";
             try {
@@ -774,8 +775,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void scanInstalledThreats() {
             scanExecutor.execute(() -> {
-                StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده
-");
+                StringBuilder report = new StringBuilder("گزارش غربالگری امنیتی برنامه‌های نصب‌شده\n");
                 int scanned = 0, high = 0, suspicious = 0, errors = 0, knownMatches = 0;
                 org.json.JSONArray scanAlerts = new org.json.JSONArray();
                 try {
@@ -842,20 +842,14 @@ public class MainActivity extends Activity {
                                 }
                                 if ((knownMalware || result.score >= 20) && scanned <= 120) {
                                     if (!packageReported) {
-                                        report.append("
-").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
-                                            .append(" (").append(pi.packageName).append(")
-");
+                                        report.append("\n").append(getPackageManager().getApplicationLabel(pi.applicationInfo))
+                                            .append(" (").append(pi.packageName).append(")\n");
                                         packageReported = true;
                                     }
-                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("
-");
-                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی
-");
-                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100
-");
-                                    for (String finding : result.findings) report.append("• ").append(finding).append("
-");
+                                    report.append("فایل: ").append(new java.io.File(apkPath).getName()).append("\n");
+                                    if (knownMalware) report.append("تطابق دقیق SHA-256 با نمونه ثبت‌شده در MalwareBazaar — هشدار جدی\n");
+                                    report.append(result.verdict).append(" | امتیاز قواعد محلی ").append(result.score).append("/100\n");
+                                    for (String finding : result.findings) report.append("• ").append(finding).append("\n");
                                 }
                             } catch (Exception e) { errors++; }
                         }
@@ -863,22 +857,13 @@ public class MainActivity extends Activity {
                         sendScanProgress(scanned, totalVisible, getPackageManager().getApplicationLabel(pi.applicationInfo).toString());
                     }
                     report.insert(0, "برنامه‌های غیرسیستمی قابل‌مشاهده: " + scanned + " | فایل‌های APK بررسی‌شده: " + scannedApks
-                            + "
-تطابق با هش‌های MalwareBazaar: " + knownMatches
-                            + "
-ریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
-                            + "
-پایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه
-
-");
-                    if (high == 0 && suspicious == 0) report.append("
-نشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
-                    report.append("
-
-این بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
+                            + "\nتطابق با هش‌های MalwareBazaar: " + knownMatches
+                            + "\nریسک بالا: " + high + " | مشکوک: " + suspicious + " | خطای بررسی: " + errors
+                            + "\nپایگاه هش محلی: " + ThreatIntel.getHashCount(MainActivity.this) + " نمونه\n\n");
+                    if (high == 0 && suspicious == 0) report.append("\nنشانه‌ای مطابق قواعد محلی پیدا نشد؛ این نتیجه تضمین سالم‌بودن برنامه‌ها نیست.");
+                    report.append("\n\nاین بررسی ترکیبی از قواعد ایستا و تطبیق دقیق SHA-256 با فهرست اخیر MalwareBazaar است (در صورت دریافت موفق فهرست). فهرست فعلی فقط نمونه‌های اخیر را پوشش می‌دهد؛ نبود تطبیق به معنی سالم‌بودن نیست. رفتار زمان اجرا و تمام فایل‌های خصوصی بررسی نمی‌شوند و این قابلیت جایگزین موتور کامل تجاری یا Google Play Protect نیست.");
                 } catch (Exception e) {
-                    report.append("
-اسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
+                    report.append("\nاسکن کامل نشد؛ دسترسی یا خواندن اطلاعات برنامه‌ها ناموفق بود.");
                 }
                 // Replace only the previous installed-APK scan alerts; preserve notification, SMS and call alerts.
                 try {
@@ -947,18 +932,13 @@ public class MainActivity extends Activity {
                     if (key.isEmpty()) throw new IllegalStateException("ابتدا کلید رایگان abuse.ch را در همین صفحه ذخیره کن.");
                     try {
                         ThreatIntel.UpdateResult r = ThreatIntel.refreshMalwareBazaar(MainActivity.this, key);
-                        status.append("MalwareBazaar: ").append(r.count).append(" هش SHA-256 دریافت شد.
-");
-                    } catch (Exception e) { status.append("MalwareBazaar: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("
-"); }
+                        status.append("MalwareBazaar: ").append(r.count).append(" هش SHA-256 دریافت شد.\n");
+                    } catch (Exception e) { status.append("MalwareBazaar: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("\n"); }
                     try {
                         ThreatIntel.UpdateResult r = ThreatIntel.refreshUrlhaus(MainActivity.this, key);
-                        status.append("URLhaus: ").append(r.count).append(" دامنه دریافت شد.
-");
-                    } catch (Exception e) { status.append("URLhaus: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("
-"); }
-                    status.append("
-هش‌های محلی: ").append(ThreatIntel.getHashCount(MainActivity.this))
+                        status.append("URLhaus: ").append(r.count).append(" دامنه دریافت شد.\n");
+                    } catch (Exception e) { status.append("URLhaus: به‌روزرسانی ناموفق — ").append(e.getMessage()).append("\n"); }
+                    status.append("\nهش‌های محلی: ").append(ThreatIntel.getHashCount(MainActivity.this))
                         .append(" | دامنه‌های تهدید: ").append(ThreatIntel.getDomainCount(MainActivity.this));
                 } catch (Exception e) { status.append("به‌روزرسانی اطلاعات تهدید انجام نشد: ").append(e.getMessage()); }
                 String encoded = Base64.encodeToString(status.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -1061,8 +1041,7 @@ public class MainActivity extends Activity {
                     String payload = QuarantineStore.list(MainActivity.this).toString();
                     String encoded = Base64.encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
                     sendJs("onQuarantineItems(decodeBase64Utf8(atob('" + encoded + "')));");
-                    String detail = "فایل در فضای خصوصی برنامه کپی شد. فایل اصلی حذف یا غیرفعال نشده است.
-SHA-256: " + item.optString("sha256");
+                    String detail = "فایل در فضای خصوصی برنامه کپی شد. فایل اصلی حذف یا غیرفعال نشده است.\nSHA-256: " + item.optString("sha256");
                     sendJs("onQuarantineResult(" + JSONObject.quote(detail) + ");");
                 } catch (Exception e) {
                     sendJs("onQuarantineResult('قرنطینه انجام نشد؛ فایل قابل‌دسترسی و سقف ۲۵۶ مگابایت را بررسی کن.');");
