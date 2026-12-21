@@ -21,6 +21,7 @@ background_scan = (root / "app/src/main/java/com/novashield/guardian2090/Install
 sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatReceiver.java").read_text()
 call_screening = (root / "app/src/main/java/com/novashield/guardian2090/IncomingCallScreeningService.java").read_text()
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
+monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
 checks = {
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
@@ -135,6 +136,10 @@ checks = {
     "quarantine is user-selected and does not claim to remove the original": "ACTION_OPEN_DOCUMENT" in main and "PICK_QUARANTINE_FILE" in main and "فایل اصلی حذف یا غیرفعال نشده است" in main,
     "quarantine entries can be listed and individually deleted": "getQuarantineItems()" in main and "deleteQuarantinedFile(String id)" in main and "QuarantineStore.delete" in main,
     "quarantine dashboard explains copy-only scope": "فایل اصلی حذف یا غیرفعال نمی‌شود" in html and "onQuarantineItems" in html and "quarantineSelectedFile" in html,
+    "foreground monitor records only local network and thermal state changes": "recordLocalMonitorEvent" in monitor_service and '"monitor_network"' in monitor_service and '"monitor_thermal"' in monitor_service,
+    "device monitor event records contain no app traffic or message content": "پایش دستگاه" in monitor_service and "networkState" in monitor_service and "thermalState" in monitor_service and "no traffic" in monitor_service,
+    "alert details show APK findings, incomplete status and link reasoning": "item.findings" in html and "item.incomplete" in html and "item.linkReason" in html and "item.knownMalware" in html,
+    "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
