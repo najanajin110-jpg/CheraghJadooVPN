@@ -23,7 +23,7 @@ call_screening = (root / "app/src/main/java/com/novashield/guardian2090/Incoming
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
-checks = {
+checks = {\n    "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
     "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
     "installed-app scan report can be cleared independently": "clearInstalledScanReport()" in html and "novaInstalledScanReport" in html,
@@ -70,7 +70,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.9.0 with Android 6 minimum and target SDK 36": "versionName '3.9.0'" in gradle and "versionCode 38" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.10.0 with Android 6 minimum and target SDK 36": "versionName '3.10.0'" in gradle and "versionCode 39" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
