@@ -23,7 +23,8 @@ call_screening = (root / "app/src/main/java/com/novashield/guardian2090/Incoming
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
-checks = {\n    "Wi-Fi security check reports the active network security type on Android 12+": "wifiSecurityStatus()" in main and "getCurrentSecurityType()" in main and "wifiSecurityCheck()" in html and "ACCESS_WIFI_STATE" in manifest,
+checks = {
+    "Wi-Fi security check reports the active network security type on Android 12+": "wifiSecurityStatus()" in main and "getCurrentSecurityType()" in main and "wifiSecurityCheck()" in html and "ACCESS_WIFI_STATE" in manifest,
     "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
     "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
@@ -38,7 +39,8 @@ checks = {\n    "Wi-Fi security check reports the active network security type o
 
     "scanner deduplicates findings before scoring": "if (list.contains(finding) || list.size() >= MAX_FINDINGS) return 0;" in scanner,
     "native Base64 text callbacks decode UTF-8 before passing Persian strings to WebView": "decodeBase64Utf8(atob('" in main and "function decodeBase64Utf8(binary)" in (root / "app/src/main/assets/index.html").read_text(),
-    "notification alert detail lines use actual line breaks": "'\\\\\\\\nامتیاز نشانه‌ها:" not in (root / "app/src/main/assets/index.html").read_text(),
+    "notification alert detail lines use actual line breaks": "'\\\\\\\
+امتیاز نشانه‌ها:" not in (root / "app/src/main/assets/index.html").read_text(),
     "shared links are routed to NovaShield for pre-open review": 'android.intent.action.SEND' in manifest and 'android.intent.action.PROCESS_TEXT' in manifest and "handleIncomingSharedText" in main,
     "link review uses fresh threat-domain and local DNS blocklists": "ThreatIntel.getThreatDomains(MainActivity.this)" in main and '"blocked_domains"' in main and "assessSharedLink" in main,
     "known malicious links are blocked from approved-open action": '"blocked".equals(assessment.optString("verdict"))' not in main and '!"clear".equals(assessment.optString("verdict"))' in main,
@@ -81,7 +83,8 @@ checks = {\n    "Wi-Fi security check reports the active network security type o
     "workflow verifies APK certificate": "apksigner" in workflow and "certificate SHA-256 digest:" in workflow,
     "installed scan includes service and receiver metadata": "PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS" in main,
     "installed APK scan findings are persisted in the alert center and refreshed in the UI": '"installed_apk_scan"' in main and "scanAlerts" in main and "onSecurityAlertsLoaded(decodeBase64Utf8(atob('" in main,
-    "alert details show readable multiline source and SHA-256 evidence": "lines.join('\\\\n')" in html and "item.sha256" in html and "item.source" in html,
+    "alert details show readable multiline source and SHA-256 evidence": "lines.join('\\\
+')" in html and "item.sha256" in html and "item.source" in html,
     "local audit history has its own independent clear action": "localStorage.removeItem('novaAudit')" in html and "function clearAuditLog()" in html and "function clearGeminiReport()" in html,
     "alert center distinguishes local reload from online threat-feed refresh": "بارگذاری دوباره هشدارها" in html and "برای دریافت فید اینترنتی" in html,
     "installed scan iterates split APKs": "splitSourceDirs" in main,
