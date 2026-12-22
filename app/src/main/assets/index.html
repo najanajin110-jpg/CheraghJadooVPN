@@ -631,11 +631,11 @@ function importLocalSecurityBackup(event){
  <div class="ops-muted" id="novaOverviewUpdated" aria-live="polite">برای مشاهده خلاصه، به‌روزرسانی را انتخاب کن.</div>
 </section>
 
-<section id="novaFeatureSuite314" class="panel advanced">
+<section id="novaFeatureSuite314" class="panel advanced" style="margin-top:14px">
  <div class="title">مرکز ابزارهای امنیتی ۳.۱۴</div>
  <div class="note">این بخش اطلاعات و تنظیمات محلی موجود را سازمان‌دهی می‌کند؛ نتیجه اسکن تازه یا تضمین امنیت ایجاد نمی‌کند.</div>
- <div class="ops-grid">
-  <div class="ops-card">
+ <div class="ops-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  <div class="ops-card" style="padding:12px;border:1px solid #315987;border-radius:12px;background:#050d21">
    <b>مرکز هشدارهای دسته‌بندی‌شده</b>
    <div class="ops-muted" id="novaAlertSummary">برای دسته‌بندی، هشدارها را بارگذاری کن.</div>
    <div class="actions">
@@ -1040,7 +1040,8 @@ document.addEventListener('DOMContentLoaded',novaRefreshSecurityOverview);
     if(!window.confirm('گزارش‌ها، تاریخچه اسکن و تنظیمات محلی موجود جایگزین می‌شوند. ادامه می‌دهی؟')){status.textContent='بازیابی لغو شد؛ داده‌ای تغییر نکرد.';return;}
     entries.forEach(([k,v])=>localStorage.setItem(k,v));
     status.textContent='بازیابی گزارش‌ها، تاریخچه و تنظیمات محلی انجام شد. تعداد بخش‌ها: '+entries.length+'.';
-    novaRenderScanHistory();novaRenderPermissionManager();novaSaveAdvancedSettings();
+    const restored=read('novaAdvancedSettings',{});if($id('novaHistoryRetention'))$id('novaHistoryRetention').value=String([30,90,0].includes(Number(restored.historyRetentionDays))?Number(restored.historyRetentionDays):90);if($id('novaAlertGuidance'))$id('novaAlertGuidance').checked=restored.showAlertGuidance!==false;
+    window.novaAdvancedSettings=Object.assign({},defaults,restored);pruneHistory();novaRenderScanHistory();novaRenderPermissionManager();
    }catch(e){status.textContent='بازیابی انجام نشد: '+String(e.message||e);}
    finally{event.target.value='';}
   };
