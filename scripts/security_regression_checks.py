@@ -147,7 +147,6 @@ checks = {
     "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
     "high-risk install findings ask the user before opening Android uninstall confirmation": "آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟" in html and "بله، درخواست حذف را باز کن" in html and "خیر، فعلاً حذف نکن" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
     "declining guided cleanup leaves the installed app unchanged": "درخواست حذف رد شد؛ هیچ تغییری در برنامه ایجاد نشد." in html,
-}
     "shared-link screening flags unencrypted HTTP links for review": '"http".equalsIgnoreCase(scheme)' in main and "ارتباط HTTP رمزگذاری‌شده نیست" in main,
     "shared-link screening flags unusual explicit ports": "port != -1 && port != 80 && port != 443" in main,
     "shared-link screening detects internationalized and punycode hostnames": "internationalizedHost" in main and "Punycode" in main,
@@ -155,6 +154,7 @@ checks = {
     "shared-link screening checks credential-related URL paths and query strings": "lowerTargetFolded" in main and "credential" in main,
     "shared-link screening recognizes common URL shorteners without resolving them": '"bit.ly"' in main and '"tinyurl.com"' in main and "پیوند کوتاه‌شده است" in main,
     "shared-link review returns structured signals and never auto-opens review results": 'out.put("signals", new JSONArray(signals))' in main and '"review".equals(assessment.optString("verdict"))' not in main and 'if (!"clear".equals(assessment.optString("verdict")))' in main,
+}
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
 if not all(checks.values()):
