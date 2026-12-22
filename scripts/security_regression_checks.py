@@ -154,6 +154,10 @@ checks = {
     "shared-link screening checks credential-related URL paths and query strings": "lowerTargetFolded" in main and "credential" in main,
     "shared-link screening recognizes common URL shorteners without resolving them": '"bit.ly"' in main and '"tinyurl.com"' in main and "پیوند کوتاه‌شده است" in main,
     "shared-link review returns structured signals and never auto-opens review results": 'out.put("signals", new JSONArray(signals))' in main and '"review".equals(assessment.optString("verdict"))' not in main and 'if (!"clear".equals(assessment.optString("verdict")))' in main,
+
+    "local backup exports only the three documented browser-side report stores": "novaLocalReportSnapshot()" in html and "novaInstalledScanReport" in html and "novaFileScanHistory" in html and "novaAudit" in html and "schemaVersion:1" in html,
+    "local backup import enforces schema, size, allowlist and user confirmation": "file.size>2*1024*1024" in html and "allowed=['novaInstalledScanReport','novaFileScanHistory','novaAudit']" in html and "window.confirm(" in html and "importLocalSecurityBackup(event)" in html,
+    "security report export labels itself as existing local data rather than a fresh scan": "این خروجی اسکن تازه‌ای اجرا نمی‌کند" in html and "downloadLocalSecurityReport()" in html,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
