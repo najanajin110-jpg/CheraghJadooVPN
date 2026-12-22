@@ -569,4 +569,113 @@ function importLocalSecurityBackup(event){
 
 </script>
 
+
+<style>
+#novaOpsCenter{margin-top:14px;padding:16px;border:1px solid #43f5ff66;border-radius:16px;background:linear-gradient(145deg,#0b1934ed,#070c20f5)}
+#novaOpsCenter .ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#novaOpsCenter .ops-card{padding:12px;border:1px solid #315987;border-radius:12px;background:#050d21}
+#novaOpsCenter label{display:block;margin:8px 0;color:#cce9ff;font-size:12px}
+#novaOpsCenter input[type=text],#novaOpsCenter input[type=number],#novaOpsCenter textarea{width:100%;padding:9px}
+#novaOpsCenter .ops-score{font-size:32px;color:#43f5ff;font-weight:bold}
+#novaOpsCenter .ops-muted{font-size:10px;line-height:1.8;color:#a8bde9}
+#novaOpsCenter .ops-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;font-size:11px;color:#cce9ff}
+@media(max-width:600px){#novaOpsCenter .ops-grid{grid-template-columns:1fr}}
+</style>
+<section id="novaOpsCenter" class="panel">
+ <div class="title">مرکز مدیریت و گزارش‌های تکمیلی ۳.۱۱</div>
+ <div class="ops-grid">
+  <div class="ops-card">
+   <b>چک‌لیست وضعیت امنیت</b>
+   <div class="ops-score" id="novaOpsScore">۰/۱۰۰</div>
+   <label><input type="checkbox" data-posture="screenLock"> قفل صفحه امن فعال است</label>
+   <label><input type="checkbox" data-posture="systemUpdates"> به‌روزرسانی سیستم بررسی شده است</label>
+   <label><input type="checkbox" data-posture="trustedApps"> نصب برنامه از منابع ناشناس محدود شده است</label>
+   <label><input type="checkbox" data-posture="backupReady"> نسخه پشتیبان امن و به‌روز دارم</label>
+   <div class="ops-muted">این امتیاز فقط چک‌لیست خوداظهاری است؛ وضعیت واقعی سیستم را تأیید نمی‌کند و تشخیص بدافزار نیست.</div>
+  </div>
+  <div class="ops-card">
+   <b>فهرست سفید و سیاه محلی</b>
+   <label>نام بسته‌ها (هر خط یک package name)</label>
+   <textarea id="novaOpsPackages" rows="3" placeholder="com.example.app"></textarea>
+   <label>نوع فهرست</label>
+   <select id="novaOpsListType"><option value="allow">سفید — مورد اعتماد کاربر</option><option value="deny">سیاه — نیازمند بررسی کاربر</option></select>
+   <div class="actions"><button class="action" onclick="novaOpsSavePackageRules()">ذخیره فهرست</button><button class="action" onclick="novaOpsRenderRules()">نمایش فهرست‌ها</button></div>
+   <div id="novaOpsRules" class="ops-output"></div>
+   <div class="ops-muted">این فهرست‌ها فقط یادداشت و برچسب محلی‌اند؛ نصب، اجرا یا حذف برنامه‌ها را مسدود نمی‌کنند.</div>
+  </div>
+  <div class="ops-card">
+   <b>گزارش روزانه و هفتگی</b>
+   <div class="actions"><button class="action" onclick="novaOpsShowReport(1)">گزارش روزانه</button><button class="action" onclick="novaOpsShowReport(7)">گزارش هفتگی</button><button class="action" onclick="novaOpsExportReport()">خروجی JSON</button></div>
+   <div id="novaOpsReport" class="ops-output">هنوز رویدادی در این بخش ثبت نشده است.</div>
+  </div>
+  <div class="ops-card">
+   <b>زمان‌بندی اسکن برنامه‌ها</b>
+   <label>فاصله اسکن (ساعت)
+    <input id="novaOpsInterval" type="number" min="24" max="168" step="24" value="24">
+   </label>
+   <div class="actions"><button class="action primary" onclick="novaOpsEnableSchedule()">فعال‌سازی</button><button class="action" onclick="novaOpsDisableSchedule()">توقف</button><button class="action" onclick="novaOpsRunNow()">اسکن اکنون</button></div>
+   <div id="novaOpsScheduleStatus" class="ops-muted">زمان‌بندی غیرفعال است.</div>
+   <div class="ops-muted">زمان‌بندی فقط تا وقتی برنامه باز و فعال است بررسی می‌شود؛ برای اسکن پس‌زمینه پس از بسته‌شدن برنامه، این نسخه ادعایی ندارد.</div>
+  </div>
+ </div>
+</section>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const read=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+ const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const now=()=>new Date();
+ function events(){return read('novaOpsEvents',[]).filter(x=>x&&typeof x.at==='number'&&typeof x.type==='string').slice(-300);}
+ window.novaOpsRecordEvent=function(type,detail){
+  const a=events();a.push({at:Date.now(),type:String(type).slice(0,50),detail:String(detail||'').slice(0,240)});
+  write('novaOpsEvents',a.slice(-300));
+ };
+ function score(){
+  const checks=[...document.querySelectorAll('#novaOpsCenter [data-posture]')];
+  const value=checks.filter(x=>x.checked).length*25;
+  $('novaOpsScore').textContent=value.toLocaleString('fa-IR')+'/۱۰۰';
+  write('novaOpsPosture',checks.filter(x=>x.checked).map(x=>x.dataset.posture));
+ }
+ function initScore(){
+  const saved=read('novaOpsPosture',[]);
+  document.querySelectorAll('#novaOpsCenter [data-posture]').forEach(x=>{x.checked=saved.includes(x.dataset.posture);x.addEventListener('change',score)});
+  score();
+ }
+ window.novaOpsSavePackageRules=function(){
+  const type=$('novaOpsListType').value;
+  const values=[...new Set($('novaOpsPackages').value.split(/[\n,;]+/).map(x=>x.trim()).filter(x=>/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(x)))].slice(0,100);
+  const rules=read('novaOpsPackageRules',{allow:[],deny:[]});rules[type]=[...new Set([...(rules[type]||[]),...values])].slice(0,200);write('novaOpsPackageRules',rules);
+  $('novaOpsPackages').value='';novaOpsRecordEvent('package_rules_updated',type+': '+values.length);novaOpsRenderRules();
+ };
+ window.novaOpsRenderRules=function(){
+  const r=read('novaOpsPackageRules',{allow:[],deny:[]});
+  $('novaOpsRules').textContent='فهرست سفید:\n'+(r.allow||[]).join('\n')+'\n\nفهرست سیاه:\n'+(r.deny||[]).join('\n');
+ };
+ window.novaOpsShowReport=function(days){
+  const cutoff=Date.now()-days*86400000;const rows=events().filter(x=>x.at>=cutoff);
+  const counts={};rows.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);
+  const title=days===1?'گزارش ۲۴ ساعت گذشته':'گزارش ۷ روز گذشته';
+  $('novaOpsReport').textContent=title+'\nرویدادهای ثبت‌شده: '+rows.length+'\n'+Object.entries(counts).map(([k,v])=>k+': '+v).join('\n')+'\n\n'+(rows.length?rows.slice(-12).map(x=>new Date(x.at).toLocaleString('fa-IR')+' — '+x.type+' — '+x.detail).join('\n'):'رویدادی ثبت نشده است.');
+ };
+ window.novaOpsExportReport=function(){
+  const data={schema:'novashield-ops-report',version:1,createdAt:new Date().toISOString(),events:events(),postureChecklist:read('novaOpsPosture',[]),packageRules:read('novaOpsPackageRules',{allow:[],deny:[]})};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='novashield-ops-report-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ function checkSchedule(){
+  const s=read('novaOpsSchedule',null);if(!s||!s.enabled)return;
+  const due=s.lastRun+ s.hours*3600000;
+  $('novaOpsScheduleStatus').textContent='فعال؛ اسکن بعدی در صورت بازبودن برنامه: '+new Date(due).toLocaleString('fa-IR');
+  if(Date.now()>=due){s.lastRun=Date.now();write('novaOpsSchedule',s);novaOpsRecordEvent('scheduled_scan_requested','interval '+s.hours+'h');if(typeof window.scanApps==='function')window.scanApps();$('novaOpsScheduleStatus').textContent='درخواست اسکن زمان‌بندی‌شده ارسال شد؛ نتیجه به دسترسی اندروید وابسته است.';}
+ }
+ window.novaOpsEnableSchedule=function(){
+  const hours=Math.max(24,Math.min(168,Number($('novaOpsInterval').value)||24));
+  write('novaOpsSchedule',{enabled:true,hours,lastRun:Date.now()});novaOpsRecordEvent('scan_schedule_enabled',hours+'h');checkSchedule();
+ };
+ window.novaOpsDisableSchedule=function(){write('novaOpsSchedule',{enabled:false,hours:24,lastRun:Date.now()});novaOpsRecordEvent('scan_schedule_disabled','user');$('novaOpsScheduleStatus').textContent='زمان‌بندی غیرفعال شد.';};
+ window.novaOpsRunNow=function(){novaOpsRecordEvent('manual_scan_requested','user');if(typeof window.scanApps==='function')window.scanApps();else $('novaOpsScheduleStatus').textContent='تابع اسکن در این محیط در دسترس نیست.';};
+ document.addEventListener('DOMContentLoaded',function(){initScore();novaOpsRenderRules();const s=read('novaOpsSchedule',null);if(s&&s.enabled){$('novaOpsInterval').value=s.hours;checkSchedule();}setInterval(checkSchedule,60000);});
+})();
+</script>
+
 </body></html>
