@@ -27,7 +27,9 @@ package_review_rules = (root / "app/src/main/java/com/novashield/guardian2090/Pa
 
 checks = {
     "English UI language toggle translates primary screens and restores Persian RTL": "novaLanguageToggle" in html and "novaUiLanguage" in html and "Local Reports Backup & Export" in html and "document.documentElement.dir=locale==='en'?'ltr':'rtl'" in html,
-    "release version is 3.12.0 with version code 41": "versionName '3.12.0'" in gradle and "versionCode 41" in gradle,
+    "release version is 3.12.1 with version code 42": "versionName '3.12.1'" in gradle and "versionCode 42" in gradle,
+    "Gemini proxy retries transient upstream failures with bounded per-attempt deadlines": "MAX_ATTEMPTS = 2" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "[500, 502, 503, 504]" in gemini_worker and "await upstream.text()" in gemini_worker,
+    "Gemini UI timeout leaves time for bounded Worker retries": "setTimeout(()=>controller.abort(),38000)" in html and "مهلت ۳۸ ثانیه‌ای" in html,
 
     "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
     "Wi-Fi security check reports active network security type on Android 12+": "wifiSecurityStatus()" in main and "getCurrentSecurityType()" in main and "wifiSecurityCheck()" in html and "ACCESS_WIFI_STATE" in manifest,
