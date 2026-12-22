@@ -112,8 +112,13 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 #appInventory .scan-current,#appInventory .scan-counts{margin-top:9px;color:#d4eaff;font-size:12px}
 #appInventory .scan-disclaimer{margin-top:12px;padding:9px;border:1px solid #d5a64a55;border-radius:9px;color:#e8c98c;font-size:10px;line-height:1.8}
 .nova-target{scroll-margin:20px}
-</style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۵.۱</div></header>
+</style><style>
+#novaLanguageToggle{margin-inline-start:10px;padding:9px 13px;border:1px solid #43f5ff99;border-radius:10px;background:#071b39;color:#aefaff;font:600 12px Tahoma,Arial;cursor:pointer;white-space:nowrap}
+html[dir="ltr"] .nav{text-align:left}
+html[dir="ltr"] .ops-card label{text-align:left}
+</style>
+</head><body><div class="wrap">
+<header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>NovaShield<span> 2090</span></h1><div class="sub">مرکز فرماندهی امنیت ترکیبی</div></div></div><div class="chip">هسته ترکیبی محلی • نسخه ۳.۱۲.۰</div><button id="novaLanguageToggle" type="button" aria-label="Switch interface language">English</button></header>
 <div class="layout"><aside class="side"><button class="nav active" onclick="goDashboard()">⌂ &nbsp; داشبورد</button><button class="nav" onclick="inspectFile()">⌕ &nbsp; بررسی APK و مجوزها</button><button class="nav" onclick="openSettings()">⚙ &nbsp; مجوزهای برنامه</button><button class="nav" onclick="networkCheck()">⌁ &nbsp; وضعیت شبکه</button><button class="nav" onclick="openSecurityAlerts()">⚠ &nbsp; هشدارها و گزارش‌ها</button><button class="nav" onclick="document.getElementById('vault').scrollIntoView()">▣ &nbsp; گاوصندوق امن</button><button class="nav" onclick="document.getElementById('tools').scrollIntoView()">✧ &nbsp; ابزارهای پیشرفته</button></aside>
 <main class="main"><section class="panel hero"><div class="heroCopy"><div class="eyebrow">وضعیت ابزارهای امنیتی محلی</div><div class="score">HYBRID</div><div class="green">هسته محلی آماده • قابلیت‌های اختیاری با اجازه کاربر</div><ul class="checks"><li>غربالگری ایستای APK</li><li>تحلیل ایستای APK و امضا</li><li>بررسی پیوند با فید تهدید</li><li>فایروال DNS با اجازه VPN</li></ul><div class="actions"><button class="action primary" onclick="inspectFile()">بررسی APK و مجوزها</button><button class="action" onclick="openSettings()">تنظیمات و مجوزها</button></div><div class="result" id="scanResult">برای شروع یکی از ابزارها را انتخاب کن.</div><section class="panel advanced" id="quarantinePanel" style="margin-top:12px">
 <div class="title">قرنطینهٔ خصوصی فایل انتخاب‌شده</div>
@@ -719,4 +724,55 @@ function importLocalSecurityBackup(event){
 })();
 </script>
 
-</body></html>
+<script>
+(function(){
+ const pairs=[["آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟ حذف فقط پس از تأیید نهایی خودت در پنجره اندروید انجام می‌شود.","Allow NovaShield to open Android's app-removal confirmation? Removal occurs only after your final approval in Android."],["هر بخش فقط پس از انتخاب تو و تأیید صفحهٔ مجوز اندروید فعال می‌شود.","Each feature is enabled only after you choose it and approve the Android permission prompt."],["هر قابلیت فقط در محدوده واقعی دسترسی اندروید کار می‌کند.","Each feature operates only within Android's actual permission boundaries."],["هسته محلی آماده • قابلیت‌های اختیاری با اجازه کاربر","Local core ready • Optional features require your consent"],["تحلیل‌گر هوشمند NovaShield — Gemini Flash","NovaShield AI Analyst — Gemini Flash"],["موتورهای حفاظت فعال‌شونده با اجازه کاربر","User-enabled protection engines"],["نصب برنامه از منابع ناشناس محدود شده است","App installs from unknown sources are restricted"],["برای شروع یکی از ابزارها را انتخاب کن.","Select a tool to get started."],["۲) فعال‌سازی بررسی اعلان پیام‌رسان‌ها","2) Enable messaging-app notification review"],["پایگاه اطلاعات تهدید معتبر (abuse.ch)","Trusted threat intelligence (abuse.ch)"],["هنوز رویدادی در این بخش ثبت نشده است.","No events have been recorded in this section yet."],["محافظ پیوندها — بررسی پیش از بازکردن","Link Guard — Review Before Opening"],["پشتیبان‌گیری و خروجی گزارش‌های محلی","Local Reports Backup & Export"],["مرکز مدیریت و گزارش‌های تکمیلی ۳.۱۱","Operations & Extended Reports 3.12"],["نام بسته‌ها (هر خط یک package name)","Package names (one package name per line)"],["۳) فعال‌سازی بررسی پیامک‌های ورودی","3) Enable incoming SMS review"],["۴) فعال‌سازی بررسی تماس‌های ورودی","4) Enable incoming call review"],["به‌روزرسانی سیستم بررسی شده است","System updates have been checked"],["تطبیق با هش بدافزار شناخته‌شده:","Known malware hash match:"],["بررسی مجوزها و گزینه حذف برنامه","Review permissions and app removal option"],["نسخه پشتیبان امن و به‌روز دارم","I have a current secure backup"],["قرنطینهٔ خصوصی فایل انتخاب‌شده","Private Quarantine for Selected Files"],["هسته ترکیبی محلی • نسخه ۳.۵.۱","Local hybrid engine • Version 3.12.0"],["۱) اجازه اعلان‌های NovaShield","1) Allow NovaShield notifications"],["گزارش شماره مزاحم و مسدودسازی","Caller review and blocking report"],["علامت‌گذاری شماره مورد اعتماد","Mark number as trusted"],["پاک‌کردن گزارش اسکن برنامه‌ها","Clear app scan report"],["گاوصندوق یادداشت رمزگذاری‌شده","Encrypted Notes Vault"],["برای شروع، ممیزی را اجرا کن.","Run the audit to get started."],["⌕ &nbsp; بررسی APK و مجوزها","⌕ &nbsp; APK & Permissions"],["⚠ &nbsp; هشدارها و گزارش‌ها","⚠ &nbsp; Alerts & Reports"],["هنوز پیوندی بررسی نشده است.","No links have been reviewed yet."],["مرکز هشدارها و بررسی مستقیم","Alerts & Review Center"],["پاک‌کردن هشدارهای ذخیره‌شده","Clear saved alerts"],["کلید Auth-Key حساب abuse.ch","abuse.ch account Auth-Key"],["مرکز فرماندهی امنیت ترکیبی","Hybrid Security Command Center"],["وضعیت ابزارهای امنیتی محلی","Local security tools status"],["مرکز فعال‌سازی پایش امنیتی","Security Monitoring Setup"],["در حال بررسی وضعیت مجوزها…","Checking permission status…"],["فهرست‌های محلی تماس‌گیرنده","Local caller lists"],["سیاه — نیازمند بررسی کاربر","Deny — user review required"],["بله، درخواست حذف را باز کن","Yes, open the removal request"],["✧ &nbsp; ابزارهای پیشرفته","✧ &nbsp; Advanced Tools"],["وضعیت شبکه و سلامت دستگاه","Network & Device Status"],["بررسی پیوند با فید تهدید","Link review with threat feed"],["فایروال DNS با اجازه VPN","DNS firewall with VPN consent"],["سفید — مورد اعتماد کاربر","Allow — user trusted"],["زمان‌بندی اسکن برنامه‌ها","App Scan Schedule"],["انتخاب فایل برای قرنطینه","Choose file for quarantine"],["پاک‌کردن گزارش اسکن فایل","Clear file scan report"],["تحلیل ایستای APK و امضا","Static APK and signature analysis"],["⚙ &nbsp; مجوزهای برنامه","⚙ &nbsp; App Permissions"],["بررسی دوباره همه مجوزها","Refresh all permissions"],["بارگذاری دوباره هشدارها","Reload alerts"],["اسکن برنامه‌های نصب‌شده","Scan installed apps"],["پاک‌کردن گزارش‌های محلی","Clear local reports"],["گزارش‌های محلی پاک شدند","Local reports cleared"],["ناشناس / نیازمند احتیاط","Unknown / Use caution"],["مرکز فرماندهی کوانتومی","Quantum Command Center"],["بازکردن تنظیمات برنامه","Open app settings"],["فهرست سفید و سیاه محلی","Local Allowlist & Denylist"],["زمان‌بندی غیرفعال است.","Scheduling is disabled."],["اجرای ممیزی حریم خصوصی","Run privacy audit"],["مورد اعتماد (ثبت دستی)","Trusted (manually added)"],["▣ &nbsp; گاوصندوق امن","▣ &nbsp; Secure Vault"],["گزارش پیامک‌های ورودی","Incoming SMS report"],["پاک‌کردن گزارش Gemini","Clear Gemini report"],["به‌روزرسانی پایگاه‌ها","Update threat feeds"],["قفل صفحه امن فعال است","Secure screen lock is enabled"],["مرکز ممیزی حریم خصوصی","Privacy Audit Center"],["گزارش تماس‌های ورودی","Incoming call report"],["محافظ DNS خاموش است.","DNS Guard is off."],["بازیابی نسخه پشتیبان","Restore backup"],["پاک‌کردن هر دو فهرست","Clear both lists"],["گزارش روزانه و هفتگی","Daily & Weekly Reports"],["هشداری ثبت نشده است.","No alerts have been recorded."],["تحلیل ایستا انجام شد","Static analysis completed"],["حذف نسخه قرنطینه‌شده","Delete quarantined copy"],["غربالگری ایستای APK","Static APK screening"],["⌁ &nbsp; وضعیت شبکه","⌁ &nbsp; Network Status"],["فعال‌سازی محافظ DNS","Enable DNS Guard"],["فقط در نسخه اندروید","Available in the Android app only"],["چک‌لیست وضعیت امنیت","Security Posture Checklist"],["بررسی APK و مجوزها","APK and permissions"],["آزمایش واقعی تحلیل","Run analysis test"],["افزودن دامنه مسدود","Add blocked domain"],["ذخیره رمزگذاری‌شده","Save encrypted note"],["خروجی گزارش امنیتی","Export security report"],["عملیات پایان یافت.","Operation completed."],["گزارش اسکن پاک شد.","Scan report cleared."],["خیر، فعلاً حذف نکن","No, do not remove it"],["در حال آماده‌سازی…","Preparing…"],["تهیه نسخه پشتیبان","Create backup"],["بررسی امنیت Wi-Fi","Check Wi-Fi security"],["فاصله اسکن (ساعت)","Scan interval (hours)"],["قرنطینه خالی است.","Quarantine is empty."],["تنظیمات و مجوزها","Settings and permissions"],["⌂ &nbsp; داشبورد","⌂ &nbsp; Dashboard"],["تحلیل ایستای APK","Static APK analysis"],["ممیزی حریم خصوصی","Privacy audit"],["فایروال DNS محلی","Local DNS Firewall"],["وضعیت هسته امنیت","Security Core Status"],["وضعیت حریم خصوصی","Privacy status"],["امتیاز نشانه‌ها:","Signal score:"],["یادداشت AES-GCM","AES-GCM note"],["تحلیل با Gemini","Analyze with Gemini"],["بازیابی یادداشت","Restore note"],["اسکن پایان یافت","Scan completed"],["بایت • SHA-256:","bytes • SHA-256:"],["حذف از مسدودها","Remove from blocked"],["اسکن برنامه‌ها","Scan apps"],["بررسی فایل APK","Inspect APK file"],["تنظیمات برنامه","App settings"],["ذخیره امن کلید","Save key securely"],["توقف محافظ DNS","Stop DNS Guard"],["بررسی 5G و دما","Check 5G & temperature"],["نمایش فهرست‌ها","Show lists"],["گزارش‌های محلی","Local reports"],["مدیریت مجوزها","Manage permissions"],["نمایش قرنطینه","View quarantine"],["برنامه ناشناس","Unknown app"],["ناامن / مسدود","Unsafe / Blocked"],["مجوزهای حساس","Sensitive permissions"],["گاوصندوق امن","Secure vault"],["گزارش روزانه","Daily report"],["هشدار امنیتی","Security alert"],["بررسی پیوند","Review link"],["بررسی اتصال","Check connection"],["نمایش فهرست","Show list"],["ذخیره فهرست","Save list"],["گزارش هفتگی","Weekly report"],["زمان بررسی:","Checked at:"],["منبع تشخیص:","Detection source:"],["بررسی شبکه","Check network"],["خروجی JSON","Export JSON"],["اسکن اکنون","Scan now"],["گزارش محلی","Local report"],["وضعیت شبکه","Network status"],["هش و امضا","Hash & Signature"],["نوع فهرست","List type"],["فعال‌سازی","Enable"],["بررسی شد","Checked"],["نامشخص","Unknown"],["نتیجه","Result"],["شبکه:","Network:"],["بسته:","Package:"],["توقف","Stop"],["سطح:","Level:"],["فایل","File"],["بله","Yes"],["خیر","No"]];
+ const originals=new WeakMap(), attrOriginals=new WeakMap();
+ let locale='fa',busy=false;
+ function translate(s){let out=s;for(const [fa,en] of pairs)out=out.split(fa).join(en);return out;}
+ function applyText(n){
+  if(!n||n.nodeType!==3)return;
+  if(!originals.has(n))originals.set(n,n.nodeValue);
+  const base=originals.get(n),next=locale==='en'?translate(base):base;
+  if(n.nodeValue!==next)n.nodeValue=next;
+ }
+ function applyElement(el){
+  if(!el||el.nodeType!==1)return;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  let n;while((n=w.nextNode()))applyText(n);
+  ['placeholder','title','aria-label'].forEach(a=>{
+   if(!el.hasAttribute(a))return;
+   let m=attrOriginals.get(el);if(!m){m={};attrOriginals.set(el,m);}
+   if(!(a in m))m[a]=el.getAttribute(a);
+   const next=locale==='en'?translate(m[a]):m[a];
+   if(el.getAttribute(a)!==next)el.setAttribute(a,next);
+  });
+ }
+ function setLocale(next){
+  locale=next==='en'?'en':'fa';
+  document.documentElement.lang=locale;
+  document.documentElement.dir=locale==='en'?'ltr':'rtl';
+  applyElement(document.body);
+  const b=document.getElementById('novaLanguageToggle');
+  if(b)b.textContent=locale==='en'?'فارسی':'English';
+  try{localStorage.setItem('novaUiLanguage',locale);}catch(e){}
+ }
+ function boot(){
+  const b=document.getElementById('novaLanguageToggle');
+  if(b)b.addEventListener('click',()=>setLocale(locale==='fa'?'en':'fa'));
+  let saved='fa';try{saved=localStorage.getItem('novaUiLanguage')||'fa';}catch(e){}
+  setLocale(saved);
+  const observer=new MutationObserver(records=>{
+   if(busy)return;busy=true;
+   for(const r of records){
+    if(r.type==='characterData')applyText(r.target);
+    else r.addedNodes&&r.addedNodes.forEach(n=>{if(n.nodeType===1)applyElement(n);else applyText(n);});
+    if(r.type==='attributes')applyElement(r.target);
+   }
+   busy=false;
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script></body></html>
