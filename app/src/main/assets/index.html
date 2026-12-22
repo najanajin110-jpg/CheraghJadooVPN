@@ -625,6 +625,7 @@ function importLocalSecurityBackup(event){
   <div class="nova-overview-card"><small>گزارش اسکن برنامه‌ها</small><strong id="novaOverviewApps">—</strong><span id="novaOverviewAppsHint">وضعیت گزارش ذخیره‌شده</span></div>
   <div class="nova-overview-card"><small>گزارش بررسی فایل‌ها</small><strong id="novaOverviewFiles">—</strong><span>تعداد سوابق محلی</span></div>
   <div class="nova-overview-card"><small>زمان‌بندی اسکن</small><strong id="novaOverviewSchedule">—</strong><span id="novaOverviewScheduleHint">وضعیت WorkManager</span></div>
+  <div class="nova-overview-card"><small>آخرین ممیزی حریم خصوصی</small><strong id="novaOverviewPrivacy">—</strong><span id="novaOverviewPrivacyHint">گزارش ذخیره‌شده</span></div>
  </div>
  <div class="actions"><button type="button" class="action primary" onclick="novaRefreshSecurityOverview()">به‌روزرسانی نمای کلی</button><button type="button" class="action" onclick="document.getElementById('novaOpsCenter').scrollIntoView({behavior:'smooth'})">مدیریت و گزارش‌ها</button></div>
  <div class="ops-muted" id="novaOverviewUpdated" aria-live="polite">برای مشاهده خلاصه، به‌روزرسانی را انتخاب کن.</div>
@@ -790,6 +791,9 @@ function novaRefreshSecurityOverview(){
  el('novaOverviewAppsHint').textContent=appReport?'آخرین گزارش محلی موجود است':'هنوز گزارشی در این دستگاه ذخیره نشده است';
  const fileHistory=parse('novaFileScanHistory',[]);
  el('novaOverviewFiles').textContent=String(Array.isArray(fileHistory)?fileHistory.length:0);
+ const privacy=parse('novaPrivacyAudit',null);
+ if(privacy&&typeof privacy.checkedAt==='number'){el('novaOverviewPrivacy').textContent=String(privacy.appsWithSensitivePermissions||0);el('novaOverviewPrivacyHint').textContent='برنامه دارای مجوز حساس؛ '+new Date(privacy.checkedAt).toLocaleDateString();}
+ else{el('novaOverviewPrivacy').textContent='ندارد';el('novaOverviewPrivacyHint').textContent='هنوز ممیزی ذخیره نشده است';}
  let schedule=null;
  if(window.NovaNative&&typeof NovaNative.getInstalledAppScanSchedule==='function'){
   try{schedule=JSON.parse(NovaNative.getInstalledAppScanSchedule());}catch(e){}
