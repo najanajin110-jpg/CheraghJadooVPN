@@ -193,7 +193,7 @@ checks = {
     "3.14 advanced settings are local and user-controlled": "novaSaveAdvancedSettings" in html and "showAlertGuidance" in html and "historyRetentionDays" in html,
     "Android version is 3.14.1 with versionCode 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
     "Android speech recognition service is visible under package visibility rules": '<action android:name="android.speech.RecognitionService"/>' in manifest,
-    "WebView content is kept below Android system bars": "getDecorFitsSystemWindows(true)" in main and "setDecorFitsSystemWindows(false)" not in main,
+    "WebView content is kept below Android system bars": "setDecorFitsSystemWindows(true)" in main and "setDecorFitsSystemWindows(false)" not in main,
 
 }
 for name, passed in checks.items():
