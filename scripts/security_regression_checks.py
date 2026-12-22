@@ -26,8 +26,11 @@ scan_scheduler = (root / "app/src/main/java/com/novashield/guardian2090/Installe
 package_review_rules = (root / "app/src/main/java/com/novashield/guardian2090/PackageReviewRules.java").read_text()
 
 checks = {
+    "privacy audit returns bounded per-app sensitive permission details": "MAX_DETAIL_APPS = 100" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "detailsTruncated" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "grantedPermissions" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
+    "Android PrintManager provides a user-controlled PDF save flow": "PrintManager" in main and "createPrintDocumentAdapter" in main and "printSecurityReport()" in html,
+    "privacy audit UI renders app labels and permission details as text": "privacyAuditApps" in html and "app.permissions" in html and "textContent=String(app.label" in html,
     "English UI language toggle translates primary screens and restores Persian RTL": "novaLanguageToggle" in html and "novaUiLanguage" in html and "Local Reports Backup & Export" in html and "document.documentElement.dir=locale==='en'?'ltr':'rtl'" in html,
-    "release version is 3.12.1 with version code 42": "versionName '3.12.1'" in gradle and "versionCode 42" in gradle,
+    "release version is 3.13.0 with version code 43": "versionName '3.13.0'" in gradle and "versionCode 43" in gradle,
     "Gemini proxy retries transient upstream failures with bounded per-attempt deadlines": "MAX_ATTEMPTS = 2" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "[500, 502, 503, 504]" in gemini_worker and "await upstream.text()" in gemini_worker,
     "Gemini UI timeout leaves time for bounded Worker retries": "setTimeout(()=>controller.abort(),38000)" in html and "مهلت ۳۸ ثانیه‌ای" in html,
 
@@ -79,7 +82,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.12.1 with Android 6 minimum and target SDK 36": "versionName '3.12.1'" in gradle and "versionCode 42" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.13.0 with Android 6 minimum and target SDK 36": "versionName '3.13.0'" in gradle and "versionCode 43" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
