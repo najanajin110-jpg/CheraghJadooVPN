@@ -122,19 +122,10 @@ public class MainActivity extends Activity {
         }
         webView.addJavascriptInterface(new NativeTools(), "NovaNative");
         setContentView(webView);
-        // Android 15/16 enforce edge-to-edge for apps targeting recent SDKs.
-        // Apply system-bar and display-cutout insets so WebView controls remain reachable.
+        // Keep the WebView below Android system bars. The dashboard is not
+        // edge-to-edge; drawing behind the status bar clips the brand header.
         if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            webView.setOnApplyWindowInsetsListener((view, windowInsets) -> {
-                android.graphics.Insets insets = windowInsets.getInsets(
-                    android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout()
-                );
-                view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return windowInsets;
-            });
-            webView.requestApplyInsets();
+            getWindow().setDecorFitsSystemWindows(true);
         }
         boolean restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null;
         if (!restored) webView.loadUrl("file:///android_asset/index.html");
