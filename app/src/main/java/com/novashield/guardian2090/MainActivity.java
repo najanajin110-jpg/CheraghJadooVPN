@@ -326,6 +326,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String getPackageReviewListSummary() {
             return PackageReviewRules.summary(MainActivity.this);
         }
+        @JavascriptInterface public String getOperationsEvents() {
+            return OpsEventStore.list(MainActivity.this).toString();
+        }
         @JavascriptInterface public boolean scheduleInstalledAppScan(int hours) {
             return InstalledAppsScanScheduler.schedule(MainActivity.this, hours);
         }
