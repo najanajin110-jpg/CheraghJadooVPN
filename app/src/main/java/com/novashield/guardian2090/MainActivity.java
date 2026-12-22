@@ -417,14 +417,18 @@ public class MainActivity extends Activity {
                 if ("http".equalsIgnoreCase(scheme)) signals.add("ارتباط HTTP رمزگذاری‌شده نیست");
                 int port = uri.getPort();
                 if (port != -1 && port != 80 && port != 443) signals.add("پورت غیرمعمول در نشانی وجود دارد");
-                int labels = lowerHost.split("\\\\.").length;
+                int labels = lowerHost.split("\\.").length;
                 if (labels > 5) signals.add("دامنه زیردامنه‌های زیادی دارد");
                 if (lowerHost.length() > 100) signals.add("نام دامنه به‌طور غیرمعمول طولانی است");
                 if (lowerTargetFolded.matches("(?s).*(login|signin|verify|password|wallet|account|payment|reset|otp|credential).*")) {
                     signals.add("مسیر یا پارامترها شامل واژه‌های مرتبط با ورود یا اطلاعات حساس هستند");
                 }
-                if (lowerHost.matches("(?i).*(^|\\\\.)(bit\\\\.ly|tinyurl\\\\.com|t\\\\.co|goo\\\\.gl|is\\\\.gd|cutt\\\\.ly|rb\\\\.gy|shorturl\\\\.at)$")) {
-                    signals.add("پیوند کوتاه‌شده است و مقصد نهایی در این بررسی مشخص نیست");
+                String[] shorteners = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "shorturl.at"};
+                for (String shortener : shorteners) {
+                    if (lowerHost.equals(shortener) || lowerHost.endsWith("." + shortener)) {
+                        signals.add("پیوند کوتاه‌شده است و مقصد نهایی در این بررسی مشخص نیست");
+                        break;
+                    }
                 }
                 boolean suspicious = !signals.isEmpty();
                 String verdict = known ? "blocked" : suspicious ? "review" : "clear";
