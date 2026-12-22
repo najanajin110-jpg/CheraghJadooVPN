@@ -176,6 +176,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (webView != null) webView.evaluateJavascript("document.body.classList.remove(\'nova-print-report\')", null);
         if (webView != null) webView.postDelayed(() -> {
             refreshPermissionStatus();
             String encoded = Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
