@@ -320,6 +320,21 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void cancelVoiceRecognition() { runOnUiThread(() -> stopVoiceRecognition()); }
+        @JavascriptInterface public boolean setPackageReviewLists(String json) {
+            return PackageReviewRules.save(MainActivity.this, json);
+        }
+        @JavascriptInterface public String getPackageReviewListSummary() {
+            return PackageReviewRules.summary(MainActivity.this);
+        }
+        @JavascriptInterface public boolean scheduleInstalledAppScan(int hours) {
+            return InstalledAppsScanScheduler.schedule(MainActivity.this, hours);
+        }
+        @JavascriptInterface public void cancelInstalledAppScan() {
+            InstalledAppsScanScheduler.cancel(MainActivity.this);
+        }
+        @JavascriptInterface public void runInstalledAppScanNow() {
+            InstalledAppsScanScheduler.runNow(MainActivity.this);
+        }
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
                 Intent consent = android.net.VpnService.prepare(MainActivity.this);
