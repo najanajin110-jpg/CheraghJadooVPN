@@ -194,6 +194,10 @@ checks = {
     "Android version is 3.14.1 with versionCode 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
     "Android speech recognition service is visible under package visibility rules": '<action android:name="android.speech.RecognitionService"/>' in manifest,
     "WebView content is kept below Android system bars": "setDecorFitsSystemWindows(true)" in main and "setDecorFitsSystemWindows(false)" not in main,
+    "active defense panel exposes manual and scheduled installed-app scans": 'id="novaActiveDefensePanel"' in html and "novaDefenseScanNow()" in html and "novaDefenseSchedule()" in html and "runInstalledAppScanNow()" in html and "scheduleInstalledAppScan(24)" in html,
+    "active defense accurately discloses heuristic rather than commercial real-time antivirus coverage": "آنتی‌ویروس بلادرنگِ دارای موتور امضای تجاری نیست" in html and "اسکن دوره‌ای APKها" in html,
+    "Samsung Auto Blocker guidance points to user-controlled Android security settings": "Samsung Auto Blocker / Maximum Restrictions" in html and "تنظیمات امنیت اندروید / سامسونگ" in html and "Settings.ACTION_SECURITY_SETTINGS" in main and "openDeviceSecuritySettings" in main,
+    "risk response does not claim silent force-stop or uninstall": "بی‌صدا متوقف یا حذف نمی‌کند" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
 
 }
 for name, passed in checks.items():
