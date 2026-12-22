@@ -1194,7 +1194,7 @@ function initCompactNavigation(){
  const rightPanels=right?[...right.querySelectorAll(':scope > section.panel')]:[];
  const mainHero=main.querySelector(':scope > .hero');
  const pages={
-  security:{title:'امنیت و اسکن',nodes:[mainHero,byId('tools'),byId('linkGuard'),byId('securityAlerts'),byId('threatIntel')]},
+  security:{title:'امنیت و اسکن',nodes:[mainHero,byId('novaActiveDefensePanel'),byId('tools'),byId('linkGuard'),byId('securityAlerts'),byId('threatIntel')]},
   network:{title:'شبکه و VPN',nodes:[byId('dnsGuard'),rightPanels.find(x=>x.querySelector('#networkResult'))]},
   gemini:{title:'هوش مصنوعی Gemini',nodes:[byId('geminiAssistant')]},
   privacy:{title:'حریم خصوصی',nodes:[byId('privacyAuditPanel'),byId('permissionSetup'),rightPanels.find(x=>x.querySelector('.green'))]},
@@ -1217,5 +1217,36 @@ function initCompactNavigation(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCompactNavigation,{once:true});else initCompactNavigation();
 })();
+</script>
+
+<section id="novaActiveDefensePanel" class="panel advanced">
+ <div class="title">سپر دفاع فعال و پاسخ به تهدید</div>
+ <div class="note">لایه‌های موجود: غربالگری هنگام نصب/به‌روزرسانی، اسکن دوره‌ای APKها با WorkManager، به‌روزرسانی فید تهدید و هشدارهای محلی. این ترکیب آنتی‌ویروس بلادرنگِ دارای موتور امضای تجاری نیست و تضمین کشف همه بدافزارها نمی‌دهد.</div>
+ <div class="actions">
+  <button class="action primary" type="button" onclick="novaDefenseScanNow()">اسکن برنامه‌ها همین حالا</button>
+  <button class="action" type="button" onclick="novaDefenseSchedule()">فعال‌سازی اسکن دوره‌ای ۲۴ ساعته</button>
+  <button class="action" type="button" onclick="novaOpenSystemSecurity()">تنظیمات امنیت اندروید / سامسونگ</button>
+ </div>
+ <div id="novaDefenseStatus" class="result" aria-live="polite">پایش نصب و اسکن دوره‌ای بر اساس مجوزها و زمان‌بندی اندروید انجام می‌شود.</div>
+ <div class="note">پاسخ به برنامه پرخطر: NovaShield هشدار می‌دهد و می‌تواند صفحهٔ تأیید حذف اندروید را پس از تأیید تو باز کند؛ برنامه را بی‌صدا متوقف یا حذف نمی‌کند. فهرست سیاه داخلی نیز به‌تنهایی اجرای برنامه‌های دیگر را در سیستم‌عامل مسدود نمی‌کند.</div>
+ <div class="note"><b>Samsung Auto Blocker / Maximum Restrictions:</b> در گوشی‌های پشتیبانی‌شده سامسونگ، این قابلیت را خودت در تنظیمات سیستم فعال کن: «تنظیمات ← امنیت و حریم خصوصی ← مسدودکننده خودکار (Auto Blocker)». مسیر و گزینه‌ها با مدل و نسخه One UI فرق می‌کند. NovaShield نمی‌تواند محدودیت سیستمی سامسونگ را از داخل یک اپ معمولی روشن یا جایگزین کند.</div>
+</section>
+
+<script id="nova-active-defense">
+function novaDefenseScanNow(){
+ const s=document.getElementById('novaDefenseStatus');
+ if(!window.NovaNative||typeof NovaNative.runInstalledAppScanNow!=='function'){s.textContent='اسکن بومی در دسترس نیست؛ برنامه را به‌روزرسانی کن.';return;}
+ NovaNative.runInstalledAppScanNow();s.textContent='درخواست اسکن ثبت شد. اجرای پس‌زمینه ممکن است طبق محدودیت‌های Android کمی بعد انجام شود؛ نتیجه را در مرکز هشدارها ببین.';
+}
+function novaDefenseSchedule(){
+ const s=document.getElementById('novaDefenseStatus');
+ if(!window.NovaNative||typeof NovaNative.scheduleInstalledAppScan!=='function'){s.textContent='زمان‌بندی اسکن در دسترس نیست.';return;}
+ const ok=NovaNative.scheduleInstalledAppScan(24);
+ s.textContent=ok?'اسکن دوره‌ای هر ۲۴ ساعت درخواست شد. زمان اجرای واقعی را Android و WorkManager مدیریت می‌کنند.':'زمان‌بندی ثبت نشد؛ وضعیت مجوزها و نسخه Android را بررسی کن.';
+}
+function novaOpenSystemSecurity(){
+ if(window.NovaNative&&typeof NovaNative.openDeviceSecuritySettings==='function')NovaNative.openDeviceSecuritySettings();
+ else document.getElementById('novaDefenseStatus').textContent='بازکردن تنظیمات سیستم در این نسخه در دسترس نیست.';
+}
 </script>
 </body></html>
