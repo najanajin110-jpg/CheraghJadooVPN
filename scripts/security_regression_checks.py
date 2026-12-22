@@ -85,7 +85,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.14.0 with Android 6 minimum and target SDK 36": "versionName '3.14.0'" in gradle and "versionCode 44" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.14.1 with Android 6 minimum and target SDK 36": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
@@ -191,7 +191,7 @@ checks = {
     "3.14 network status preserves DNS Guard scope disclosure": "novaRefreshNetworkProtection" in html and "onDnsGuardState" in html and "DoH/DoT" in html,
     "3.14 local backup includes scan history and user settings with bounded allowlisted restore": "snapshot.schemaVersion=2" in html and "novaAdvancedSettings" in html and "novaScanHistory" in html and "file.size>2*1024*1024" in html and "entries.some(([k,v])=>!allowed.includes(k)" in html,
     "3.14 advanced settings are local and user-controlled": "novaSaveAdvancedSettings" in html and "showAlertGuidance" in html and "historyRetentionDays" in html,
-    "Android version is 3.14.0 with versionCode 44": "versionName '3.14.0'" in gradle and "versionCode 44" in gradle,
+    "Android version is 3.14.1 with versionCode 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
