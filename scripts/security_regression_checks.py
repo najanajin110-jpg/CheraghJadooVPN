@@ -157,6 +157,11 @@ checks = {
 
     "local backup exports only the three documented browser-side report stores": "novaLocalReportSnapshot()" in html and "novaInstalledScanReport" in html and "novaFileScanHistory" in html and "novaAudit" in html and "schemaVersion:1" in html,
     "local backup import enforces schema, size, allowlist and user confirmation": "file.size>2*1024*1024" in html and "allowed=['novaInstalledScanReport','novaFileScanHistory','novaAudit']" in html and "window.confirm(" in html and "importLocalSecurityBackup(event)" in html,
+
+    "operations center provides explicit self-reported posture scoring and disclosure": 'id="novaOpsCenter"' in html and "چک‌لیست خوداظهاری است" in html and "novaOpsScore" in html,
+    "allow and deny package lists validate package identifiers and are explicitly advisory only": "novaOpsSavePackageRules" in html and "novaOpsPackageRules" in html and "نصب، اجرا یا حذف برنامه‌ها را مسدود نمی‌کنند" in html,
+    "daily and weekly reports use bounded local event history": "novaOpsShowReport(1)" in html and "novaOpsShowReport(7)" in html and "slice(-300)" in html,
+    "scan scheduling clearly limits execution to an open app session": "novaOpsEnableSchedule" in html and "فقط تا وقتی برنامه باز و فعال است" in html and "setInterval(checkSchedule,60000)" in html,
     "security report export labels itself as existing local data rather than a fresh scan": "این خروجی اسکن تازه‌ای اجرا نمی‌کند" in html and "downloadLocalSecurityReport()" in html,
 }
 for name, passed in checks.items():
