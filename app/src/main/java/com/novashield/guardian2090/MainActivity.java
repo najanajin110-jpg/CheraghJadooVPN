@@ -392,36 +392,53 @@ public class MainActivity extends Activity {
                 if (value.length() > 4096) throw new IllegalArgumentException("پیوند بیش از حد طولانی است.");
                 Uri uri = Uri.parse(value);
                 String scheme = uri.getScheme();
-                String host = uri.getHost();
-                if (scheme == null || host == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
-                        || uri.getUserInfo() != null || uri.getPort() > 65535 || host.length() > 253) {
-                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS قابل بررسی است.");
+                String rawHost = uri.getHost();
+                if (scheme == null || rawHost == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                        || uri.getUserInfo() != null || uri.getPort() < -1 || uri.getPort() > 65535 || rawHost.length() > 253) {
+                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS بدون اطلاعات ورود قابل بررسی است.");
                 }
-                host = java.net.IDN.toASCII(host.toLowerCase(java.util.Locale.ROOT));
+                boolean internationalizedHost = !java.nio.charset.StandardCharsets.US_ASCII.newEncoder().canEncode(rawHost);
+                String host = java.net.IDN.toASCII(rawHost.toLowerCase(java.util.Locale.ROOT));
                 if (!host.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) {
                     throw new IllegalArgumentException("نام دامنه معتبر نیست.");
                 }
-                boolean ipHost = host.matches("\\d{1,3}(\\.\\d{1,3}){3}") || host.contains(":");
-                boolean known = false;
-                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
-                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
-                if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
-                // Uri.getUserInfo() was rejected above; avoid backtracking regexes on untrusted URLs.
                 String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
-                boolean credentialLike = uri.getUserInfo() != null;
-                boolean keywordLike = lowerHost.contains("login") || lowerHost.contains("verify")
-                        || lowerHost.contains("secure") || lowerHost.contains("account")
-                        || lowerHost.contains("wallet") || lowerHost.contains("update")
-                        || lowerHost.contains("support");
-                boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
-                        || credentialLike || keywordLike;
+                boolean ipHost = lowerHost.matches("\\d{1,3}(\\.\\d{1,3}){3}") || lowerHost.contains(":");
+                boolean known = false;
+                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (lowerHost.equals(d) || lowerHost.endsWith("." + d)) { known = true; break; }
+                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
+                if (!known) for (String d : local) if (lowerHost.equals(d) || lowerHost.endsWith("." + d)) { known = true; break; }
+
+                java.util.List<String> signals = new java.util.ArrayList<>();
+                String lowerTarget = (uri.getPath() == null ? "" : uri.getPath()) + " " + (uri.getQuery() == null ? "" : uri.getQuery());
+                String lowerTargetFolded = lowerTarget.toLowerCase(java.util.Locale.ROOT);
+                if (ipHost) signals.add("نشانی به‌جای نام دامنه از IP استفاده می‌کند");
+                if (internationalizedHost || lowerHost.contains("xn--")) signals.add("دامنه بین‌المللی یا Punycode است؛ احتمال شباهت‌سازی نوشتاری باید بررسی شود");
+                if ("http".equalsIgnoreCase(scheme)) signals.add("ارتباط HTTP رمزگذاری‌شده نیست");
+                int port = uri.getPort();
+                if (port != -1 && port != 80 && port != 443) signals.add("پورت غیرمعمول در نشانی وجود دارد");
+                int labels = lowerHost.split("\\\\.").length;
+                if (labels > 5) signals.add("دامنه زیردامنه‌های زیادی دارد");
+                if (lowerHost.length() > 100) signals.add("نام دامنه به‌طور غیرمعمول طولانی است");
+                if (lowerTargetFolded.matches("(?s).*(login|signin|verify|password|wallet|account|payment|reset|otp|credential).*")) {
+                    signals.add("مسیر یا پارامترها شامل واژه‌های مرتبط با ورود یا اطلاعات حساس هستند");
+                }
+                if (lowerHost.matches("(?i).*(^|\\\\.)(bit\\\\.ly|tinyurl\\\\.com|t\\\\.co|goo\\\\.gl|is\\\\.gd|cutt\\\\.ly|rb\\\\.gy|shorturl\\\\.at)$")) {
+                    signals.add("پیوند کوتاه‌شده است و مقصد نهایی در این بررسی مشخص نیست");
+                }
+                boolean suspicious = !signals.isEmpty();
                 String verdict = known ? "blocked" : suspicious ? "review" : "clear";
                 String reason = known ? "این دامنه در فهرست تهدیدهای شناخته‌شده یا مسدودسازی محلی است."
-                        : suspicious ? "نشانه‌های فریب دامنه یا نشانی IP دیده شد؛ هویت سایت تأیید نشده است."
+                        : suspicious ? android.text.TextUtils.join("؛ ", signals)
                         : "در فهرست‌های محلی فعلی تهدید شناخته‌شده‌ای پیدا نشد؛ این نتیجه تضمین سلامت سایت نیست.";
-                out.put("verdict", verdict); out.put("host", host); out.put("reason", reason); out.put("url", value);
+                out.put("verdict", verdict);
+                out.put("host", lowerHost);
+                out.put("reason", reason);
+                out.put("signals", new JSONArray(signals));
+                out.put("url", value);
                 if (known) {
-                    java.util.Set<String> updated = new java.util.HashSet<>(local); updated.add(host);
+                    java.util.Set<String> updated = new java.util.HashSet<>(local);
+                    updated.add(lowerHost);
                     getSharedPreferences("novashield_dns", MODE_PRIVATE).edit().putStringSet("blocked_domains", updated).apply();
                 }
             } catch (Exception e) {
