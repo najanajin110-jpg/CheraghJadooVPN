@@ -90,31 +90,44 @@ export default {
       text
     ].join("\n");
 
-    // Keep the timeout active until the complete response body has been read.
-    // fetch() may resolve on headers while the model response body is still pending.
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 55000);
+    // Retry only transient provider/network failures. Each attempt has a strict
+    // deadline, and the complete response body is consumed before clearing its timer.
+    const MAX_ATTEMPTS = 2;
+    const ATTEMPT_TIMEOUT_MS = 14000;
     let upstream;
     let upstreamText = "";
-    try {
-      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify({ model: MODEL, input, store: false, generation_config: { thinking_level: "low", max_output_tokens: 512 } })
-      });
-      upstreamText = await upstream.text();
-    } catch (error) {
-      const timedOut = error && error.name === "AbortError";
-      return json({
-        error: timedOut ? "Gemini request timed out while waiting for the complete response." : "Gemini service could not be reached or its response body was interrupted.",
-        providerStatus: upstream ? upstream.status : 0
-      }, timedOut ? 504 : 502);
-    } finally {
-      clearTimeout(timeout);
+    let lastFailure = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+      try {
+        upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
+          body: JSON.stringify({ model: MODEL, input, store: false, generation_config: { thinking_level: "low", max_output_tokens: 512 } })
+        });
+        upstreamText = await upstream.text();
+        if (upstream.ok || ![500, 502, 503, 504].includes(upstream.status) || attempt === MAX_ATTEMPTS) break;
+        lastFailure = "Gemini temporarily returned HTTP " + upstream.status + ".";
+      } catch (error) {
+        const timedOut = error && error.name === "AbortError";
+        lastFailure = timedOut
+          ? "Gemini request timed out before its complete response arrived."
+          : "Gemini service could not be reached or its response body was interrupted.";
+        if (attempt === MAX_ATTEMPTS) {
+          return json({ error: lastFailure, providerStatus: upstream ? upstream.status : 0, attempts: attempt }, timedOut ? 504 : 502);
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+      await new Promise(resolve => setTimeout(resolve, 800));
+    }
+    if (!upstream) {
+      return json({ error: lastFailure || "Gemini service did not respond.", providerStatus: 0, attempts: MAX_ATTEMPTS }, 502);
     }
 
     if (!upstream.ok) {
@@ -124,7 +137,8 @@ export default {
       return json({
         error: "Gemini rejected the request.",
         providerStatus: upstream.status,
-        ...details
+        ...details,
+        attempts: MAX_ATTEMPTS
       }, upstream.status === 429 ? 429 : 502);
     }
 
@@ -140,6 +154,6 @@ export default {
         providerMessage: "پاسخ تکمیل‌شده حاوی بخش متنی قابل‌نمایش نبود."
       }, 502);
     }
-    return json({ analysis, model: MODEL, provider: "Google Gemini" });
+    return json({ analysis, model: MODEL, provider: "Google Gemini", attempts: MAX_ATTEMPTS });
   }
 };
