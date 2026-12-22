@@ -108,8 +108,17 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 
 - انتخاب زبان رابط بین فارسی و انگلیسی از دکمه بالای برنامه؛ انتخاب زبان روی دستگاه ذخیره می‌شود و جهت صفحه بین RTL و LTR تغییر می‌کند.
 - ترجمه انگلیسی برای ناوبری، صفحات اصلی، عملیات امنیتی متداول، گزارش‌ها، زمان‌بندی اسکن و پیام‌های پرتکرار اضافه شده است. برخی متن‌های تخصصی، پیام‌های سیستمی و فرمان‌های صوتی ممکن است همچنان فارسی باشند؛ این نسخه را نباید ترجمه کامل همه رشته‌ها تلقی کرد.
-- نسخه برنامه به 3.12.0 و versionCode به 41 ارتقا یافته است.
+- نسخه برنامه به 3.12.1 و versionCode به 41 ارتقا یافته است.
 
 ### اعتبارسنجی نسخه ۳.۱۲.۰
 - CI شامل آزمون رگرسیون، بررسی JavaScript، ساخت Debug و Release و بررسی امضای APK است.
 - آزمون فیزیکی روی گوشی واقعی از محیط GitHub Actions قابل انجام نیست؛ بررسی مجوزها، اجرای WorkManager، محدودیت باتری و رفتار روی سازندگان مختلف باید روی دستگاه واقعی تکمیل شود.
+
+
+## NovaShield 3.12.1 — Gemini timeout and transient failure handling
+
+- Bumped Android version to 3.12.1 (versionCode 42).
+- The Cloudflare Worker retries transient Gemini 5xx/network failures once, with a 14-second per-attempt deadline and bounded backoff; quota/validation responses are not retried.
+- The app's end-to-end test and analysis request timeout is 38 seconds so the Worker can return a structured result before the client gives up.
+- The Worker reads the full upstream response body within each attempt deadline and reports bounded error details without exposing the API key.
+- These changes improve resilience but cannot guarantee availability during Google outages, quota exhaustion, or Cloudflare connectivity failures.
