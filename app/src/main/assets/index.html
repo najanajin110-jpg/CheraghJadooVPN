@@ -599,7 +599,7 @@ function importLocalSecurityBackup(event){
    <textarea id="novaOpsPackages" rows="3" placeholder="com.example.app"></textarea>
    <label>نوع فهرست</label>
    <select id="novaOpsListType"><option value="allow">سفید — مورد اعتماد کاربر</option><option value="deny">سیاه — نیازمند بررسی کاربر</option></select>
-   <div class="actions"><button class="action" onclick="novaOpsSavePackageRules()">ذخیره فهرست</button><button class="action" onclick="novaOpsRenderRules()">نمایش فهرست‌ها</button></div>
+   <div class="actions"><button class="action" onclick="novaOpsSavePackageRules()">ذخیره فهرست</button><button class="action" onclick="novaOpsRenderRules()">نمایش فهرست‌ها</button><button class="action" onclick="novaOpsClearPackageRules()">پاک‌کردن هر دو فهرست</button></div>
    <div id="novaOpsRules" class="ops-output"></div>
    <div class="ops-muted">این فهرست‌ها فقط یادداشت و برچسب محلی‌اند؛ نصب، اجرا یا حذف برنامه‌ها را مسدود نمی‌کنند.</div>
   </div>
@@ -615,7 +615,7 @@ function importLocalSecurityBackup(event){
    </label>
    <div class="actions"><button class="action primary" onclick="novaOpsEnableSchedule()">فعال‌سازی</button><button class="action" onclick="novaOpsDisableSchedule()">توقف</button><button class="action" onclick="novaOpsRunNow()">اسکن اکنون</button></div>
    <div id="novaOpsScheduleStatus" class="ops-muted">زمان‌بندی غیرفعال است.</div>
-   <div class="ops-muted">زمان‌بندی فقط تا وقتی برنامه باز و فعال است بررسی می‌شود؛ برای اسکن پس‌زمینه پس از بسته‌شدن برنامه، این نسخه ادعایی ندارد.</div>
+   <div class="ops-muted">زمان‌بندی با WorkManager ثبت می‌شود؛ اندروید ممکن است اجرا را به‌دلیل Doze، باتری یا محدودیت سازنده به تعویق بیندازد.</div>
   </div>
  </div>
 </section>
@@ -643,13 +643,26 @@ function importLocalSecurityBackup(event){
  }
  window.novaOpsSavePackageRules=function(){
   const type=$('novaOpsListType').value;
-  const values=[...new Set($('novaOpsPackages').value.split(/[\n,;]+/).map(x=>x.trim()).filter(x=>/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(x)))].slice(0,100);
-  const rules=read('novaOpsPackageRules',{allow:[],deny:[]});rules[type]=[...new Set([...(rules[type]||[]),...values])].slice(0,200);write('novaOpsPackageRules',rules);
-  $('novaOpsPackages').value='';novaOpsRecordEvent('package_rules_updated',type+': '+values.length);novaOpsRenderRules();
+  const values=[...new Set($('novaOpsPackages').value.split(/[\\n,;]+/).map(x=>x.trim()).filter(x=>/^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$/.test(x)))].slice(0,100);
+  const rules=read('novaOpsPackageRules',{allow:[],deny:[]});
+  rules[type]=[...new Set([...(rules[type]||[]),...values])].slice(0,200);
+  write('novaOpsPackageRules',rules);
+  const synced=!!(window.NovaNative&&NovaNative.setPackageReviewLists(JSON.stringify(rules)));
+  $('novaOpsPackages').value='';
+  novaOpsRecordEvent('package_rules_updated',type+': '+values.length);
+  novaOpsRenderRules();
+  if(!synced)$('novaOpsRules').textContent+='\\nبرای اعمال روی اسکن بومی، نسخه اندروید باید در دسترس باشد.';
+ };
+ window.novaOpsClearPackageRules=function(){
+  if(!confirm('هر دو فهرست سفید و سیاه پاک شوند؟'))return;
+  const rules={allow:[],deny:[]};write('novaOpsPackageRules',rules);
+  const synced=!!(window.NovaNative&&NovaNative.setPackageReviewLists(JSON.stringify(rules)));
+  novaOpsRecordEvent('package_rules_cleared','user');novaOpsRenderRules();
+  if(!synced)$('novaOpsRules').textContent+='\\nهمگام‌سازی بومی در دسترس نبود.';
  };
  window.novaOpsRenderRules=function(){
   const r=read('novaOpsPackageRules',{allow:[],deny:[]});
-  $('novaOpsRules').textContent='فهرست سفید:\n'+(r.allow||[]).join('\n')+'\n\nفهرست سیاه:\n'+(r.deny||[]).join('\n');
+  $('novaOpsRules').textContent='فهرست سفید (فقط هشدارهای الگویی):\\n'+(r.allow||[]).join('\\n')+'\\n\\nفهرست سیاه (علامت‌گذاری برای بررسی):\\n'+(r.deny||[]).join('\\n');
  };
  window.novaOpsShowReport=function(days){
   const cutoff=Date.now()-days*86400000;const rows=events().filter(x=>x.at>=cutoff);
@@ -670,11 +683,32 @@ function importLocalSecurityBackup(event){
  }
  window.novaOpsEnableSchedule=function(){
   const hours=Math.max(24,Math.min(168,Number($('novaOpsInterval').value)||24));
-  write('novaOpsSchedule',{enabled:true,hours,lastRun:Date.now()});novaOpsRecordEvent('scan_schedule_enabled',hours+'h');checkSchedule();
+  if(!window.NovaNative||!NovaNative.scheduleInstalledAppScan(hours)){
+   $('novaOpsScheduleStatus').textContent='ثبت زمان‌بندی بومی ممکن نشد؛ نسخه اندروید را بررسی کن.';return;
+  }
+  write('novaOpsSchedule',{enabled:true,hours});novaOpsRecordEvent('scan_schedule_enabled',hours+'h');
+  $('novaOpsScheduleStatus').textContent='زمان‌بندی به WorkManager سپرده شد؛ اجرای دقیق تابع محدودیت‌های سیستم و باتری است.';
  };
- window.novaOpsDisableSchedule=function(){write('novaOpsSchedule',{enabled:false,hours:24,lastRun:Date.now()});novaOpsRecordEvent('scan_schedule_disabled','user');$('novaOpsScheduleStatus').textContent='زمان‌بندی غیرفعال شد.';};
- window.novaOpsRunNow=function(){novaOpsRecordEvent('manual_scan_requested','user');if(typeof window.scanApps==='function')window.scanApps();else $('novaOpsScheduleStatus').textContent='تابع اسکن در این محیط در دسترس نیست.';};
- document.addEventListener('DOMContentLoaded',function(){initScore();novaOpsRenderRules();const s=read('novaOpsSchedule',null);if(s&&s.enabled){$('novaOpsInterval').value=s.hours;checkSchedule();}setInterval(checkSchedule,60000);});
+ window.novaOpsDisableSchedule=function(){
+  if(window.NovaNative)NovaNative.cancelInstalledAppScan();
+  write('novaOpsSchedule',{enabled:false,hours:24});novaOpsRecordEvent('scan_schedule_disabled','user');
+  $('novaOpsScheduleStatus').textContent='درخواست توقف زمان‌بندی پس‌زمینه ثبت شد.';
+ };
+ window.novaOpsRunNow=function(){
+  if(!window.NovaNative){$('novaOpsScheduleStatus').textContent='فقط در نسخه اندروید در دسترس است.';return;}
+  NovaNative.runInstalledAppScanNow();novaOpsRecordEvent('manual_scan_requested','native WorkManager');
+  $('novaOpsScheduleStatus').textContent='یک نوبت اسکن محدود به صف WorkManager افزوده شد؛ هر نوبت حداکثر ۲۰ برنامه را بررسی می‌کند.';
+ };
+ function novaOpsLoadNativeSchedule(){
+  if(!window.NovaNative)return;
+  try{const state=JSON.parse(NovaNative.getInstalledAppScanSchedule());if(state.enabled){$('novaOpsInterval').value=state.hours;$('novaOpsScheduleStatus').textContent='زمان‌بندی پس‌زمینه فعال است؛ فاصله '+state.hours+' ساعت.';}else $('novaOpsScheduleStatus').textContent='زمان‌بندی پس‌زمینه غیرفعال است.';}catch(e){}
+ }
+ document.addEventListener('DOMContentLoaded',function(){
+  initScore();novaOpsRenderRules();
+  const rules=read('novaOpsPackageRules',{allow:[],deny:[]});
+  if(window.NovaNative)NovaNative.setPackageReviewLists(JSON.stringify(rules));
+  novaOpsLoadNativeSchedule();
+ });
 })();
 </script>
 
