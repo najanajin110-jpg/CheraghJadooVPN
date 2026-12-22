@@ -22,6 +22,8 @@ sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatR
 call_screening = (root / "app/src/main/java/com/novashield/guardian2090/IncomingCallScreeningService.java").read_text()
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
+scan_scheduler = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanScheduler.java").read_text()
+package_review_rules = (root / "app/src/main/java/com/novashield/guardian2090/PackageReviewRules.java").read_text()
 
 checks = {
     "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
@@ -161,7 +163,13 @@ checks = {
     "operations center provides explicit self-reported posture scoring and disclosure": 'id="novaOpsCenter"' in html and "چک‌لیست خوداظهاری است" in html and "novaOpsScore" in html,
     "allow and deny package lists validate package identifiers and are explicitly advisory only": "novaOpsSavePackageRules" in html and "novaOpsPackageRules" in html and "نصب، اجرا یا حذف برنامه‌ها را مسدود نمی‌کنند" in html,
     "daily and weekly reports use bounded local event history": "novaOpsShowReport(1)" in html and "novaOpsShowReport(7)" in html and "slice(-300)" in html,
-    "scan scheduling clearly limits execution to an open app session": "novaOpsEnableSchedule" in html and "فقط تا وقتی برنامه باز و فعال است" in html and "setInterval(checkSchedule,60000)" in html,
+    "user scan schedule uses persistent WorkManager periodic work and validates a bounded 24-168 hour interval": "enqueueUniquePeriodicWork" in scan_scheduler and "PeriodicWorkRequest" in scan_scheduler and "hours < 24 || hours > 168" in scan_scheduler and "ExistingPeriodicWorkPolicy.UPDATE" in scan_scheduler,
+    "manual scan requests a unique bounded one-time worker": "enqueueUniqueWork" in scan_scheduler and "OneTimeWorkRequest" in scan_scheduler and "InstalledAppsScanWorker.class" in scan_scheduler,
+    "native bridge exposes scheduling, cancellation and schedule status": "scheduleInstalledAppScan(int hours)" in main and "cancelInstalledAppScan()" in main and "getInstalledAppScanSchedule()" in main,
+    "package review rules validate and bound package identifiers": "value.matches" in package_review_rules and "out.size() < 200" in package_review_rules and "rawJson.length() > 24000" in package_review_rules,
+    "allow rules never suppress known malware and deny rules remain advisory": "userAllowed && !userDenied" in background_scan and "known" in background_scan and "userDenylisted" in background_scan and "userDenied" in install_receiver,
+    "operations dashboard synchronizes package labels and WorkManager scheduling with native Android": "setPackageReviewLists(JSON.stringify(rules))" in html and "scheduleInstalledAppScan(hours)" in html and "runInstalledAppScanNow()" in html and "cancelInstalledAppScan()" in html,
+    "scan scheduling disclosure explains Android background execution deferrals": "WorkManager" in html and "Doze" in html and "setInterval(checkSchedule,60000)" not in html,
     "security report export labels itself as existing local data rather than a fresh scan": "این خروجی اسکن تازه‌ای اجرا نمی‌کند" in html and "downloadLocalSecurityReport()" in html,
 }
 for name, passed in checks.items():
