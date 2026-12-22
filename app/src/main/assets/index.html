@@ -1121,19 +1121,18 @@ function initCompactNavigation(){
  oldLayout.parentNode.insertBefore(home,oldLayout);oldLayout.parentNode.insertBefore(menu,oldLayout);
  const content=menu.querySelector('#novaCompactContent');
  const pages={
-  security:{title:'امنیت و اسکن',nodes:()=>['quarantinePanel','tools','linkGuard','securityAlerts','threatIntel'].map(id=>document.getElementById(id))},
-  network:{title:'شبکه و VPN',nodes:()=>[document.getElementById('dnsGuard'),document.getElementById('networkResult')?.closest('section.panel')]},
-  gemini:{title:'هوش مصنوعی Gemini',nodes:()=>[document.getElementById('geminiAssistant')]},
-  privacy:{title:'حریم خصوصی',nodes:()=>[document.getElementById('privacyAuditPanel'),document.getElementById('permissionSetup'),document.querySelector('.right > section.panel:last-child')]},
-  vault:{title:'گاوصندوق امن',nodes:()=>[document.getElementById('vault'),document.getElementById('localBackupPanel')]},
-  reports:{title:'گزارش‌ها و ابزارها',nodes:()=>[document.getElementById('auditLog')?.closest('section.panel'),document.getElementById('novaSecurityOverview'),document.getElementById('novaFeatureSuite314'),document.getElementById('novaOpsCenter')]}
+  security:{title:'امنیت و اسکن',nodes:['quarantinePanel','tools','linkGuard','securityAlerts','threatIntel'].map(id=>document.getElementById(id))},
+  network:{title:'شبکه و VPN',nodes:[document.getElementById('dnsGuard'),document.getElementById('networkResult')?.closest('section.panel')]},
+  gemini:{title:'هوش مصنوعی Gemini',nodes:[document.getElementById('geminiAssistant')]},
+  privacy:{title:'حریم خصوصی',nodes:[document.getElementById('privacyAuditPanel'),document.getElementById('permissionSetup'),document.querySelector('.right > section.panel:last-child')]},
+  vault:{title:'گاوصندوق امن',nodes:[document.getElementById('vault'),document.getElementById('localBackupPanel')]},
+  reports:{title:'گزارش‌ها و ابزارها',nodes:[document.getElementById('auditLog')?.closest('section.panel'),document.getElementById('novaSecurityOverview'),document.getElementById('novaFeatureSuite314'),document.getElementById('novaOpsCenter')]}
  };
- const moved=new Set();
  function openPage(key){
   const page=pages[key];if(!page)return;
   content.replaceChildren();
-  const nodes=page.nodes().filter((node,index,all)=>node&&!all.some((other,j)=>j!==index&&other&&other.contains(node)));
-  nodes.forEach(node=>{if(!moved.has(node)){content.appendChild(node);moved.add(node)}});
+  const nodes=page.nodes.filter((node,index,all)=>node&&!all.some((other,j)=>j!==index&&other&&other.contains(node)));
+  nodes.forEach(node=>content.appendChild(node));
   menu.querySelector('#novaCompactMenuTitle').textContent=page.title;
   home.style.display='none';menu.style.display='block';window.scrollTo(0,0);
  }
