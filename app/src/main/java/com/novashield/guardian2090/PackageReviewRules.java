@@ -22,6 +22,7 @@ public final class PackageReviewRules {
             Set<String> deny = parse(root.optJSONArray("deny"));
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putStringSet("allow", allow).putStringSet("deny", deny).apply();
+            OpsEventStore.record(context, "package_review_rules_updated", "allow=" + allow.size() + ", deny=" + deny.size());
             return true;
         } catch (Exception e) { return false; }
     }
