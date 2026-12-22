@@ -26,6 +26,7 @@ scan_scheduler = (root / "app/src/main/java/com/novashield/guardian2090/Installe
 package_review_rules = (root / "app/src/main/java/com/novashield/guardian2090/PackageReviewRules.java").read_text()
 
 checks = {
+    "security overview summarizes local reports and bounded recent event history": "novaSecurityOverview" in html and "novaRefreshSecurityOverview()" in html and "novaOverviewEvents" in html and "novaOverviewSchedule" in html and "novaOpsCenter" in html,
     "Java imports do not contain escaped newline text": r"\nimport" not in main.split("public class", 1)[0],
     "privacy audit returns bounded per-app sensitive permission details": "MAX_DETAIL_APPS = 100" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "detailsTruncated" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "grantedPermissions" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "Android PrintManager provides a user-controlled PDF save flow": "PrintManager" in main and "createPrintDocumentAdapter" in main and "printSecurityReport()" in html,
