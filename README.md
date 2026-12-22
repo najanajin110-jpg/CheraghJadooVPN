@@ -1,9 +1,9 @@
-# NovaShield 2090 — Android 3.13.0
+# NovaShield 2090 — Android 3.14.1
 
 NovaShield 2090 یک ابزار دفاعی اندروید برای **غربالگری ایستای APK، بررسی محدود برنامه‌های نصب‌شده، هشدارهای مبتنی بر شاخص تهدید و فیلتر محدود DNS** است.
 
 - شناسه برنامه: `com.novashield.guardian2090`
-- نسخه: `3.13.0` (versionCode: 43)
+- نسخه: `3.14.1` (versionCode: 45)
 - حداقل اندروید: 6.0 / API 23
 - Target SDK: API 36
 - Compile SDK: API 36
@@ -148,3 +148,12 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - Expanded local backup/restore to include scan history and user-selected interface preferences while retaining the 2 MB import limit, key allowlist and explicit restore confirmation. Android Keystore data and secrets are excluded.
 - Added local controls for scan-history retention (30 days, 90 days or no automatic pruning) and optional alert guidance. These settings do not change Android permissions or enable background monitoring.
 - No silent app removal, covert monitoring or always-on microphone behavior is introduced.
+
+
+## NovaShield 3.14.1 — Android UI and Gemini handler fixes
+
+- Android version bumped to 3.14.1 (versionCode 45).
+- Fixed JavaScript syntax errors by declaring the Gemini health-check and end-to-end test handlers as async functions before their awaited network calls.
+- Removed the extra positional click-handler map from native module buttons. Their explicit button actions already handle pointer and keyboard activation; the additional map could invoke an unrelated second action on the same tap.
+- Added regression checks to prevent these JavaScript handler and module-action wiring regressions.
+- CI validation does not replace testing on a physical Android device; VPN consent and OEM-specific behavior still require device verification.
