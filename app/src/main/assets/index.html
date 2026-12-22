@@ -1151,6 +1151,44 @@ function initCompactNavigation(){
  const menu=document.createElement('section');menu.id='novaCompactMenu';
  menu.innerHTML='<div class="novaCompactMenuHead"><button id="novaCompactBack" type="button">← بازگشت</button><div id="novaCompactMenuTitle"></div></div><div id="novaCompactContent"></div>';
  layout.insertBefore(home,layout.firstChild);layout.insertBefore(menu,home.nextSibling);
+ // A restored WebView scroll offset can hide the brand/header after dynamic
+ // dashboard insertion. Always start the compact home at the real page top.
+ window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
+ // The legacy voice UI declared several result handlers; its first busy flag
+ // was never reset after the final router replaced those handlers.
+ let novaVoiceBusy=false;
+ const mic=()=>document.getElementById('novaMic');
+ const voiceStatus=()=>document.getElementById('novaVoiceStatus');
+ const previousVoiceResult=window.onVoiceResult;
+ const previousVoiceError=window.onVoiceError;
+ function resetVoiceButton(){
+  novaVoiceBusy=false;
+  const button=mic();
+  if(button){button.classList.remove('listening');button.textContent='🎙 فرمان صوتی';button.disabled=false;}
+ }
+ window.novaStartVoice=function(){
+  if(novaVoiceBusy)return;
+  const button=mic(),status=voiceStatus();
+  if(!button||!status)return;
+  if(!window.NovaNative||typeof window.NovaNative.startVoiceRecognition!=='function'){
+   status.textContent='ارتباط فرمان صوتی با Android در دسترس نیست؛ برنامه را به‌روزرسانی کن.';
+   return;
+  }
+  novaVoiceBusy=true;button.disabled=true;button.classList.add('listening');
+  button.textContent='● در حال گوش‌دادن';status.textContent='درخواست دسترسی و آماده‌سازی میکروفون…';
+  try{window.NovaNative.startVoiceRecognition();}
+  catch(error){resetVoiceButton();status.textContent='راه‌اندازی فرمان صوتی ناموفق بود. مجوز میکروفون و سرویس تشخیص گفتار را بررسی کن.';}
+ };
+ window.onVoiceResult=function(raw){
+  resetVoiceButton();
+  if(typeof previousVoiceResult==='function')previousVoiceResult(raw);
+ };
+ window.onVoiceError=function(message){
+  resetVoiceButton();
+  if(typeof previousVoiceError==='function')previousVoiceError(message);
+  else if(voiceStatus())voiceStatus().textContent=message||'تشخیص گفتار ناموفق بود؛ دوباره تلاش کن.';
+ };
+
  const content=menu.querySelector('#novaCompactContent');
  const byId=id=>document.getElementById(id);
  const rightPanels=right?[...right.querySelectorAll(':scope > section.panel')]:[];
