@@ -394,7 +394,6 @@ public class MainActivity extends Activity {
                             PrintAttributes attributes=new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build();
                             manager.print("NovaShield-Security-Report",webView.createPrintDocumentAdapter("NovaShield-Security-Report"),attributes);
                         } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
-                        finally{webView.evaluateJavascript("document.body.classList.remove('nova-print-report')",null);}
                     });
                 } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
             });
