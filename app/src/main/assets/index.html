@@ -1075,4 +1075,82 @@ document.addEventListener('DOMContentLoaded',novaRefreshSecurityOverview);
  });
 })();
 
-</script></body></html>
+</script>
+<style id="nova-compact-navigation">
+:root{--gold:#e5b85c;--gold2:#ffe2a0;--bg:#090909;--panel:#17130d}
+body{background:radial-gradient(ellipse at 50% 5%,#382714 0,#17110b 36%,#080808 78%);color:#f7ecd5}
+.wrap{max-width:760px;padding:10px}
+.top{border:1px solid #a87b354d;border-radius:16px;background:linear-gradient(120deg,#17120c,#0d0c0a);padding:10px 14px}
+.logo{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px #c38a3344}
+.brand h1,.brand h1 span{color:var(--gold2)}
+.sub{color:#c6a875}
+.chip{border-color:#a87b35;color:var(--gold2);background:#20170d;padding:7px 10px}
+#novaCompactHome,#novaCompactMenu{margin:10px auto 0;max-width:700px}
+.novaCompactHero{min-height:0;padding:16px 12px 12px;border:1px solid #b98a43aa;border-radius:20px;background:radial-gradient(ellipse at 50% 48%,#4a3218 0,#21170d 42%,#100e0b 100%);text-align:center;overflow:hidden}
+.novaCompactEarth{width:clamp(120px,35vw,176px);aspect-ratio:1;margin:2px auto 8px;border-radius:50%;position:relative;background:radial-gradient(circle at 30% 25%,#fff2c6,#c18b3f 23%,#493018 65%,#140e09 78%);box-shadow:inset -16px -12px 24px #080604,0 0 26px #d29a4a55}
+.novaCompactEarth:before,.novaCompactEarth:after{content:"";position:absolute;inset:-12px -24px;border:1.5px solid #e8bd6d;border-radius:50%;transform:rotate(-20deg) scaleY(.38)}
+.novaCompactEarth:after{inset:-23px -34px;border-color:#a77a3b;transform:rotate(25deg) scaleY(.42)}
+.novaCompactShield{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;color:#ffe4a8;text-shadow:0 0 18px #e6b45e}
+.novaCompactHero strong{display:block;color:#ffe1a0;font-size:14px;letter-spacing:1px}
+.novaCompactHero small{display:block;color:#c5a875;font-size:10px;margin-top:4px}
+.novaCompactGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.novaCompactTile{min-height:76px;padding:10px 8px;border:1px solid #a87b356e;border-radius:13px;background:linear-gradient(145deg,#21180e,#100e0b);color:#f7e8c9;text-align:center;font:inherit;cursor:pointer}
+.novaCompactTile:active{background:#332311}
+.novaCompactTile .glyph{display:block;color:var(--gold2);font-size:21px;margin-bottom:3px}
+.novaCompactTile b{display:block;font-size:12px}
+.novaCompactTile small{display:block;color:#b9a17a;font-size:9px;margin-top:3px}
+#novaCompactMenu{display:none}
+.novaCompactMenuHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#novaCompactBack{border:1px solid #b98a43;border-radius:10px;background:#20170d;color:#ffe1a0;padding:9px 13px;font:inherit}
+#novaCompactMenuTitle{font-size:16px;color:#ffe1a0;font-weight:bold}
+#novaCompactContent{display:grid;gap:9px}
+#novaCompactContent>.panel,#novaCompactContent>section,#novaCompactContent>div{width:100%;max-width:100%;margin:0;min-width:0}
+#novaCompactContent .actions{gap:6px;flex-wrap:wrap}
+#novaCompactContent .action{padding:9px 10px}
+#novaCompactContent .result,#novaCompactContent .note{overflow-wrap:anywhere}
+#novaCompactContent .nova-target{scroll-margin:10px}
+@media(min-width:560px){.novaCompactGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.wrap{padding:7px}.top{gap:7px}.chip{width:auto}.novaCompactHero{padding:12px 8px}.novaCompactGrid{gap:7px}.novaCompactTile{min-height:72px}}
+</style>
+<script id="nova-compact-navigation-script">
+(function(){
+function initCompactNavigation(){
+ const oldLayout=document.querySelector('.layout');
+ if(!oldLayout||document.getElementById('novaCompactHome'))return;
+ const home=document.createElement('section');home.id='novaCompactHome';
+ home.innerHTML='<div class="novaCompactHero"><div class="novaCompactEarth"><div class="novaCompactShield">⬡</div></div><strong>NOVASHIELD 2090</strong><small>مرکز فرماندهی امنیت هوشمند</small></div><div class="novaCompactGrid"><button class="novaCompactTile" data-page="security"><span class="glyph">🛡</span><b>امنیت و اسکن</b><small>فایل، برنامه و تهدیدها</small></button><button class="novaCompactTile" data-page="network"><span class="glyph">◉</span><b>شبکه و VPN</b><small>اتصال و محافظ DNS</small></button><button class="novaCompactTile" data-page="gemini"><span class="glyph">✧</span><b>هوش مصنوعی Gemini</b><small>تحلیل و گزارش</small></button><button class="novaCompactTile" data-page="privacy"><span class="glyph">◇</span><b>حریم خصوصی</b><small>مجوزها و ممیزی</small></button><button class="novaCompactTile" data-page="vault"><span class="glyph">▣</span><b>گاوصندوق امن</b><small>یادداشت و پشتیبان</small></button><button class="novaCompactTile" data-page="reports"><span class="glyph">▤</span><b>گزارش‌ها و ابزارها</b><small>تاریخچه و تنظیمات</small></button></div>';
+ const menu=document.createElement('section');menu.id='novaCompactMenu';
+ menu.innerHTML='<div class="novaCompactMenuHead"><button id="novaCompactBack" type="button">← بازگشت</button><div id="novaCompactMenuTitle"></div></div><div id="novaCompactContent"></div>';
+ oldLayout.parentNode.insertBefore(home,oldLayout);oldLayout.parentNode.insertBefore(menu,oldLayout);
+ oldLayout.style.display='none';
+ const pages={
+ security:{title:'امنیت و اسکن',ids:['quarantinePanel','tools','linkGuard','securityAlerts','threatIntel']},
+ network:{title:'شبکه و VPN',ids:['dnsGuard','novaNetworkProtectionView','networkResult','wifiSecurityResult']},
+ gemini:{title:'هوش مصنوعی Gemini',ids:['geminiAssistant']},
+ privacy:{title:'حریم خصوصی',ids:['privacyAuditPanel','permissionSetup','novaPermissionManager']},
+ vault:{title:'گاوصندوق امن',ids:['vault','localBackupPanel']},
+ reports:{title:'گزارش‌ها و ابزارها',ids:['novaSecurityOverview','novaFeatureSuite314','novaOpsCenter']}
+ };
+ const moved=new Set(),content=menu.querySelector('#novaCompactContent');
+ function openPage(key){
+  const page=pages[key];if(!page)return;
+  content.replaceChildren();
+  page.ids.forEach(id=>{
+   const node=document.getElementById(id);
+   if(node&&!moved.has(id)){content.appendChild(node);moved.add(id);}
+   else if(node&&node.parentElement!==content&&node.closest('#novaCompactContent')===null)content.appendChild(node);
+  });
+  menu.querySelector('#novaCompactMenuTitle').textContent=page.title;
+  home.style.display='none';menu.style.display='block';
+  window.scrollTo(0,0);
+ }
+ function back(){menu.style.display='none';home.style.display='block';window.scrollTo(0,0);}
+ home.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page);});
+ menu.querySelector('#novaCompactBack').addEventListener('click',back);
+ window.novaOpenCompactMenu=openPage;
+ window.novaBackToCompactHome=back;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCompactNavigation,{once:true});else initCompactNavigation();
+})();
+</script>
+</body></html>
