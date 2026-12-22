@@ -136,3 +136,15 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - The local privacy audit now lists up to 100 visible non-system apps with granted sensitive permissions and debuggable status. Package labels and package identifiers are shown locally; details beyond the cap are explicitly marked as truncated.
 - Added Android PrintManager integration for the existing local security report. Users can select **Save as PDF** in the Android print dialog. The report reflects already stored local data and does not trigger a new scan.
 - Permission exposure remains an advisory indicator, not a malware verdict. Android package visibility and OEM restrictions may limit the inventory.
+
+
+## NovaShield 3.14.0 — alert triage, scan history and local controls
+
+- Android version bumped to 3.14.0 (versionCode 44).
+- Added a local alert triage view that filters stored alerts into advisory high, medium and informational groups using recorded malware-match, score and incomplete-scan fields. These labels are not a definitive malware verdict.
+- Added a permission review panel based on the latest local privacy audit. It can open the Android app settings page for a listed package; permission changes remain under Android and user control.
+- Added a bounded local history of completed app and file scans, with a comparison of the two most recent entries when numeric finding counts can be extracted from their reports. Text-only reports are not presented as a reliable numeric comparison.
+- Added a network-protection status summary for the current network check and DNS Guard's reported state. DNS Guard's documented limitations remain unchanged: it does not filter HTTPS, DoH, DoT or direct-IP traffic.
+- Expanded local backup/restore to include scan history and user-selected interface preferences while retaining the 2 MB import limit, key allowlist and explicit restore confirmation. Android Keystore data and secrets are excluded.
+- Added local controls for scan-history retention (30 days, 90 days or no automatic pruning) and optional alert guidance. These settings do not change Android permissions or enable background monitoring.
+- No silent app removal, covert monitoring or always-on microphone behavior is introduced.
