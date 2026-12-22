@@ -423,6 +423,16 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { sendJs("msg('صفحه اطلاعات برنامه باز نشد.');"); }
             });
         }
+        @JavascriptInterface public void openDeviceSecuritySettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Exception first) {
+                    try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                    catch (Exception ignored) { sendJs("msg('تنظیمات امنیت دستگاه باز نشد.');"); }
+                }
+            });
+        }
         private JSONObject assessSharedLink(String raw) {
             JSONObject out = new JSONObject();
             try {
