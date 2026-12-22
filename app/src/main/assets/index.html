@@ -169,6 +169,19 @@ input,textarea{background:#050d21!important;border-color:#4a83c5!important;borde
 <section class="panel advanced" id="linkGuard"><div class="title">محافظ پیوندها — بررسی پیش از بازکردن</div><div class="note">پیوند را اینجا وارد کن یا از پیام‌رسان/مرورگر گزینهٔ اشتراک‌گذاری و سپس NovaShield را بزن. بررسی خودکار فقط برای پیوندی انجام می‌شود که اینجا وارد یا از برنامهٔ مبدأ با گزینهٔ اشتراک‌گذاری به NovaShield فرستاده شود. دامنه‌های شناخته‌شدهٔ مخرب مسدود می‌شوند؛ HTTP، پورت غیرمعمول، دامنهٔ بین‌المللی/Punycode، زیردامنه‌های زیاد، مسیرهای ورود حساس و کوتاه‌کننده‌ها برای بررسی بیشتر علامت می‌خورند. مقصد کوتاه‌کننده‌ها در این نسخه resolve نمی‌شود؛ پیوندهای ناشناخته تضمین سلامت ندارند.</div><input id="linkToInspect" type="url" inputmode="url" placeholder="https://example.com" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="inspectLinkNow()">بررسی پیوند</button></div><div id="linkVerdict" class="result">هنوز پیوندی بررسی نشده است. برای بررسی، نشانی را وارد کن یا از گزینهٔ اشتراک‌گذاری برنامهٔ مبدأ، NovaShield را انتخاب کن.</div></section><section class="panel advanced" id="geminiAssistant"><div class="title">تحلیل‌گر هوشمند NovaShield — Gemini Flash</div><div class="note">این قابلیت فقط متن واردشده را با فشردن دکمه از طریق Cloudflare به سرویس بیرونی Google Gemini می‌فرستد. رمز عبور، کد تأیید، اطلاعات بانکی یا داده‌های شخصی را وارد نکن. هیچ فایل APK یا داده خصوصی برنامه‌ها ارسال نمی‌شود. نتیجه کمکی است و جایگزین اسکن محلی یا تأیید قطعی امنیت نیست.</div><textarea id="geminiInput" rows="4" placeholder="پیوند، متن پیام مشکوک یا گزارش اسکن را برای تحلیل وارد کن..." style="width:100%;margin-top:9px;padding:12px;min-height:105px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"></textarea><div class="actions"><button class="action primary" id="geminiAnalyzeButton" onclick="analyzeWithGemini()">تحلیل با Gemini</button><button class="action" onclick="checkGeminiStatus()">بررسی اتصال</button><button class="action" id="geminiTestButton" onclick="testGeminiEndToEnd()">آزمایش واقعی تحلیل</button><button class="action" onclick="clearGeminiReport()">پاک‌کردن گزارش Gemini</button></div><div class="result" id="geminiStatus">وضعیت اتصال هنوز بررسی نشده است.</div><div class="result" id="geminiResult" style="display:none"></div></section><section class="panel advanced" id="securityAlerts"><div class="title">مرکز هشدارها و بررسی مستقیم</div><div class="note">این فهرست رویدادهای ذخیره‌شده، غربالگری نصب و به‌روزرسانی برنامه‌ها و هشدارهای اسکن APK و رویدادهای مجاز اعلان/پیامک/تماس را نشان می‌دهد. «بارگذاری دوباره» فقط فهرست محلی را تازه می‌کند؛ برای دریافت فید اینترنتی باید از بخش پایگاه اطلاعات تهدید استفاده کنی. تشخیص متنی قطعی نیست؛ پیش از حذف یا مسدودسازی، جزئیات را بررسی کن.</div><div class="actions"><button class="action primary" onclick="refreshSecurityAlerts()">بارگذاری دوباره هشدارها</button><button class="action" onclick="scanApps()">اسکن برنامه‌های نصب‌شده</button><button class="action" onclick="clearSecurityAlerts()">پاک‌کردن هشدارهای ذخیره‌شده</button></div><div id="securityAlertList" class="result">در حال بارگذاری هشدارها…</div></section><section class="panel advanced" id="threatIntel"><div class="title">پایگاه اطلاعات تهدید معتبر (abuse.ch)</div><div class="note">این بخش با کلید شخصی abuse.ch، فهرست تشخیص‌های برچسب‌خورده هفت روز اخیر و آخرین نمونه‌های MalwareBazaar و دامنه‌های توزیع بدافزار URLhaus را دریافت می‌کند. کلید فقط روی دستگاه و با Android Keystore رمزگذاری می‌شود؛ آن را در چت یا مخزن کد وارد نکن.</div><input id="threatIntelKey" type="password" autocomplete="off" placeholder="کلید Auth-Key حساب abuse.ch" style="width:100%;margin-top:9px;padding:12px;border:1px solid #2864a5;border-radius:9px;background:#061329;color:white;font:12px Tahoma"><div class="actions"><button class="action primary" onclick="saveThreatIntelKey()">ذخیره امن کلید</button><button class="action" onclick="refreshThreatIntel()">به‌روزرسانی پایگاه‌ها</button></div><div class="result" id="threatIntelStatus">هنوز پایگاه اطلاعات تهدید دریافت نشده است. برای دریافت به‌روزرسانی، کلید معتبر لازم است.</div></section>
 <section class="panel advanced" id="dnsGuard"><div class="title">فایروال DNS محلی</div><div class="note">با اجازهٔ صریح VPN اندروید فعال می‌شود. درخواست‌های DNS روی UDP/53 در IPv4 و IPv6 را از تونل محلی عبور می‌دهد و دامنه‌های فهرست‌شده را با پاسخ NXDOMAIN مسدود می‌کند. ترافیک عادی، HTTPS، DNS-over-HTTPS، DNS-over-TLS و اتصال مستقیم به IP را فیلتر نمی‌کند. برای توقف، دکمهٔ توقف را بزن.</div><div class="actions"><button class="action primary" onclick="startDnsGuard()">فعال‌سازی محافظ DNS</button><button class="action" onclick="stopDnsGuard()">توقف محافظ DNS</button><button class="action" onclick="refreshDnsBlocklist()">نمایش فهرست</button><button class="action" onclick="addDnsDomain()">افزودن دامنه مسدود</button></div><div class="result" id="dnsStatus">محافظ DNS خاموش است.</div><div class="result" id="dnsBlocklist">فهرست مسدودسازی خالی است.</div></section>
 <section class="panel toolbox" id="vault"><div class="title">گاوصندوق یادداشت رمزگذاری‌شده</div><textarea id="secureNote" placeholder="یادداشت شخصی خود را وارد کن..."></textarea><div class="actions"><button class="action primary" onclick="vaultSave()">ذخیره رمزگذاری‌شده</button><button class="action" onclick="vaultLoad()">بازیابی یادداشت</button></div><div class="result" id="nativeResult">کلید رمزگذاری در Android Keystore نگهداری می‌شود.</div></section>
+
+<section class="panel advanced" id="localBackupPanel">
+ <div class="title">پشتیبان‌گیری و خروجی گزارش‌های محلی</div>
+ <div class="note">این ابزار فقط سه گزارش محلی رابط برنامه را صادر یا بازیابی می‌کند؛ شامل گزارش اسکن برنامه‌ها، تاریخچه اسکن فایل و گزارش ممیزی. داده‌های Android Keystore، کلیدهای تهدید، گاوصندوق و اطلاعات خصوصی بومی در این فایل قرار نمی‌گیرند. فایل پشتیبان را در محل امن نگه دار.</div>
+ <div class="actions">
+  <button class="action primary" onclick="exportLocalSecurityBackup()">تهیه نسخه پشتیبان</button>
+  <button class="action" onclick="downloadLocalSecurityReport()">خروجی گزارش امنیتی</button>
+  <button class="action" onclick="document.getElementById('localBackupFile').click()">بازیابی نسخه پشتیبان</button>
+  <input id="localBackupFile" type="file" accept="application/json,.json" style="display:none" onchange="importLocalSecurityBackup(event)">
+ </div>
+ <div class="result" id="localBackupStatus">هنوز نسخه پشتیبانی ساخته یا بازیابی نشده است.</div>
+</section>
+
 </main>
 <aside class="right"><section class="panel"><div class="title">وضعیت هسته امنیت</div><div class="num">3.6.0</div><div class="note">Hybrid • تحلیل محلی + اطلاعات تهدید به‌روز</div><div class="chart"></div><button class="action" style="margin-top:8px" onclick="clearAuditLog()">پاک‌کردن گزارش‌های محلی</button><div class="note" id="auditLog">گزارش بررسی‌ها پس از استفاده اینجا ثبت می‌شود.</div></section><section class="panel"><div class="title">وضعیت شبکه و سلامت دستگاه</div><div class="ai" id="networkResult">برای مشاهده وضعیت اتصال لمس کن.</div><button class="action" onclick="networkCheck()">بررسی شبکه</button><button class="action" onclick="wifiSecurityCheck()">بررسی امنیت Wi-Fi</button><div class="note" id="wifiSecurityResult">برای بررسی نوع رمزنگاری شبکه Wi-Fi لمس کن.</div><div class="note" id="deviceTelemetryResult">وضعیت 5G، حرارت سیستم و دمای باتری پس از درخواست مجوز لازم نمایش داده می‌شود.</div><div class="actions"><button class="action primary" onclick="deviceTelemetryCheck()">بررسی 5G و دما</button></div></section><section class="panel"><div class="title">وضعیت حریم خصوصی</div><div class="green">● کنترل دسترسی با کاربر است</div><p class="ai">پایش پس‌زمینه فقط وضعیت شبکه و رویدادهای داخلی قابل‌دسترسی را بررسی می‌کند؛ پیام‌ها و فایل‌های برنامه‌های دیگر خوانده نمی‌شوند.</p><button class="action" onclick="openSettings()">بازکردن تنظیمات برنامه</button></section></aside>
 </div></div><div class="toast" id="toast"></div>
@@ -507,6 +520,53 @@ renderFileScanHistory();let installed=localStorage.getItem("novaInstalledScanRep
  };
  window.onVoiceError=function(message){if(mic){mic.classList.remove('listening');mic.textContent='🎙 فرمان صوتی';}status.textContent=message||'تشخیص صدا ناموفق بود.';};
 })();
+
+function novaLocalReportSnapshot(){
+ const keys=['novaInstalledScanReport','novaFileScanHistory','novaAudit'];
+ const reports={};
+ keys.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)reports[k]=v;});
+ return {schema:'novashield-local-reports',schemaVersion:1,createdAt:new Date().toISOString(),reports};
+}
+function novaDownloadJson(name,data){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportLocalSecurityBackup(){
+ try{const snapshot=novaLocalReportSnapshot();novaDownloadJson('novashield-local-backup-'+new Date().toISOString().slice(0,10)+'.json',snapshot);
+ document.getElementById('localBackupStatus').textContent='نسخه پشتیبان گزارش‌های محلی ساخته شد. تعداد بخش‌ها: '+Object.keys(snapshot.reports).length+'.';}
+ catch(e){document.getElementById('localBackupStatus').textContent='ساخت نسخه پشتیبان ناموفق بود: '+String(e.message||e);}
+}
+function downloadLocalSecurityReport(){
+ try{const snapshot=novaLocalReportSnapshot();const lines=['گزارش محلی NovaShield','زمان تهیه: '+snapshot.createdAt,'','این گزارش فقط داده‌های محلی موجود را بازتاب می‌دهد و نتیجه اسکن جدید نیست.',''];
+ Object.entries(snapshot.reports).forEach(([k,v])=>{lines.push('--- '+k+' ---',String(v),'');});
+ const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='novashield-security-report-'+new Date().toISOString().slice(0,10)+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ document.getElementById('localBackupStatus').textContent='گزارش محلی صادر شد؛ این خروجی اسکن تازه‌ای اجرا نمی‌کند.';
+ }catch(e){document.getElementById('localBackupStatus').textContent='خروجی گزارش ناموفق بود: '+String(e.message||e);}
+}
+function importLocalSecurityBackup(event){
+ const file=event&&event.target&&event.target.files&&event.target.files[0];if(!file)return;
+ const status=document.getElementById('localBackupStatus');
+ if(file.size>2*1024*1024){status.textContent='فایل بیش از سقف ۲ مگابایت است.';event.target.value='';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(String(reader.result||''));
+   if(!data||data.schema!=='novashield-local-reports'||data.schemaVersion!==1||!data.reports||typeof data.reports!=='object'||Array.isArray(data.reports))throw new Error('ساختار نسخه پشتیبان معتبر نیست.');
+   const allowed=['novaInstalledScanReport','novaFileScanHistory','novaAudit'];
+   const entries=Object.entries(data.reports);
+   if(!entries.length||entries.length>allowed.length||entries.some(([k,v])=>!allowed.includes(k)||typeof v!=='string'||v.length>700000))throw new Error('محتوای نسخه پشتیبان خارج از محدوده مجاز است.');
+   if(!window.confirm('فقط گزارش‌های محلی موجود جایگزین می‌شوند. ادامه می‌دهی؟')){status.textContent='بازیابی لغو شد؛ داده‌ای تغییر نکرد.';return;}
+   entries.forEach(([k,v])=>localStorage.setItem(k,v));
+   status.textContent='بازیابی گزارش‌های محلی انجام شد. تعداد بخش‌ها: '+entries.length+'.';
+  }catch(e){status.textContent='بازیابی انجام نشد: '+String(e.message||e);}
+  finally{event.target.value='';}
+ };
+ reader.onerror=()=>{status.textContent='خواندن فایل ناموفق بود.';event.target.value='';};
+ reader.readAsText(file);
+}
+
 </script>
 
 </body></html>
