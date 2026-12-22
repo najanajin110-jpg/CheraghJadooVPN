@@ -74,6 +74,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         catch (Exception ignored) { label = packageName; }
         SecurityEventStore.recordPackageScreening(context, packageName, label, action,
                 highestScore, knownMalware, incomplete || scanned == 0, scanned, findings);
+        OpsEventStore.record(context, "package_install_screening", packageName + ", action=" + action + ", score=" + highestScore);
         boolean userAllowed = PackageReviewRules.isAllowed(context, packageName);
         boolean userDenied = PackageReviewRules.isDenied(context, packageName);
         // Allow-labels only suppress heuristic alerts; known malware matches always remain visible.
