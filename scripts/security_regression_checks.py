@@ -123,6 +123,8 @@ checks = {
     "Gemini upstream calls have bounded per-attempt timeouts through response-body reading": "new AbortController()" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "await upstream.text()" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
     "Gemini generation uses a latency-conscious bounded configuration": 'thinking_level: "low"' in gemini_worker and "max_output_tokens: 512" in gemini_worker,
     "Gemini diagnostics are shown in the Android UI": "d.providerMessage" in html and "d.providerCode" in html,
+    "Gemini health and end-to-end handlers are async before awaiting fetch": "async function checkGeminiStatus(){" in html and "async function testGeminiEndToEnd(){" in html and "function checkGeminiStatus(){" not in html and "function testGeminiEndToEnd(){" not in html,
+    "native module buttons do not receive a second mismatched click-action map": "document.querySelectorAll('.module').forEach((x,i)=>{const actions=" not in html and "Module cards are native buttons" in html,
     "Gemini timeout has an explicit local message-screening fallback": "localMessageRiskReview(text)" in html and "فقط غربالگری محلی است" in html and "مهلت ۳۸ ثانیه‌ای" in html,
     "caller blocking is opt-in for numbers explicitly added by the user": "reportPhoneNumberAsSpam" in main and '"blocked_numbers"' in main and "isLocallyBlocked(number)" in call_screening and ".setRejectCall(blocked)" in call_screening,
     "caller blocklist has user-facing add and remove controls": "reportCallerNumberAsSpam()" in html and "removeCallerNumberBlock()" in html,
