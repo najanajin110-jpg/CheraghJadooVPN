@@ -182,6 +182,14 @@ checks = {
     "operations dashboard synchronizes package labels and WorkManager scheduling with native Android": "setPackageReviewLists(JSON.stringify(rules))" in html and "scheduleInstalledAppScan(hours)" in html and "runInstalledAppScanNow()" in html and "cancelInstalledAppScan()" in html,
     "scan scheduling disclosure explains Android background execution deferrals": "WorkManager" in html and "Doze" in html and "setInterval(checkSchedule,60000)" not in html,
     "security report export labels itself as existing local data rather than a fresh scan": "این خروجی اسکن تازه‌ای اجرا نمی‌کند" in html and "downloadLocalSecurityReport()" in html,
+
+    "3.14 alert triage filters stored alerts by advisory severity": "novaSetAlertFilter" in html and "novaCachedSecurityAlerts" in html and "knownMalware===true" in html and "score>=40" in html,
+    "3.14 permission manager opens Android settings from stored privacy audit data": "novaRenderPermissionManager" in html and "novaPrivacyAudit" in html and "openPackageSecuritySettings" in html,
+    "3.14 scan history stores completed app and file scans with bounded retention": "novaRecordScanHistory" in html and "novaScanHistory" in html and "slice(0,30)" in html and "historyRetentionDays" in html,
+    "3.14 network status preserves DNS Guard scope disclosure": "novaRefreshNetworkProtection" in html and "onDnsGuardState" in html and "DoH/DoT" in html,
+    "3.14 local backup includes scan history and user settings with bounded allowlisted restore": "snapshot.schemaVersion=2" in html and "novaAdvancedSettings" in html and "novaScanHistory" in html and "file.size>2*1024*1024" in html and "entries.some(([k,v])=>!allowed.includes(k)" in html,
+    "3.14 advanced settings are local and user-controlled": "novaSaveAdvancedSettings" in html and "showAlertGuidance" in html and "historyRetentionDays" in html,
+    "Android version is 3.14.0 with versionCode 44": "versionName '3.14.0'" in gradle and "versionCode 44" in gradle,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
