@@ -74,12 +74,16 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         catch (Exception ignored) { label = packageName; }
         SecurityEventStore.recordPackageScreening(context, packageName, label, action,
                 highestScore, knownMalware, incomplete || scanned == 0, scanned, findings);
-        if (scanned > 0 && (knownMalware || highestScore >= 20))
-            postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete);
+        OpsEventStore.record(context, "package_install_screening", packageName + ", action=" + action + ", score=" + highestScore);
+        boolean userAllowed = PackageReviewRules.isAllowed(context, packageName);
+        boolean userDenied = PackageReviewRules.isDenied(context, packageName);
+        // Allow-labels only suppress heuristic alerts; known malware matches always remain visible.
+        if (scanned > 0 && (knownMalware || userDenied || (highestScore >= 20 && !userAllowed)))
+            postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete, userDenied);
     }
 
     private static void postAlert(Context context, PackageManager pm, PackageInfo info,
-                                  boolean knownMalware, int score, int scanned, boolean incomplete) {
+                                  boolean knownMalware, int score, int scanned, boolean incomplete, boolean userDenied) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -91,7 +95,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         String label;
         try { label = pm.getApplicationLabel(info.applicationInfo).toString(); }
         catch (Exception ignored) { label = info.packageName; }
-        String title = knownMalware ? "هشدار جدی: تطبیق بدافزار" : "برنامه تازه نصب‌شده مشکوک است";
+        String title = knownMalware ? "هشدار جدی: تطبیق بدافزار" : userDenied && score < 20 ? "برنامه در فهرست سیاه محلی کاربر است" : "برنامه تازه نصب‌شده مشکوک است";
         String detail = label + " • " + info.packageName + "\n"
                 + "فایل‌های بررسی‌شده: " + scanned + " • امتیاز قواعد: " + score + "/100"
                 + (knownMalware ? "\nSHA-256 با نمونه ثبت‌شده در فهرست تهدید تطبیق دارد." : "")

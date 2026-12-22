@@ -1,9 +1,9 @@
-# NovaShield 2090 — Android 3.10.0
+# NovaShield 2090 — Android 3.14.1
 
 NovaShield 2090 یک ابزار دفاعی اندروید برای **غربالگری ایستای APK، بررسی محدود برنامه‌های نصب‌شده، هشدارهای مبتنی بر شاخص تهدید و فیلتر محدود DNS** است.
 
 - شناسه برنامه: `com.novashield.guardian2090`
-- نسخه: `3.10.0` (versionCode: 39)
+- نسخه: `3.14.1` (versionCode: 45)
 - حداقل اندروید: 6.0 / API 23
 - Target SDK: API 36
 - Compile SDK: API 36
@@ -25,7 +25,7 @@ NovaShield 2090 یک ابزار دفاعی اندروید برای **غربال�
 - بررسی ایستای فراداده بسته، مجوزها، سرویس‌ها، گیرنده‌ها و رشته‌های قابل‌استخراج از DEX.
 - بررسی محدود کتابخانه‌های بومی، اعتبارسنجی سرآیند ELF و جست‌وجوی چند نشانگر شناخته‌شده instrumentation.
 - بررسی APK پایه و split APKهای برنامه‌های تازه نصب یا به‌روزرسانی‌شده، در محدوده دسترسی مجاز Android.
-- غربالگری دوره‌ای پس‌زمینهٔ برنامه‌های غیرسیستمی با WorkManager؛ هر نوبت حداکثر ۲۰ برنامه و حداکثر ۸ فایل APK برای هر برنامه را بررسی می‌کند و یافته‌ها را در مرکز هشدار ذخیره می‌کند.
+- غربالگری دوره‌ای پس‌زمینهٔ برنامه‌های غیرسیستمی با WorkManager پس از فعال‌سازی زمان‌بندی توسط کاربر؛ هر نوبت حداکثر ۲۰ برنامه و حداکثر ۸ فایل APK برای هر برنامه را بررسی می‌کند و یافته‌ها را در مرکز هشدار ذخیره می‌کند.
 - دریافت شاخص‌های تهدید از منابع عمومی با کنترل قالب داده، محدودیت اندازه و انقضای cache.
 - بررسی پیش‌نمایش اعلان‌های مجاز برای استخراج حداکثر یک پیوند و تطبیق محلی آن با فهرست تازه URLhaus و فهرست مسدودسازی کاربر؛ متن اعلان به سرور ارسال نمی‌شود.
 - امکان انتخاب NovaShield به‌عنوان مقصد اختیاری پیوندهای HTTP/HTTPS از طریق منوی بازکردن اندروید، برای بررسی پیش از بازکردن در مرورگر.
@@ -39,6 +39,21 @@ NovaShield 2090 یک ابزار دفاعی اندروید برای **غربال�
 - جلوگیری از ساخت Release بدون کلید امضای معتبر؛ خروجی Debug فقط برای اعتبارسنجی و آزمایش شخصی است.
 
 - بازبینی محلی وضعیت امنیتی دستگاه هنگام شروع پایش: وضعیت USB debugging و Developer options، برچسب ساخت آزمایشی سیستم و سن تقریبی وصله امنیتی Android بررسی می‌شوند؛ رویدادهای تکراری حداکثر روزی یک‌بار ثبت می‌شوند. این سیگنال‌ها قطعی نیستند و هیچ داده خصوصی برنامه‌ها یا محتوای ترافیک خوانده نمی‌شود.\n- پایش انتخابی شبکه و وضعیت حرارتی با `NetworkCallback` و اعلان رویدادمحور در Foreground Service نوع `specialUse` انجام می‌شود؛ فعال‌سازی کاربرمحور است و سیاست‌های باتری سازنده دستگاه ممکن است بر تداوم آن اثر بگذارد.
+
+
+## قابلیت‌های افزوده‌شده در نسخهٔ ۳.۱۱.۰
+
+- مرکز عملیات محلی شامل چک‌لیست خوداظهاری وضعیت امنیتی، گزارش‌های رویداد ۲۴ ساعته و هفتگی و خروجی JSON است؛ امتیاز چک‌لیست اثبات سلامت دستگاه یا نبود بدافزار نیست.
+- فهرست سفید و سیاه بسته‌ها در فضای خصوصی برنامه ذخیره می‌شوند و به غربالگری نصب/به‌روزرسانی و اسکن دوره‌ای متصل‌اند. فهرست سفید فقط هشدارهای heuristic را می‌تواند کنار بگذارد؛ تطبیق دقیق SHA-256 با شاخص بدافزار هرگز با فهرست سفید پنهان نمی‌شود. فهرست سیاه فقط یک برچسب محلی برای بررسی است و برنامه را مسدود یا حذف نمی‌کند.
+- زمان‌بندی اختیاری اسکن برنامه‌های نصب‌شده با WorkManager و بازهٔ ۲۴ تا ۱۶۸ ساعت ثبت می‌شود؛ اسکن دستی نیز یک نوبت محدود به صف WorkManager می‌فرستد. هر نوبت حداکثر ۲۰ برنامه و حداکثر ۸ APK برای هر برنامه را بررسی می‌کند.
+- زمان اجرای WorkManager دقیق و تضمین‌شده نیست؛ Doze، محدودیت باتری و سیاست سازنده دستگاه می‌توانند آن را به تعویق بیندازند. نصب و به‌روزرسانی همچنان غربالگری جداگانه خود را دارند.
+- فهرست‌های سفید/سیاه و زمان‌بندی در SharedPreferences بومی نگهداری می‌شوند و به‌صورت داده محلی باقی می‌مانند؛ پشتیبان‌گیری فعلی گزارش مرورگر این داده‌ها را صادر نمی‌کند.
+
+## قابلیت‌های افزوده‌شده در نسخهٔ ۳.۱۳.۰
+
+- مرکز ممیزی حریم خصوصی، فهرست حداکثر ۱۰۰ برنامهٔ غیرسیستمیِ قابل مشاهده را همراه با مجوزهای حساس اعطاشده و وضعیت debuggable نمایش می‌دهد؛ در صورت بیشتر بودن موارد، محدودیت جزئیات در گزارش اعلام می‌شود.
+- گزارش امنیتی محلی از طریق Android PrintManager به مسیر چاپ سیستم سپرده می‌شود تا کاربر بتواند مقصد ذخیره PDF را انتخاب کند؛ این گزارش فقط داده‌های محلی موجود را چاپ می‌کند و اسکن تازه‌ای آغاز نمی‌کند.
+- نمای کلی امنیت دستگاه تعداد رویدادهای ثبت‌شده در هفت روز اخیر، وجود گزارش اسکن برنامه‌ها، تعداد سوابق بررسی فایل و وضعیت زمان‌بندی WorkManager را در یک صفحه خلاصه می‌کند. این نما داده جدیدی جمع‌آوری نمی‌کند و سلامت دستگاه را تضمین نمی‌کند.
 
 ## کنترل‌های امنیتی مخزن
 
@@ -83,7 +98,7 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - گسترش فرمان صوتی فارسی تک‌مرحله‌ای برای اسکن برنامه‌ها، ممیزی حریم خصوصی، شروع/توقف پایش دستگاه، فعال/توقف محافظ DNS، بررسی وضعیت شبکه و دمای دستگاه، مشاهده هشدارها، گزارش اسکن قبلی، بازکردن گاوصندوق و ورود به بخش بررسی پیوند.
 - فرمان صوتی فقط پس از لمس دکمه میکروفون فعال می‌شود؛ همیشه‌شنوا نیست و برای اجرای هر فرمان از تشخیص گفتار اندروید استفاده می‌کند.
 - مسیرهای صوتی از همان توابع و مجوزهای موجود برنامه استفاده می‌کنند؛ فرمان صوتی مجوز جدید یا دسترسی پنهانی اضافه نمی‌کند.
-- به‌روزرسانی خودکار فید تهدید و اسکن دوره‌ای محدود برنامه‌های قابل‌مشاهده از قبل با WorkManager زمان‌بندی شده‌اند؛ این نسخه آن‌ها را به‌عنوان قابلیت تازه یا اسکن رفتاری لحظه‌ای معرفی نمی‌کند.
+- به‌روزرسانی خودکار فید تهدید با WorkManager زمان‌بندی می‌شود. از نسخهٔ ۳.۱۱.۰، اسکن دوره‌ای برنامه‌ها فقط پس از فعال‌سازی صریح کاربر زمان‌بندی می‌شود؛ این اسکن، تحلیل ایستا و محدود است نه پایش رفتاری لحظه‌ای.
 - محافظت هنگام نصب به دریافت رویداد نصب/به‌روزرسانی و غربالگری محدود APK در محدوده دسترسی Android وابسته است؛ اجرای خودکار حذف بدافزار یا مشاهده رفتار داخلی همه برنامه‌ها ارائه نمی‌شود.
 
 
@@ -93,3 +108,52 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - رویداد نصب/به‌روزرسانی با پایش رفتار زمان اجرای برنامه یکی نیست؛ محتوای خصوصی، حافظه، ورودی کاربر یا فعالیت داخلی برنامه‌های دیگر مشاهده نمی‌شود.
 - برای رویدادهای نصب/به‌روزرسانی، کاربر می‌تواند از مرکز هشدار صفحه تنظیمات برنامه یا درخواست حذف را باز کند. درخواست حذف فقط رابط تأیید سیستمی Android را فراخوانی می‌کند و حذف بدون تأیید کاربر انجام نمی‌شود.
 - پاک‌سازی فایل انتخابی همچنان از مسیر قرنطینه و تأیید کاربر انجام می‌شود؛ فایل اصلی یا برنامه نصب‌شده به‌طور خودکار حذف نمی‌شود.
+
+
+## قابلیت‌های افزوده‌شده در نسخهٔ ۳.۱۲.۰
+
+- انتخاب زبان رابط بین فارسی و انگلیسی از دکمه بالای برنامه؛ انتخاب زبان روی دستگاه ذخیره می‌شود و جهت صفحه بین RTL و LTR تغییر می‌کند.
+- ترجمه انگلیسی برای ناوبری، صفحات اصلی، عملیات امنیتی متداول، گزارش‌ها، زمان‌بندی اسکن و پیام‌های پرتکرار اضافه شده است. برخی متن‌های تخصصی، پیام‌های سیستمی و فرمان‌های صوتی ممکن است همچنان فارسی باشند؛ این نسخه را نباید ترجمه کامل همه رشته‌ها تلقی کرد.
+- نسخه برنامه به 3.12.1 و versionCode به 42 ارتقا یافته است.
+
+### اعتبارسنجی نسخه ۳.۱۲.۰
+- CI شامل آزمون رگرسیون، بررسی JavaScript، ساخت Debug و Release و بررسی امضای APK است.
+- آزمون فیزیکی روی گوشی واقعی از محیط GitHub Actions قابل انجام نیست؛ بررسی مجوزها، اجرای WorkManager، محدودیت باتری و رفتار روی سازندگان مختلف باید روی دستگاه واقعی تکمیل شود.
+
+
+## NovaShield 3.12.1 — Gemini timeout and transient failure handling
+
+- Bumped Android version to 3.12.1 (versionCode 42).
+- The Cloudflare Worker retries transient Gemini 5xx/network failures once, with a 14-second per-attempt deadline and bounded backoff; quota/validation responses are not retried.
+- The app's end-to-end test and analysis request timeout is 38 seconds so the Worker can return a structured result before the client gives up.
+- The Worker reads the full upstream response body within each attempt deadline and reports bounded error details without exposing the API key.
+- These changes improve resilience but cannot guarantee availability during Google outages, quota exhaustion, or Cloudflare connectivity failures.
+
+
+## NovaShield 3.13.0 — privacy inventory and printable security report
+
+- Android version bumped to 3.13.0 (versionCode 43).
+- The local privacy audit now lists up to 100 visible non-system apps with granted sensitive permissions and debuggable status. Package labels and package identifiers are shown locally; details beyond the cap are explicitly marked as truncated.
+- Added Android PrintManager integration for the existing local security report. Users can select **Save as PDF** in the Android print dialog. The report reflects already stored local data and does not trigger a new scan.
+- Permission exposure remains an advisory indicator, not a malware verdict. Android package visibility and OEM restrictions may limit the inventory.
+
+
+## NovaShield 3.14.0 — alert triage, scan history and local controls
+
+- Android version bumped to 3.14.0 (versionCode 44).
+- Added a local alert triage view that filters stored alerts into advisory high, medium and informational groups using recorded malware-match, score and incomplete-scan fields. These labels are not a definitive malware verdict.
+- Added a permission review panel based on the latest local privacy audit. It can open the Android app settings page for a listed package; permission changes remain under Android and user control.
+- Added a bounded local history of completed app and file scans, with a comparison of the two most recent entries when numeric finding counts can be extracted from their reports. Text-only reports are not presented as a reliable numeric comparison.
+- Added a network-protection status summary for the current network check and DNS Guard's reported state. DNS Guard's documented limitations remain unchanged: it does not filter HTTPS, DoH, DoT or direct-IP traffic.
+- Expanded local backup/restore to include scan history and user-selected interface preferences while retaining the 2 MB import limit, key allowlist and explicit restore confirmation. Android Keystore data and secrets are excluded.
+- Added local controls for scan-history retention (30 days, 90 days or no automatic pruning) and optional alert guidance. These settings do not change Android permissions or enable background monitoring.
+- No silent app removal, covert monitoring or always-on microphone behavior is introduced.
+
+
+## NovaShield 3.14.1 — Android UI and Gemini handler fixes
+
+- Android version bumped to 3.14.1 (versionCode 45).
+- Fixed JavaScript syntax errors by declaring the Gemini health-check and end-to-end test handlers as async functions before their awaited network calls.
+- Removed the extra positional click-handler map from native module buttons. Their explicit button actions already handle pointer and keyboard activation; the additional map could invoke an unrelated second action on the same tap.
+- Added regression checks to prevent these JavaScript handler and module-action wiring regressions.
+- CI validation does not replace testing on a physical Android device; VPN consent and OEM-specific behavior still require device verification.

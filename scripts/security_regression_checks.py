@@ -22,8 +22,21 @@ sms_receiver = (root / "app/src/main/java/com/novashield/guardian2090/SmsThreatR
 call_screening = (root / "app/src/main/java/com/novashield/guardian2090/IncomingCallScreeningService.java").read_text()
 event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEventStore.java").read_text()
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
+scan_scheduler = (root / "app/src/main/java/com/novashield/guardian2090/InstalledAppsScanScheduler.java").read_text()
+package_review_rules = (root / "app/src/main/java/com/novashield/guardian2090/PackageReviewRules.java").read_text()
 
 checks = {
+    "privacy audit persists locally and is included in backup and PDF reports": "novaPrivacyAudit" in html and "localStorage.setItem('novaPrivacyAudit'" in html and "savedPrivacyAudit" in html,
+    "security overview summarizes local reports and bounded recent event history": "novaSecurityOverview" in html and "novaRefreshSecurityOverview()" in html and "novaOverviewEvents" in html and "novaOverviewSchedule" in html and "novaOpsCenter" in html,
+    "Java imports do not contain escaped newline text": r"\nimport" not in main.split("public class", 1)[0],
+    "privacy audit returns bounded per-app sensitive permission details": "MAX_DETAIL_APPS = 100" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "detailsTruncated" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "grantedPermissions" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
+    "Android PrintManager provides a user-controlled PDF save flow": "PrintManager" in main and "createPrintDocumentAdapter" in main and "printSecurityReport()" in html,
+    "privacy audit UI renders app labels and permission details as text": "privacyAuditApps" in html and "app.permissions" in html and "textContent=String(app.label" in html,
+    "English UI language toggle translates primary screens and restores Persian RTL": "novaLanguageToggle" in html and "novaUiLanguage" in html and "Local Reports Backup & Export" in html and "document.documentElement.dir=locale==='en'?'ltr':'rtl'" in html,
+    "release version is 3.14.1 with version code 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
+    "Gemini proxy retries transient upstream failures with bounded per-attempt deadlines": "MAX_ATTEMPTS = 2" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "[500, 502, 503, 504]" in gemini_worker and "await upstream.text()" in gemini_worker,
+    "Gemini UI timeout leaves time for bounded Worker retries": "setTimeout(()=>controller.abort(),38000)" in html and "مهلت ۳۸ ثانیه‌ای" in html,
+
     "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
     "Wi-Fi security check reports active network security type on Android 12+": "wifiSecurityStatus()" in main and "getCurrentSecurityType()" in main and "wifiSecurityCheck()" in html and "ACCESS_WIFI_STATE" in manifest,
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
@@ -32,7 +45,7 @@ checks = {
     "SMS and incoming-call reports are separated and independently clearable": "smsEventReports" in html and "callEventReports" in html and "clearCommunicationReports('sms_incoming')" in html and "clearCommunicationReports('incoming_call')" in html,
     "communication event clearing preserves unrelated security alerts": "clearCommunicationAlerts(String source)" in main and "!source.equals(item.optString(\"source\"))" in main,
 
-    "bounded periodic installed-app screening is scheduled": "InstalledAppsScanWorker.class" in scheduler and "24, TimeUnit.HOURS" in scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan,
+    "bounded periodic installed-app screening is explicitly user-scheduled": "InstalledAppsScanWorker.class" in scan_scheduler and "hours, TimeUnit.HOURS" in scan_scheduler and "PACKAGES_PER_RUN = 20" in background_scan and "MAX_APKS_PER_PACKAGE = 8" in background_scan and "cancelUniqueWork(\"novashield-installed-apps-scan\")" in scheduler,
     "periodic scan stores findings without claiming clean results": "periodic_static_scan" in background_scan and "knownMalware" in background_scan and "اسکن ناقص" in background_scan,
     "automatic threat refresh is scheduled with network connectivity": "androidx.work:work-runtime" in gradle and "ThreatIntelUpdateScheduler.schedule(this)" in main and "NetworkType.CONNECTED" in scheduler and "12, TimeUnit.HOURS" in scheduler,
     "automatic updater uses encrypted saved credentials and both threat feeds": "AndroidKeyStore" in worker and "novashield_intel_credentials" in worker and "ThreatIntel.refreshMalwareBazaar" in worker and "ThreatIntel.refreshUrlhaus" in worker,
@@ -72,7 +85,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.10.0 with Android 6 minimum and target SDK 36": "versionName '3.10.0'" in gradle and "versionCode 39" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.14.1 with Android 6 minimum and target SDK 36": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
@@ -90,7 +103,7 @@ checks = {
     "package updates trigger another install-time scan": "Intent.ACTION_PACKAGE_REPLACED" in install_receiver and "android.intent.action.PACKAGE_REPLACED" in manifest,
     "install-time scan is asynchronous and finishes its broadcast": "goAsync()" in install_receiver and "pending.finish()" in install_receiver,
     "install-time scan screens split APKs with a hard count limit": "splitSourceDirs" in install_receiver and "MAX_APK_FILES = 16" in install_receiver,
-    "install-time alerts only fire for known or suspicious results while every screening is logged": "if (scanned > 0 && (knownMalware || highestScore >= 20))" in install_receiver and "recordPackageScreening" in install_receiver,
+    "install-time alerts honor known hashes, user deny labels and user allow labels without suppressing known malware": "knownMalware || userDenied || (highestScore >= 20 && !userAllowed)" in install_receiver and "recordPackageScreening" in install_receiver,
     "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
     "native ELF scanning has an independent hard byte budget": "MAX_NATIVE_BYTES = 24 * 1024 * 1024" in scanner and "nativeScannedBytes >= MAX_NATIVE_BYTES" in scanner,
     "native library screening validates ELF headers": "hasValidElfHeader(nativeBytes)" in scanner and "elfClass != 1 && elfClass != 2" in scanner and "machine == 183" in scanner,
@@ -107,10 +120,12 @@ checks = {
     "Dependabot tracks Gradle and GitHub Actions dependencies": 'package-ecosystem: "gradle"' in (root / ".github/dependabot.yml").read_text() and 'package-ecosystem: "github-actions"' in (root / ".github/dependabot.yml").read_text(),
     "Gemini uses current Interactions API with server-side storage disabled": "/v1beta/interactions" in gemini_worker and "store: false" in gemini_worker and 'type === "model_output"' in gemini_worker and "generateContent" not in gemini_worker,
     "Gemini upstream failures return bounded diagnostics with API key redaction": "providerMessage" in gemini_worker and "providerCode" in gemini_worker and 'split(apiKey).join("[redacted]")' in gemini_worker,
-    "Gemini upstream calls have a bounded timeout through response-body reading": "new AbortController()" in gemini_worker and "55000" in gemini_worker and "await upstream.text()" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
+    "Gemini upstream calls have bounded per-attempt timeouts through response-body reading": "new AbortController()" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "await upstream.text()" in gemini_worker and "clearTimeout(timeout)" in gemini_worker,
     "Gemini generation uses a latency-conscious bounded configuration": 'thinking_level: "low"' in gemini_worker and "max_output_tokens: 512" in gemini_worker,
     "Gemini diagnostics are shown in the Android UI": "d.providerMessage" in html and "d.providerCode" in html,
-    "Gemini timeout has an explicit local message-screening fallback": "localMessageRiskReview(text)" in html and "فقط غربالگری محلی است" in html and "مهلت ۶۰ ثانیه‌ای" in html,
+    "Gemini health and end-to-end handlers are async before awaiting fetch": "async function checkGeminiStatus(){" in html and "async function testGeminiEndToEnd(){" in html and "\nfunction checkGeminiStatus(){" not in html and "\nfunction testGeminiEndToEnd(){" not in html,
+    "native module buttons do not receive a second mismatched click-action map": "document.querySelectorAll('.module').forEach((x,i)=>{const actions=" not in html and "Module cards are native buttons" in html,
+    "Gemini timeout has an explicit local message-screening fallback": "localMessageRiskReview(text)" in html and "فقط غربالگری محلی است" in html and "مهلت ۳۸ ثانیه‌ای" in html,
     "caller blocking is opt-in for numbers explicitly added by the user": "reportPhoneNumberAsSpam" in main and '"blocked_numbers"' in main and "isLocallyBlocked(number)" in call_screening and ".setRejectCall(blocked)" in call_screening,
     "caller blocklist has user-facing add and remove controls": "reportCallerNumberAsSpam()" in html and "removeCallerNumberBlock()" in html,
     "caller allowlist is opt-in and stored locally on device": "trustPhoneNumber" in main and '"trusted_numbers"' in main and "isLocallyTrusted(number)" in call_screening,
@@ -147,6 +162,43 @@ checks = {
     "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
     "high-risk install findings ask the user before opening Android uninstall confirmation": "آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟" in html and "بله، درخواست حذف را باز کن" in html and "خیر، فعلاً حذف نکن" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
     "declining guided cleanup leaves the installed app unchanged": "درخواست حذف رد شد؛ هیچ تغییری در برنامه ایجاد نشد." in html,
+    "shared-link screening flags unencrypted HTTP links for review": '"http".equalsIgnoreCase(scheme)' in main and "ارتباط HTTP رمزگذاری‌شده نیست" in main,
+    "shared-link screening flags unusual explicit ports": "port != -1 && port != 80 && port != 443" in main,
+    "shared-link screening detects internationalized and punycode hostnames": "internationalizedHost" in main and "Punycode" in main,
+    "shared-link screening checks excessive subdomains and long hostnames": "labels > 5" in main and "lowerHost.length() > 100" in main,
+    "shared-link screening checks credential-related URL paths and query strings": "lowerTargetFolded" in main and "credential" in main,
+    "shared-link screening recognizes common URL shorteners without resolving them": '"bit.ly"' in main and '"tinyurl.com"' in main and "پیوند کوتاه‌شده است" in main,
+    "shared-link review returns structured signals and never auto-opens review results": 'out.put("signals", new JSONArray(signals))' in main and '"review".equals(assessment.optString("verdict"))' not in main and 'if (!"clear".equals(assessment.optString("verdict")))' in main,
+
+    "local backup exports only the three documented browser-side report stores": "novaLocalReportSnapshot()" in html and "novaInstalledScanReport" in html and "novaFileScanHistory" in html and "novaAudit" in html and "schemaVersion:1" in html,
+    "local backup import enforces schema, size, allowlist and user confirmation": "file.size>2*1024*1024" in html and "allowed=['novaInstalledScanReport','novaFileScanHistory','novaAudit']" in html and "window.confirm(" in html and "importLocalSecurityBackup(event)" in html,
+
+    "operations center provides explicit self-reported posture scoring and disclosure": 'id="novaOpsCenter"' in html and "چک‌لیست خوداظهاری است" in html and "novaOpsScore" in html,
+    "allow and deny package lists validate package identifiers and are explicitly advisory only": "novaOpsSavePackageRules" in html and "novaOpsPackageRules" in html and "نصب، اجرا یا حذف برنامه‌ها را مسدود نمی‌کنند" in html,
+    "daily and weekly reports merge bounded local and native scan events": "novaOpsShowReport(1)" in html and "novaOpsShowReport(7)" in html and "slice(-300)" in html and "getOperationsEvents()" in html and "OpsEventStore.list" in main,
+    "user scan schedule uses persistent WorkManager periodic work and validates a bounded 24-168 hour interval": "enqueueUniquePeriodicWork" in scan_scheduler and "PeriodicWorkRequest" in scan_scheduler and "hours < 24 || hours > 168" in scan_scheduler and "ExistingPeriodicWorkPolicy.UPDATE" in scan_scheduler,
+    "manual scan requests a unique bounded one-time worker": "enqueueUniqueWork" in scan_scheduler and "OneTimeWorkRequest" in scan_scheduler and "InstalledAppsScanWorker.class" in scan_scheduler,
+    "native bridge exposes scheduling, cancellation and schedule status": "scheduleInstalledAppScan(int hours)" in main and "cancelInstalledAppScan()" in main and "getInstalledAppScanSchedule()" in main,
+    "package review rules validate and bound package identifiers": "value.matches" in package_review_rules and "out.size() < 200" in package_review_rules and "rawJson.length() > 24000" in package_review_rules,
+    "allow rules never suppress known malware and deny rules remain advisory": "userAllowed && !userDenied" in background_scan and "known" in background_scan and "userDenylisted" in background_scan and "userDenied" in install_receiver,
+    "operations dashboard synchronizes package labels and WorkManager scheduling with native Android": "setPackageReviewLists(JSON.stringify(rules))" in html and "scheduleInstalledAppScan(hours)" in html and "runInstalledAppScanNow()" in html and "cancelInstalledAppScan()" in html,
+    "scan scheduling disclosure explains Android background execution deferrals": "WorkManager" in html and "Doze" in html and "setInterval(checkSchedule,60000)" not in html,
+    "security report export labels itself as existing local data rather than a fresh scan": "این خروجی اسکن تازه‌ای اجرا نمی‌کند" in html and "downloadLocalSecurityReport()" in html,
+
+    "3.14 alert triage filters stored alerts by advisory severity": "novaSetAlertFilter" in html and "novaCachedSecurityAlerts" in html and "knownMalware===true" in html and "score>=40" in html,
+    "3.14 permission manager opens Android settings from stored privacy audit data": "novaRenderPermissionManager" in html and "novaPrivacyAudit" in html and "openPackageSecuritySettings" in html,
+    "3.14 scan history stores completed app and file scans with bounded retention": "novaRecordScanHistory" in html and "novaScanHistory" in html and "slice(0,30)" in html and "historyRetentionDays" in html,
+    "3.14 network status preserves DNS Guard scope disclosure": "novaRefreshNetworkProtection" in html and "onDnsGuardState" in html and "DoH/DoT" in html,
+    "3.14 local backup includes scan history and user settings with bounded allowlisted restore": "snapshot.schemaVersion=2" in html and "novaAdvancedSettings" in html and "novaScanHistory" in html and "file.size>2*1024*1024" in html and "entries.some(([k,v])=>!allowed.includes(k)" in html,
+    "3.14 advanced settings are local and user-controlled": "novaSaveAdvancedSettings" in html and "showAlertGuidance" in html and "historyRetentionDays" in html,
+    "Android version is 3.14.1 with versionCode 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
+    "Android speech recognition service is visible under package visibility rules": '<action android:name="android.speech.RecognitionService"/>' in manifest,
+    "WebView content is kept below Android system bars": "setDecorFitsSystemWindows(true)" in main and "setDecorFitsSystemWindows(false)" not in main,
+    "active defense panel exposes manual and scheduled installed-app scans": 'id="novaActiveDefensePanel"' in html and "novaDefenseScanNow()" in html and "novaDefenseSchedule()" in html and "runInstalledAppScanNow()" in html and "scheduleInstalledAppScan(24)" in html,
+    "active defense accurately discloses heuristic rather than commercial real-time antivirus coverage": "آنتی‌ویروس بلادرنگِ دارای موتور امضای تجاری نیست" in html and "اسکن دوره‌ای APKها" in html,
+    "Samsung Auto Blocker guidance points to user-controlled Android security settings": "Samsung Auto Blocker / Maximum Restrictions" in html and "تنظیمات امنیت اندروید / سامسونگ" in html and "Settings.ACTION_SECURITY_SETTINGS" in main and "openDeviceSecuritySettings" in main,
+    "risk response does not claim silent force-stop or uninstall": "بی‌صدا متوقف یا حذف نمی‌کند" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
+
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
