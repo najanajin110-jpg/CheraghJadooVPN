@@ -33,7 +33,7 @@ checks = {
     "Android PrintManager provides a user-controlled PDF save flow": "PrintManager" in main and "createPrintDocumentAdapter" in main and "printSecurityReport()" in html,
     "privacy audit UI renders app labels and permission details as text": "privacyAuditApps" in html and "app.permissions" in html and "textContent=String(app.label" in html,
     "English UI language toggle translates primary screens and restores Persian RTL": "novaLanguageToggle" in html and "novaUiLanguage" in html and "Local Reports Backup & Export" in html and "document.documentElement.dir=locale==='en'?'ltr':'rtl'" in html,
-    "release version is 3.14.0 with version code 44": "versionName '3.14.0'" in gradle and "versionCode 44" in gradle,
+    "release version is 3.14.1 with version code 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
     "Gemini proxy retries transient upstream failures with bounded per-attempt deadlines": "MAX_ATTEMPTS = 2" in gemini_worker and "ATTEMPT_TIMEOUT_MS = 14000" in gemini_worker and "[500, 502, 503, 504]" in gemini_worker and "await upstream.text()" in gemini_worker,
     "Gemini UI timeout leaves time for bounded Worker retries": "setTimeout(()=>controller.abort(),38000)" in html and "مهلت ۳۸ ثانیه‌ای" in html,
 
