@@ -297,13 +297,13 @@ function onPrivacyAudit(raw){
   box.appendChild(row);
  });
  if(d.detailsTruncated){const note=document.createElement('div');note.textContent='نمایش جزئیات به سقف '+d.detailsLimit+' برنامه محدود شده است.';box.appendChild(note);}
- window.novaLastPrivacyAudit=d;audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');
+ window.novaLastPrivacyAudit=d;try{localStorage.setItem('novaPrivacyAudit',JSON.stringify(d));}catch(e){}audit('ممیزی حریم خصوصی','گزارش محلی',lines.slice(0,5).join(' | '));msg('ممیزی حریم خصوصی پایان یافت');
 }
 function printSecurityReport(){
  if(!window.NovaNative||typeof NovaNative.printSecurityReport!=='function'){msg('چاپ PDF فقط در نسخه اندروید در دسترس است.');return;}
  const report=$('localBackupStatus'),snapshot=novaLocalReportSnapshot(),lines=['گزارش امنیتی NovaShield 2090','زمان تهیه: '+new Date().toLocaleString('fa-IR'),'','این گزارش بازتاب داده‌های محلی موجود است و اسکن تازه‌ای اجرا نمی‌کند.',''];
  Object.entries(snapshot.reports).forEach(([key,value])=>lines.push('--- '+key+' ---',String(value),''));
- if(window.novaLastPrivacyAudit){const d=window.novaLastPrivacyAudit;lines.push('--- ممیزی مجوزها ---','شاخص مواجهه: '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی: '+d.thirdPartyApps,'دارای مجوز حساس: '+d.appsWithSensitivePermissions);(d.apps||[]).forEach(a=>lines.push(String(a.label||a.packageName),String(a.packageName||''),(a.permissions||[]).join('، ')||'مجوز حساس ندارد'));}
+ const savedPrivacyAudit=window.novaLastPrivacyAudit||(()=>{try{return JSON.parse(localStorage.getItem('novaPrivacyAudit')||'null')}catch(e){return null}})();if(savedPrivacyAudit){const d=savedPrivacyAudit;lines.push('--- ممیزی مجوزها ---','شاخص مواجهه: '+d.exposureIndex+'/100','برنامه‌های غیرسیستمی: '+d.thirdPartyApps,'دارای مجوز حساس: '+d.appsWithSensitivePermissions);(d.apps||[]).forEach(a=>lines.push(String(a.label||a.packageName),String(a.packageName||''),(a.permissions||[]).join('، ')||'مجوز حساس ندارد'));}
  report.textContent=lines.join('\\n');document.body.classList.add('nova-print-report');NovaNative.printSecurityReport();
  setTimeout(()=>document.body.classList.remove('nova-print-report'),1500);
 }
@@ -558,7 +558,7 @@ renderFileScanHistory();let installed=localStorage.getItem("novaInstalledScanRep
 })();
 
 function novaLocalReportSnapshot(){
- const keys=['novaInstalledScanReport','novaFileScanHistory','novaAudit'];
+ const keys=['novaInstalledScanReport','novaFileScanHistory','novaAudit','novaPrivacyAudit'];
  const reports={};
  keys.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)reports[k]=v;});
  return {schema:'novashield-local-reports',schemaVersion:1,createdAt:new Date().toISOString(),reports};
