@@ -38,7 +38,7 @@ jobs:
       - name: Upload debug-signed APK for personal testing
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v3.14.0-debug-signed
+          name: NovaShield2090-v3.14.1-debug-signed
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -87,9 +87,9 @@ jobs:
           grep -Eq 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='com.novashield.guardian2090'"
           mkdir -p dist
-          cp "$APK" dist/NovaShield2090-v3.14.0-TEMPORARY-TEST-SIGNED.apk
+          cp "$APK" dist/NovaShield2090-v3.14.1-TEMPORARY-TEST-SIGNED.apk
           grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" | head -n 1 > dist/SIGNING-CERTIFICATE.txt
-          (cd dist && sha256sum NovaShield2090-v3.14.0-TEMPORARY-TEST-SIGNED.apk > SHA256SUMS.txt)
+          (cd dist && sha256sum NovaShield2090-v3.14.1-TEMPORARY-TEST-SIGNED.apk > SHA256SUMS.txt)
           cat > dist/NOTICE.txt <<'EOF'
           TEMPORARY TEST SIGNATURE ONLY.
           This APK is signed with a one-run CI key that is intentionally discarded.
@@ -100,9 +100,9 @@ jobs:
       - name: Upload temporary test-signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v3.14.0-TEMPORARY-TEST-SIGNED
+          name: NovaShield2090-v3.14.1-TEMPORARY-TEST-SIGNED
           path: |
-            dist/NovaShield2090-v3.14.0-TEMPORARY-TEST-SIGNED.apk
+            dist/NovaShield2090-v3.14.1-TEMPORARY-TEST-SIGNED.apk
             dist/SIGNING-CERTIFICATE.txt
             dist/SHA256SUMS.txt
             dist/NOTICE.txt
@@ -187,23 +187,23 @@ jobs:
           grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
           grep -q "targetSdkVersion:'36'" /tmp/apk-badging.txt
           mkdir -p dist
-          cp "$APK" dist/NovaShield2090-v3.14.0.apk
+          cp "$APK" dist/NovaShield2090-v3.14.1.apk
           cat > dist/INSTALL.txt <<'EOF'
-          NovaShield 2090 v3.14.0
+          NovaShield 2090 v3.14.1
           Package: com.novashield.guardian2090
           Minimum Android: 6.0 (API 23)
           Target Android: 16 (API 36)
           Install only the signed APK. Verify SHA256SUMS.txt before installation.
           EOF
-          (cd dist && sha256sum NovaShield2090-v3.14.0.apk > SHA256SUMS.txt)
-          (cd dist && zip -9 -j ../NovaShield2090-v3.14.0.zip NovaShield2090-v3.14.0.apk INSTALL.txt SHA256SUMS.txt)
+          (cd dist && sha256sum NovaShield2090-v3.14.1.apk > SHA256SUMS.txt)
+          (cd dist && zip -9 -j ../NovaShield2090-v3.14.1.zip NovaShield2090-v3.14.1.apk INSTALL.txt SHA256SUMS.txt)
 
       - name: Upload install files
         uses: actions/upload-artifact@v4
         with:
-          name: NovaShield2090-v3.14.0-signed-install-files
+          name: NovaShield2090-v3.14.1-signed-install-files
           path: |
-            dist/NovaShield2090-v3.14.0.apk
-            NovaShield2090-v3.14.0.zip
+            dist/NovaShield2090-v3.14.1.apk
+            NovaShield2090-v3.14.1.zip
           if-no-files-found: error
           retention-days: 30
