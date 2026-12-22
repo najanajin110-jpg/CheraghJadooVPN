@@ -122,3 +122,11 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - The app's end-to-end test and analysis request timeout is 38 seconds so the Worker can return a structured result before the client gives up.
 - The Worker reads the full upstream response body within each attempt deadline and reports bounded error details without exposing the API key.
 - These changes improve resilience but cannot guarantee availability during Google outages, quota exhaustion, or Cloudflare connectivity failures.
+
+
+## NovaShield 3.13.0 — privacy inventory and printable security report
+
+- Android version bumped to 3.13.0 (versionCode 43).
+- The local privacy audit now lists up to 100 visible non-system apps with granted sensitive permissions and debuggable status. Package labels and package identifiers are shown locally; details beyond the cap are explicitly marked as truncated.
+- Added Android PrintManager integration for the existing local security report. Users can select **Save as PDF** in the Android print dialog. The report reflects already stored local data and does not trigger a new scan.
+- Permission exposure remains an advisory indicator, not a malware verdict. Android package visibility and OEM restrictions may limit the inventory.
