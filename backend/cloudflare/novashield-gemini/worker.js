@@ -97,7 +97,9 @@ export default {
     let upstream;
     let upstreamText = "";
     let lastFailure = null;
+    let attemptsUsed = 0;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      attemptsUsed = attempt;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
       try {
@@ -127,7 +129,7 @@ export default {
       await new Promise(resolve => setTimeout(resolve, 800));
     }
     if (!upstream) {
-      return json({ error: lastFailure || "Gemini service did not respond.", providerStatus: 0, attempts: MAX_ATTEMPTS }, 502);
+      return json({ error: lastFailure || "Gemini service did not respond.", providerStatus: 0, attempts: attemptsUsed }, 502);
     }
 
     if (!upstream.ok) {
