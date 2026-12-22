@@ -630,6 +630,57 @@ function importLocalSecurityBackup(event){
  <div class="actions"><button type="button" class="action primary" onclick="novaRefreshSecurityOverview()">به‌روزرسانی نمای کلی</button><button type="button" class="action" onclick="document.getElementById('novaOpsCenter').scrollIntoView({behavior:'smooth'})">مدیریت و گزارش‌ها</button></div>
  <div class="ops-muted" id="novaOverviewUpdated" aria-live="polite">برای مشاهده خلاصه، به‌روزرسانی را انتخاب کن.</div>
 </section>
+
+<section id="novaFeatureSuite314" class="panel advanced">
+ <div class="title">مرکز ابزارهای امنیتی ۳.۱۴</div>
+ <div class="note">این بخش اطلاعات و تنظیمات محلی موجود را سازمان‌دهی می‌کند؛ نتیجه اسکن تازه یا تضمین امنیت ایجاد نمی‌کند.</div>
+ <div class="ops-grid">
+  <div class="ops-card">
+   <b>مرکز هشدارهای دسته‌بندی‌شده</b>
+   <div class="ops-muted" id="novaAlertSummary">برای دسته‌بندی، هشدارها را بارگذاری کن.</div>
+   <div class="actions">
+    <button class="action" onclick="novaSetAlertFilter('all')">همه</button>
+    <button class="action" onclick="novaSetAlertFilter('high')">زیاد</button>
+    <button class="action" onclick="novaSetAlertFilter('medium')">متوسط</button>
+    <button class="action" onclick="novaSetAlertFilter('low')">اطلاع‌رسانی</button>
+   </div>
+   <div class="ops-muted">سطح‌ها فقط بر اساس امتیاز و فیلدهای ثبت‌شده دسته‌بندی می‌شوند؛ برچسب اطلاع‌رسانی به معنی تأیید سلامت نیست.</div>
+  </div>
+  <div class="ops-card">
+   <b>مدیریت مجوزهای برنامه‌ها</b>
+   <div class="ops-muted">از آخرین ممیزی محلی برای مرور مجوزهای حساس استفاده کن. تغییر مجوز فقط در تنظیمات Android انجام می‌شود.</div>
+   <button class="action primary" onclick="novaRenderPermissionManager()">نمایش برنامه‌ها و مجوزها</button>
+   <div id="novaPermissionManager" class="ops-output">ابتدا ممیزی حریم خصوصی را اجرا کن.</div>
+  </div>
+  <div class="ops-card">
+   <b>تاریخچه و مقایسه اسکن‌ها</b>
+   <div class="ops-muted">خلاصه اسکن‌های تکمیل‌شده روی همین دستگاه ذخیره می‌شود.</div>
+   <button class="action" onclick="novaRenderScanHistory()">به‌روزرسانی تاریخچه</button>
+   <div id="novaScanHistoryView" class="ops-output">هنوز اسکن تکمیل‌شده‌ای ثبت نشده است.</div>
+  </div>
+  <div class="ops-card">
+   <b>گزارش وضعیت محافظت شبکه</b>
+   <div class="ops-muted">نمایش وضعیت اتصال و آخرین وضعیت DNS Guard گزارش‌شده توسط برنامه.</div>
+   <button class="action primary" onclick="novaRefreshNetworkProtection()">به‌روزرسانی وضعیت شبکه</button>
+   <div id="novaNetworkProtectionView" class="ops-output">برای دریافت وضعیت، به‌روزرسانی را انتخاب کن.</div>
+  </div>
+  <div class="ops-card">
+   <b>تنظیمات پیشرفته محلی</b>
+   <label>نگهداری تاریخچه اسکن
+    <select id="novaHistoryRetention" onchange="novaSaveAdvancedSettings()"><option value="30">۳۰ روز</option><option value="90">۹۰ روز</option><option value="0">بدون حذف خودکار</option></select>
+   </label>
+   <label><input id="novaAlertGuidance" type="checkbox" checked onchange="novaSaveAdvancedSettings()"> نمایش راهنمای اقدام کنار هشدارها</label>
+   <div class="ops-muted">این تنظیمات فقط روی نمایش و نگهداری تاریخچه محلی اثر می‌گذارند؛ مجوز Android یا سرویس‌های پس‌زمینه را تغییر نمی‌دهند.</div>
+   <div id="novaAdvancedSettingsStatus" class="ops-output">تنظیمات محلی آماده‌اند.</div>
+  </div>
+  <div class="ops-card">
+   <b>پشتیبان‌گیری تنظیمات و تاریخچه</b>
+   <div class="ops-muted">نسخه پشتیبان گزارش‌ها، تاریخچه اسکن و تنظیمات محلی رابط را نیز شامل می‌شود. کلیدها و داده‌های Android Keystore صادر نمی‌شوند.</div>
+   <button class="action primary" onclick="exportLocalSecurityBackup()">تهیه نسخه پشتیبان کامل‌تر</button>
+   <button class="action" onclick="document.getElementById('localBackupFile').click()">بازیابی نسخه پشتیبان</button>
+  </div>
+ </div>
+</section>
 <style>
 #novaSecurityOverview{margin:12px 0;padding:16px;border-color:#4beaff66}
 .nova-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -856,4 +907,152 @@ document.addEventListener('DOMContentLoaded',novaRefreshSecurityOverview);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+(function(){
+ const $id=id=>document.getElementById(id);
+ const read=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v}catch(e){return fallback}};
+ const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
+ const defaults={historyRetentionDays:90,showAlertGuidance:true};
+ window.novaAdvancedSettings=Object.assign({},defaults,read('novaAdvancedSettings',{}));
+ function pruneHistory(){
+  const days=Number(window.novaAdvancedSettings.historyRetentionDays)||0;
+  let rows=read('novaScanHistory',[]);
+  if(!Array.isArray(rows))rows=[];
+  if(days>0)rows=rows.filter(x=>x&&Number(x.at)>=Date.now()-days*86400000);
+  rows=rows.slice(0,30);write('novaScanHistory',rows);
+ }
+ window.novaSaveAdvancedSettings=function(){
+  const days=Number($id('novaHistoryRetention').value);
+  window.novaAdvancedSettings={historyRetentionDays:[30,90,0].includes(days)?days:90,showAlertGuidance:!!$id('novaAlertGuidance').checked};
+  write('novaAdvancedSettings',window.novaAdvancedSettings);pruneHistory();
+  $id('novaAdvancedSettingsStatus').textContent='تنظیمات محلی ذخیره شد؛ مدت نگهداری: '+(days===0?'بدون حذف خودکار':days+' روز')+'.';
+  novaRenderScanHistory();
+ };
+ window.novaRecordScanHistory=function(source,report){
+  const value=String(report==null?'':report);
+  const match=value.match(/(?:یافته(?:‌ها)?|findings?|threats?)\D{0,16}(\d{1,5})/i);
+  const rows=read('novaScanHistory',[]);
+  const item={at:Date.now(),source:String(source).slice(0,40),summary:value.replace(/\s+/g,' ').slice(0,220),findingCount:match?Number(match[1]):null};
+  rows.unshift(item);write('novaScanHistory',rows.slice(0,30));pruneHistory();novaRenderScanHistory();
+ };
+ window.novaRenderScanHistory=function(){
+  const box=$id('novaScanHistoryView');if(!box)return;
+  const rows=read('novaScanHistory',[]);box.textContent='';
+  if(!Array.isArray(rows)||!rows.length){box.textContent='هنوز اسکن تکمیل‌شده‌ای ثبت نشده است.';return;}
+  const recent=rows.slice(0,10);
+  recent.forEach((item,index)=>{
+   const row=document.createElement('div');row.style.cssText='padding:7px 0;border-bottom:1px solid #31598766';
+   row.textContent=new Date(item.at).toLocaleString('fa-IR')+' • '+item.source+' • '+(item.findingCount===null?'تعداد یافته در متن گزارش مشخص نبود':item.findingCount+' یافته ثبت‌شده')+'\n'+(item.summary||'');
+   box.appendChild(row);
+  });
+  if(rows.length>1){
+   const compare=document.createElement('div');compare.style.cssText='margin-top:8px;color:#8eeeff';
+   const a=rows[0],b=rows[1];
+   compare.textContent='مقایسه دو ثبت اخیر: '+(a.findingCount!==null&&b.findingCount!==null?'تغییر تعداد یافته‌های گزارش‌شده: '+(a.findingCount-b.findingCount>0?'+':'')+(a.findingCount-b.findingCount):'گزارش‌ها متن‌محورند؛ مقایسه عددی قابل اتکا در دسترس نیست.');
+   box.appendChild(compare);
+  }
+ };
+ window.novaRenderPermissionManager=function(){
+  const box=$id('novaPermissionManager');if(!box)return;box.textContent='';
+  const audit=read('novaPrivacyAudit',null),apps=audit&&Array.isArray(audit.apps)?audit.apps:[];
+  if(!apps.length){box.textContent='جزئیات ممیزی موجود نیست؛ ابتدا ممیزی حریم خصوصی را اجرا کن.';return;}
+  apps.slice(0,100).forEach(app=>{
+   const row=document.createElement('div');row.style.cssText='padding:8px 0;border-bottom:1px solid #31598766';
+   const title=document.createElement('b');title.textContent=String(app.label||app.packageName||'برنامه');
+   const perms=document.createElement('div');perms.textContent=(Array.isArray(app.permissions)?app.permissions:[]).join('، ')||'مجوز حساس ثبت نشده';
+   row.append(title,perms);
+   if(app.debuggable){const debug=document.createElement('div');debug.textContent='دارای پرچم Debuggable؛ نیازمند بررسی';row.appendChild(debug);}
+   if(/^[A-Za-z0-9_.]+$/.test(String(app.packageName||''))&&window.NovaNative&&typeof NovaNative.openPackageSecuritySettings==='function'){
+    const btn=document.createElement('button');btn.className='action';btn.textContent='بازکردن تنظیمات Android';
+    btn.onclick=()=>NovaNative.openPackageSecuritySettings(String(app.packageName));row.appendChild(btn);
+   }
+   box.appendChild(row);
+  });
+  if(audit.detailsTruncated){const note=document.createElement('div');note.textContent='فهرست به سقف '+audit.detailsLimit+' برنامه محدود شده است.';box.appendChild(note);}
+ };
+ window.novaSetAlertFilter=function(level){
+  window.novaCurrentAlertFilter=['all','high','medium','low'].includes(level)?level:'all';
+  const items=window.novaCachedSecurityAlerts||[];
+  const classify=item=>{
+   const score=Number(item&&item.score||0);
+   if(item&&item.knownMalware===true||score>=40)return 'high';
+   if(item&&item.incomplete===true||score>=20)return 'medium';
+   return 'low';
+  };
+  const filtered=window.novaCurrentAlertFilter==='all'?items:items.filter(x=>classify(x)===window.novaCurrentAlertFilter);
+  const summary=$id('novaAlertSummary');
+  if(summary)summary.textContent='همه: '+items.length+' • زیاد: '+items.filter(x=>classify(x)==='high').length+' • متوسط: '+items.filter(x=>classify(x)==='medium').length+' • اطلاع‌رسانی: '+items.filter(x=>classify(x)==='low').length+' • نمایش: '+window.novaCurrentAlertFilter;
+  if(typeof window.novaBaseSecurityAlertRenderer==='function')window.novaBaseSecurityAlertRenderer(JSON.stringify(filtered));
+  const list=$id('securityAlertList');
+  if(list&&window.novaAdvancedSettings.showAlertGuidance){
+   const guide=document.createElement('div');guide.className='note';guide.textContent='راهنما: جزئیات و منبع هر هشدار را بررسی کن. برای برنامه‌ها فقط تنظیمات Android را باز کن؛ هیچ حذف یا مسدودسازی خودکاری انجام نمی‌شود. سطح‌ها تخمینی‌اند.';
+   list.insertBefore(guide,list.firstChild);
+  }
+ };
+ window.novaRefreshNetworkProtection=function(){
+  if(typeof window.networkCheck==='function')window.networkCheck();
+  const network=$id('networkResult'),dns=$id('dnsStatus'),box=$id('novaNetworkProtectionView');
+  box.textContent='اتصال: '+(network?network.textContent:'وضعیت هنوز دریافت نشده')+'\nDNS Guard: '+(dns?dns.textContent:'وضعیت هنوز دریافت نشده')+'\nمحدوده DNS Guard به DNS روی پورت ۵۳ محدود است و HTTPS/DoH/DoT را فیلتر نمی‌کند.';
+ };
+ const baseAlerts=window.onSecurityAlertsLoaded;
+ window.novaBaseSecurityAlertRenderer=baseAlerts;
+ window.onSecurityAlertsLoaded=function(raw){
+  let items=[];try{items=typeof raw==='string'?JSON.parse(raw):raw}catch(e){}
+  window.novaCachedSecurityAlerts=Array.isArray(items)?items:[];
+  window.novaSetAlertFilter(window.novaCurrentAlertFilter||'all');
+  if(typeof window.renderCommunicationReports==='function')window.renderCommunicationReports(window.novaCachedSecurityAlerts);
+ };
+ const baseScan=window.onInstalledThreatScan;
+ window.onInstalledThreatScan=function(report){
+  if(typeof baseScan==='function')baseScan(report);
+  window.novaRecordScanHistory('اسکن برنامه‌ها',report);
+ };
+ const baseFile=window.onFileInspection;
+ window.onFileInspection=function(report){
+  if(typeof baseFile==='function')baseFile(report);
+  window.novaRecordScanHistory('بررسی فایل',report);
+ };
+ const baseDns=window.onDnsGuardState;
+ window.onDnsGuardState=function(on,detail){
+  if(typeof baseDns==='function')baseDns(on,detail);
+  const box=$id('novaNetworkProtectionView');
+  if(box)box.textContent='DNS Guard: '+(on?'فعال':'غیرفعال')+'\n'+String(detail||'')+'\nتوجه: این محافظ فقط DNS روی پورت ۵۳ را پوشش می‌دهد.';
+ };
+ const oldSnapshot=window.novaLocalReportSnapshot;
+ window.novaLocalReportSnapshot=function(){
+  const snapshot=oldSnapshot();
+  ['novaScanHistory','novaAdvancedSettings'].forEach(key=>{const value=localStorage.getItem(key);if(value!==null)snapshot.reports[key]=value;});
+  snapshot.schemaVersion=2;return snapshot;
+ };
+ const oldImport=window.importLocalSecurityBackup;
+ window.importLocalSecurityBackup=function(event){
+  const file=event&&event.target&&event.target.files&&event.target.files[0];if(!file)return;
+  const status=$id('localBackupStatus');
+  if(file.size>2*1024*1024){status.textContent='فایل بیش از سقف ۲ مگابایت است.';event.target.value='';return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+   try{
+    const data=JSON.parse(String(reader.result||''));
+    const allowed=['novaInstalledScanReport','novaFileScanHistory','novaAudit','novaPrivacyAudit','novaScanHistory','novaAdvancedSettings'];
+    if(!data||data.schema!=='novashield-local-reports'||![1,2].includes(data.schemaVersion)||!data.reports||typeof data.reports!=='object'||Array.isArray(data.reports))throw new Error('ساختار نسخه پشتیبان معتبر نیست.');
+    const entries=Object.entries(data.reports);
+    if(!entries.length||entries.length>allowed.length||entries.some(([k,v])=>!allowed.includes(k)||typeof v!=='string'||v.length>700000))throw new Error('محتوای نسخه پشتیبان خارج از محدوده مجاز است.');
+    if(!window.confirm('گزارش‌ها، تاریخچه اسکن و تنظیمات محلی موجود جایگزین می‌شوند. ادامه می‌دهی؟')){status.textContent='بازیابی لغو شد؛ داده‌ای تغییر نکرد.';return;}
+    entries.forEach(([k,v])=>localStorage.setItem(k,v));
+    status.textContent='بازیابی گزارش‌ها، تاریخچه و تنظیمات محلی انجام شد. تعداد بخش‌ها: '+entries.length+'.';
+    novaRenderScanHistory();novaRenderPermissionManager();novaSaveAdvancedSettings();
+   }catch(e){status.textContent='بازیابی انجام نشد: '+String(e.message||e);}
+   finally{event.target.value='';}
+  };
+  reader.onerror=()=>{status.textContent='خواندن فایل ناموفق بود.';event.target.value='';};
+  reader.readAsText(file);
+ };
+ document.addEventListener('DOMContentLoaded',()=>{
+  const retention=$id('novaHistoryRetention'),guidance=$id('novaAlertGuidance');
+  if(retention)retention.value=String(window.novaAdvancedSettings.historyRetentionDays);
+  if(guidance)guidance.checked=window.novaAdvancedSettings.showAlertGuidance!==false;
+  pruneHistory();novaRenderScanHistory();novaRenderPermissionManager();
+ });
+})();
+
 </script></body></html>
