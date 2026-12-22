@@ -332,6 +332,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void cancelInstalledAppScan() {
             InstalledAppsScanScheduler.cancel(MainActivity.this);
         }
+        @JavascriptInterface public String getInstalledAppScanSchedule() {
+            android.content.SharedPreferences p = getSharedPreferences("novashield_scan_schedule", MODE_PRIVATE);
+            JSONObject out = new JSONObject();
+            try {
+                out.put("enabled", p.getBoolean("enabled", false));
+                out.put("hours", p.getInt("hours", 24));
+                out.put("lastRun", getSharedPreferences("novashield_background_scan", MODE_PRIVATE).getLong("last_run", 0L));
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
         @JavascriptInterface public void runInstalledAppScanNow() {
             InstalledAppsScanScheduler.runNow(MainActivity.this);
         }
