@@ -368,7 +368,7 @@ function inspectUrl(raw){
 }
 function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:\n• '+a.flags.join('\n• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='\nسطح غربالگری: '+a.level+'\nاین تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
 const NOVASHIELD_GEMINI_ENDPOINT="https://novashield-gemini-api.shieldguard-app.workers.dev";
-async async function checkGeminiStatus(){
+async function checkGeminiStatus(){
  const el=document.getElementById('geminiStatus');
  el.textContent='در حال بررسی سرویس هوش مصنوعی…';
  try{
@@ -378,7 +378,7 @@ async async function checkGeminiStatus(){
   el.textContent=d.configured?'سرویس Gemini آماده است · مدل: '+(d.model||'Gemini Flash'):'Worker آنلاین است، اما کلید GEMINI_API_KEY هنوز در تنظیمات امن Cloudflare ثبت نشده است.';
  }catch(e){el.textContent='اتصال به سرویس Gemini برقرار نشد. پس از انتشار Worker و تنظیم کلید API دوباره بررسی کن. تحلیل محلی NovaShield همچنان فعال است.';}
 }
-async async function testGeminiEndToEnd(){
+async function testGeminiEndToEnd(){
  const status=document.getElementById('geminiStatus'),out=document.getElementById('geminiResult'),button=document.getElementById('geminiTestButton');
  button.disabled=true;status.textContent='در حال ارسال درخواست آزمایشی به Gemini…';out.style.display='block';out.textContent='در انتظار پاسخ واقعی مدل…';
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),38000);
