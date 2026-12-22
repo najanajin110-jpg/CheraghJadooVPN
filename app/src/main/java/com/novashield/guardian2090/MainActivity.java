@@ -1,6 +1,6 @@
 package com.novashield.guardian2090;
 
-import android.app.Activity;
+import android.app.Activity;\nimport android.print.PrintManager;\nimport android.print.PrintAttributes;
 import android.os.Build;
 import android.content.pm.PackageManager;
 import android.content.Intent;
@@ -381,6 +381,23 @@ public class MainActivity extends Activity {
             return getSharedPreferences("novashield_alerts", MODE_PRIVATE).getString("items", "[]");
         }
         @JavascriptInterface public String getSecurityAlerts() { return getSecurityAlertsJson(); }
+
+        @JavascriptInterface public void printSecurityReport() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                try {
+                    webView.evaluateJavascript("document.body.classList.add('nova-print-report')", value -> {
+                        try {
+                            PrintManager manager=(PrintManager)getSystemService(PRINT_SERVICE);
+                            if(manager==null){sendJs("msg('سرویس چاپ اندروید در دسترس نیست.');");return;}
+                            PrintAttributes attributes=new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build();
+                            manager.print("NovaShield-Security-Report",webView.createPrintDocumentAdapter("NovaShield-Security-Report"),attributes);
+                        } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
+                        finally{webView.evaluateJavascript("document.body.classList.remove('nova-print-report')",null);}
+                    });
+                } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
+            });
+        }
 
         @JavascriptInterface public void runPrivacyAudit() {
             executor.execute(() -> {
