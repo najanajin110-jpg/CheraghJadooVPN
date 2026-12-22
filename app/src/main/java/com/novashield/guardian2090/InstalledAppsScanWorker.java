@@ -45,7 +45,10 @@ public final class InstalledAppsScanWorker extends Worker {
                 }
             }
             Collections.sort(candidates, (a, b) -> a.packageName.compareTo(b.packageName));
-            if (candidates.isEmpty()) return Result.success();
+            if (candidates.isEmpty()) {
+                OpsEventStore.record(context, "installed_scan_completed", "no eligible third-party packages");
+                return Result.success();
+            }
 
             SharedPreferences state = context.getSharedPreferences(STATE, Context.MODE_PRIVATE);
             int start = Math.floorMod(state.getInt("cursor", 0), candidates.size());
@@ -63,6 +66,7 @@ public final class InstalledAppsScanWorker extends Worker {
             state.edit().putInt("cursor", (start + count) % candidates.size())
                     .putLong("last_run", System.currentTimeMillis())
                     .putInt("last_scanned_packages", scannedPackages).apply();
+            OpsEventStore.record(context, "installed_scan_completed", "scanned=" + scannedPackages + ", batch=" + count);
             return Result.success();
         } catch (Exception e) {
             return Result.retry();
@@ -123,6 +127,7 @@ public final class InstalledAppsScanWorker extends Worker {
                 : userDenied && highestScore < 20 ? "این بسته در فهرست سیاه محلی که کاربر تعریف کرده قرار دارد؛ این برچسب به‌تنهایی اثبات بدافزار نیست."
                 : "قواعد غربالگری ایستا نشانه‌هایی برای بررسی بیشتر پیدا کردند.");
         saveAlert(context, alert);
+        OpsEventStore.record(context, known ? "known_malware_match" : userDenied && highestScore < 20 ? "user_denylist_match" : "heuristic_scan_finding", info.packageName + ", score=" + highestScore);
     }
 
     private static boolean contains(JSONArray array, String value) {
