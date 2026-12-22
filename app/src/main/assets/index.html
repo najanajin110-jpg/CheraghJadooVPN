@@ -368,7 +368,7 @@ function inspectUrl(raw){
 }
 function linkCheck(){let u=prompt('پیوند را وارد کن:');if(!u)return;let a=inspectUrl(u);let out=a.flags.length?'موارد نیازمند بررسی:\n• '+a.flags.join('\n• '):'نشانه آشکار مشکوکی با قواعد محلی پیدا نشد.';out+='\nسطح غربالگری: '+a.level+'\nاین تحلیل آفلاین و ابتکاری است؛ اعتبار دامنه یا بدافزار را تأیید نمی‌کند. لینک ناشناس را باز نکن.';document.getElementById('scanResult').textContent=out;audit('پیوند',a.level,u)}
 const NOVASHIELD_GEMINI_ENDPOINT="https://novashield-gemini-api.shieldguard-app.workers.dev";
-async function checkGeminiStatus(){
+async async function checkGeminiStatus(){
  const el=document.getElementById('geminiStatus');
  el.textContent='در حال بررسی سرویس هوش مصنوعی…';
  try{
@@ -378,7 +378,7 @@ async function checkGeminiStatus(){
   el.textContent=d.configured?'سرویس Gemini آماده است · مدل: '+(d.model||'Gemini Flash'):'Worker آنلاین است، اما کلید GEMINI_API_KEY هنوز در تنظیمات امن Cloudflare ثبت نشده است.';
  }catch(e){el.textContent='اتصال به سرویس Gemini برقرار نشد. پس از انتشار Worker و تنظیم کلید API دوباره بررسی کن. تحلیل محلی NovaShield همچنان فعال است.';}
 }
-async function testGeminiEndToEnd(){
+async async function testGeminiEndToEnd(){
  const status=document.getElementById('geminiStatus'),out=document.getElementById('geminiResult'),button=document.getElementById('geminiTestButton');
  button.disabled=true;status.textContent='در حال ارسال درخواست آزمایشی به Gemini…';out.style.display='block';out.textContent='در انتظار پاسخ واقعی مدل…';
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),38000);
@@ -437,7 +437,7 @@ function cloakText(){
  msg('پوشاندن متن در همین دستگاه انجام شد');
 }
 
-document.querySelectorAll('.module').forEach((x,i)=>{const actions=[inspectFile,behaviorCheck,linkCheck,openSettings,vaultLoad,clearCache,runPrivacyAudit];x.setAttribute('role','button');x.setAttribute('tabindex','0');x.addEventListener('click',actions[i]);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actions[i]();}})});
+// Module cards are native buttons; their inline actions already handle click and keyboard activation.
 function onNativeStatus(s){result(s)}
 window.addEventListener("pageshow",()=>{refreshPermissions();refreshDnsBlocklist();loadAudit();checkGeminiStatus();});
 function loadAudit(){let items=[];try{items=JSON.parse(localStorage.getItem("novaAudit")||"[]")}catch(e){}let el=document.getElementById("auditLog");if(el)el.textContent=items.length?items.map(x=>x.at+" | "+x.kind+" | "+x.level+" | "+x.detail).join("\\n"):"هنوز رویدادی ثبت نشده است."; }
