@@ -3,7 +3,7 @@ name: NovaShield 2090 Release
 
 on:
   push:
-    branches: [ "main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0", "target-sdk-34-3.3.0", "professional-hybrid-3.4.0", "cinematic-voice-command-3.5.0", "a22-5g-compat-scan-fix-3.5.1", "security-audit-hardening-3.6.0", "android16-api36-compat-3.7.0", "malware-engine-hardening-3.8.0", "security-monitor-quarantine-3.9.0", "voice-security-suite-3.10.0", "link-risk-hardening-3.12.0" ]
+    branches: [ "main", "security-hardening-2.8.0", "antivirus-hardening-3.0.0", "antivirus-hardening-3.1.0", "antivirus-hardening-3.2.0", "target-sdk-34-3.3.0", "professional-hybrid-3.4.0", "cinematic-voice-command-3.5.0", "a22-5g-compat-scan-fix-3.5.1", "security-audit-hardening-3.6.0", "android16-api36-compat-3.7.0", "malware-engine-hardening-3.8.0", "security-monitor-quarantine-3.9.0", "voice-security-suite-3.10.0", "link-risk-hardening-3.11.0" ]
   pull_request:
     branches: [ "main", "security-hardening-2.8.0", "security-monitor-quarantine-3.9.0", "voice-security-suite-3.10.0" ]
   workflow_dispatch:
