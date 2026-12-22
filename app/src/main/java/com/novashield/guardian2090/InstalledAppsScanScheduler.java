@@ -24,11 +24,14 @@ public final class InstalledAppsScanScheduler {
                 UNIQUE_PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request);
         context.getSharedPreferences("novashield_scan_schedule", Context.MODE_PRIVATE)
                 .edit().putBoolean("enabled", true).putInt("hours", hours).apply();
+        OpsEventStore.record(context, "scan_schedule_enabled", hours + "h");
         return true;
     }
 
     public static void cancel(Context context) {
         WorkManager.getInstance(context.getApplicationContext()).cancelUniqueWork(UNIQUE_PERIODIC);
+        WorkManager.getInstance(context.getApplicationContext()).cancelUniqueWork("novashield-installed-apps-scan");
+        OpsEventStore.record(context, "scan_schedule_disabled", "user");
         context.getSharedPreferences("novashield_scan_schedule", Context.MODE_PRIVATE)
                 .edit().putBoolean("enabled", false).apply();
     }
@@ -37,5 +40,6 @@ public final class InstalledAppsScanScheduler {
         OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(InstalledAppsScanWorker.class).build();
         WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
                 UNIQUE_MANUAL, ExistingWorkPolicy.KEEP, request);
+        OpsEventStore.record(context, "manual_scan_requested", "WorkManager one-time bounded batch");
     }
 }
