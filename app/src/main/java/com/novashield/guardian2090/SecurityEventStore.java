@@ -16,6 +16,39 @@ public final class SecurityEventStore {
     private static final String CHANNEL = "novashield_communications";
     private SecurityEventStore() {}
 
+
+    /** Stores a bounded install/update screening event with package metadata only. */
+    public static void recordPackageScreening(Context context, String packageName, String appName,
+            String action, int score, boolean knownMalware, boolean incomplete,
+            int scannedFiles, java.util.List<String> findings) {
+        long now = System.currentTimeMillis();
+        try {
+            android.content.SharedPreferences prefs = context.getSharedPreferences("novashield_alerts", Context.MODE_PRIVATE);
+            JSONArray old = new JSONArray(prefs.getString("items", "[]"));
+            JSONArray next = new JSONArray();
+            JSONObject item = new JSONObject();
+            item.put("id", now);
+            item.put("source", "package_install_screening");
+            item.put("package", packageName == null ? "" : packageName);
+            item.put("app", appName == null ? packageName : appName);
+            item.put("title", "غربالگری " + action + " برنامه");
+            item.put("reasons", knownMalware ? "هش SHA-256 با نمونه ثبت‌شده در فهرست تهدید تطبیق دارد." : (score >= 20 ? "چند نشانه ایستای مشکوک شناسایی شد." : "در قواعد بررسی‌شده نشانه پرامتیازی ثبت نشد."));
+            item.put("score", score);
+            item.put("level", knownMalware ? "malicious" : score >= 20 || incomplete ? "review" : "info");
+            item.put("knownMalware", knownMalware);
+            item.put("incomplete", incomplete);
+            item.put("scannedFiles", scannedFiles);
+            item.put("findings", new JSONArray(findings == null ? java.util.Collections.emptyList() : findings));
+            item.put("time", now);
+            next.put(item);
+            for (int i = 0; i < old.length() && next.length() < 50; i++) {
+                JSONObject previous = old.optJSONObject(i);
+                if (previous != null) next.put(previous);
+            }
+            prefs.edit().putString("items", next.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
     public static void record(Context context, String source, String title, String detail,
                               String level, boolean notify) {
         long now = System.currentTimeMillis();

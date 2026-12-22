@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.net.*;
 import android.os.*;
+import android.provider.Settings;
 import android.content.pm.ServiceInfo;
 import java.util.concurrent.Executor;
 
@@ -41,6 +42,7 @@ public final class MonitorService extends Service {
         powerManager = (PowerManager)getSystemService(POWER_SERVICE);
         if (connectivity == null) { stopSelf(startId); return START_NOT_STICKY; }
         updateNetworkState();
+        recordDevicePosture();
         callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network n) { updateNetworkState(); }
             @Override public void onLost(Network n) { updateNetworkState(); }
@@ -109,7 +111,42 @@ public final class MonitorService extends Service {
         catch (RuntimeException ignored) {}
     }
 
-    /** Records only device-level connectivity/thermal state changes; no traffic, app content or identifiers. */
+    /** Checks a small set of user-visible device hardening signals; it does not inspect other apps or private data. */
+    private void recordDevicePosture() {
+        java.util.List<String> findings = new java.util.ArrayList<>();
+        try {
+            if (Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1)
+                findings.add("اشکال‌زدایی USB فعال است؛ اگر به آن نیاز نداری، آن را خاموش کن.");
+            if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1)
+                findings.add("گزینه‌های توسعه‌دهنده فعال هستند؛ تنظیمات آن‌ها را بازبینی کن.");
+        } catch (RuntimeException ignored) { }
+        if (Build.TAGS != null && Build.TAGS.contains("test-keys"))
+            findings.add("ساخت سیستم از کلیدهای آزمایشی استفاده می‌کند؛ این مورد به‌تنهایی نشانه بدافزار نیست.");
+        String patch = Build.VERSION.SECURITY_PATCH;
+        if (patch != null && !patch.isEmpty()) {
+            try {
+                java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                format.setLenient(false);
+                java.util.Date patchDate = format.parse(patch);
+                java.util.Calendar threshold = java.util.Calendar.getInstance();
+                threshold.add(java.util.Calendar.MONTH, -18);
+                if (patchDate != null && patchDate.before(threshold.getTime()))
+                    findings.add("تاریخ وصله امنیتی Android بیش از ۱۸ ماه قدیمی است؛ به‌روزرسانی سیستم را بررسی کن.");
+            } catch (java.text.ParseException ignored) { }
+        }
+        String detail = findings.isEmpty()
+                ? "در سیگنال‌های محدود بررسی‌شده مورد پرخطری پیدا نشد؛ این بررسی جامع نیست."
+                : android.text.TextUtils.join("\n", findings);
+        String signature = detail;
+        android.content.SharedPreferences state = getSharedPreferences("novashield_posture", MODE_PRIVATE);
+        long last = state.getLong("last_time", 0L);
+        if (signature.equals(state.getString("last_signature", ""))
+                && System.currentTimeMillis() - last < 24L * 60L * 60L * 1000L) return;
+        state.edit().putString("last_signature", signature).putLong("last_time", System.currentTimeMillis()).apply();
+        recordLocalMonitorEvent("monitor_posture", "بازبینی وضعیت امنیتی دستگاه", detail);
+    }
+
+    /** Records only device-level connectivity/thermal/posture signals; no traffic, app content or identifiers. */
     private void recordLocalMonitorEvent(String source, String title, String detail) {
         try {
             android.content.SharedPreferences prefs = getSharedPreferences("novashield_alerts", MODE_PRIVATE);
@@ -123,8 +160,8 @@ public final class MonitorService extends Service {
             item.put("app", "پایش دستگاه");
             item.put("title", title);
             item.put("reasons", detail);
-            item.put("level", "info");
-            item.put("score", 0);
+            item.put("level", "monitor_posture".equals(source) && !detail.contains("مورد پرخطری پیدا نشد") ? "review" : "info");
+            item.put("score", "monitor_posture".equals(source) && !detail.contains("مورد پرخطری پیدا نشد") ? 25 : 0);
             item.put("time", now);
             next.put(item);
             for (int i = 0; i < old.length() && next.length() < 50; i++) {

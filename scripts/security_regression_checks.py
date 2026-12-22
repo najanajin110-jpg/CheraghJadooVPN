@@ -24,6 +24,8 @@ event_store = (root / "app/src/main/java/com/novashield/guardian2090/SecurityEve
 monitor_service = (root / "app/src/main/java/com/novashield/guardian2090/MonitorService.java").read_text()
 
 checks = {
+    "expanded Persian voice router supports device, DNS, quarantine, threat refresh and reports": "expanded, one-shot Persian voice command router" in html and "نمایش آخرین گزارش اسکن" in html and "فعال‌سازی محافظ DNS" in html and "نمایش قرنطینه" in html,
+    "Wi-Fi security check reports active network security type on Android 12+": "wifiSecurityStatus()" in main and "getCurrentSecurityType()" in main and "wifiSecurityCheck()" in html and "ACCESS_WIFI_STATE" in manifest,
     "local health/network/privacy audit history has a dedicated clear control": "clearAuditLog()" in html and "localStorage.removeItem('novaAudit')" in html,
     "APK file scan history is stored locally and can be cleared independently": "novaFileScanHistory" in html and "clearFileScanReports()" in html,
     "installed-app scan report can be cleared independently": "clearInstalledScanReport()" in html and "novaInstalledScanReport" in html,
@@ -44,7 +46,7 @@ checks = {
     "clean link status does not claim guaranteed safety": "این نتیجه تضمین سلامت سایت نیست" in main and "تهدید شناخته‌شده پیدا نشد" in (root / "app/src/main/assets/index.html").read_text(),
     "external link opening requires an explicit user button": "بازکردن با تأیید من" in (root / "app/src/main/assets/index.html").read_text() and "NovaNative.openApprovedLink(value)" in (root / "app/src/main/assets/index.html").read_text(),
     "permission onboarding explains notification preview scope and Android-controlled consent": "پیش‌نمایش اعلان‌های برنامه‌های دیگر" in (root / "app/src/main/assets/index.html").read_text() and "فعال‌سازی بررسی اعلان پیام‌رسان‌ها" in (root / "app/src/main/assets/index.html").read_text() and "ACTION_NOTIFICATION_LISTENER_SETTINGS" in main,
-    "permission onboarding avoids unnecessary contacts, microphone, camera, and location access": "به مخاطبین، میکروفون، دوربین یا موقعیت مکانی نیاز ندارد" in (root / "app/src/main/assets/index.html").read_text() and "android.permission.READ_CONTACTS" not in manifest and "android.permission.READ_SMS" not in manifest,
+    "permission onboarding accurately documents user-initiated microphone access and avoids unrelated sensitive permissions": "فقط وقتی خودت دکمه میکروفون را لمس می‌کنی" in html and "همیشه‌شنوا نیست" in html and "android.permission.RECORD_AUDIO" in manifest and "startVoiceRecognition()" in main and "requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION_REQUEST)" in main and "android.permission.READ_CONTACTS" not in manifest and "android.permission.READ_SMS" not in manifest,
     "notification alerts are persisted for review": 'novashield_alerts' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "getSecurityAlerts" in main,
     "notification alerts open the review screen directly": "open_security_alerts" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "onSecurityAlertFocus" in (root / "app/src/main/assets/index.html").read_text(),
     "notification links receive local threat-feed verdicts": '"linkVerdict"' in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text() and "ThreatIntel.getThreatDomains(this)" in (root / "app/src/main/java/com/novashield/guardian2090/ThreatNotificationListener.java").read_text(),
@@ -70,7 +72,7 @@ checks = {
     "direct exact hash lookups have an independent expiry timestamp": 'putLong("lookup_time_" + normalizedHash, System.currentTimeMillis())' in intel and 'isFresh(prefs.getLong("lookup_time_" + normalizedHash, 0L), HASH_FEED_MAX_AGE_MS)' in intel,
     "threat feed snapshot is bounded by upstream batch and response limits": "selector=100" in intel and "2 * 1024 * 1024" in intel,
     "cleartext network traffic is disabled": 'android:usesCleartextTraffic="false"' in manifest,
-    "release version is 3.9.0 with Android 6 minimum and target SDK 36": "versionName '3.9.0'" in gradle and "versionCode 38" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
+    "release version is 3.10.0 with Android 6 minimum and target SDK 36": "versionName '3.10.0'" in gradle and "versionCode 39" in gradle and "minSdk 23" in gradle and "targetSdk 36" in gradle,
     "privacy audit reports granted sensitive permissions without storing message content": "runPrivacyAudit" in main and "PrivacyAudit.inspect" in main and "مجوزهای حساس" in (root / "app/src/main/assets/index.html").read_text(),
     "privacy audit is bounded to visible third-party package metadata": "GET_PERMISSIONS" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text() and "FLAG_SYSTEM" in (root / "app/src/main/java/com/novashield/guardian2090/PrivacyAudit.java").read_text(),
     "monitor service declares user-visible specialUse foreground monitoring": "FOREGROUND_SERVICE_SPECIAL_USE" in manifest and "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in manifest,
@@ -88,7 +90,7 @@ checks = {
     "package updates trigger another install-time scan": "Intent.ACTION_PACKAGE_REPLACED" in install_receiver and "android.intent.action.PACKAGE_REPLACED" in manifest,
     "install-time scan is asynchronous and finishes its broadcast": "goAsync()" in install_receiver and "pending.finish()" in install_receiver,
     "install-time scan screens split APKs with a hard count limit": "splitSourceDirs" in install_receiver and "MAX_APK_FILES = 16" in install_receiver,
-    "install-time alerts only fire for known or suspicious results": "if (scanned == 0 || (!knownMalware && highestScore < 20)) return;" in install_receiver,
+    "install-time alerts only fire for known or suspicious results while every screening is logged": "if (scanned > 0 && (knownMalware || highestScore >= 20))" in install_receiver and "recordPackageScreening" in install_receiver,
     "DEX budget exhaustion marks scan incomplete": "scannedBytes >= MAX_DEX_BYTES" in scanner,
     "native ELF scanning has an independent hard byte budget": "MAX_NATIVE_BYTES = 24 * 1024 * 1024" in scanner and "nativeScannedBytes >= MAX_NATIVE_BYTES" in scanner,
     "native library screening validates ELF headers": "hasValidElfHeader(nativeBytes)" in scanner and "elfClass != 1 && elfClass != 2" in scanner and "machine == 183" in scanner,
@@ -139,7 +141,12 @@ checks = {
     "foreground monitor records only local network and thermal state changes": "recordLocalMonitorEvent" in monitor_service and '"monitor_network"' in monitor_service and '"monitor_thermal"' in monitor_service,
     "device monitor event records contain no app traffic or message content": "پایش دستگاه" in monitor_service and "networkState" in monitor_service and "thermalState" in monitor_service and "no traffic" in monitor_service,
     "alert details show APK findings, incomplete status and link reasoning": "item.findings" in html and "item.incomplete" in html and "item.linkReason" in html and "item.knownMalware" in html,
+    "install and update screenings are recorded locally with bounded metadata and findings": "recordPackageScreening" in event_store and '"package_install_screening"' in event_store and "knownMalware" in event_store and "scannedFiles" in event_store and "incomplete" in event_store,
+    "package install and update receiver records each completed bounded screening": "SecurityEventStore.recordPackageScreening" in install_receiver and "غربالگری" in install_receiver and "result.findings" in install_receiver,
+    "user-confirmed uninstall request uses Android system package deletion UI": "requestPackageUninstall" in main and "Intent.ACTION_DELETE" in main and "NovaNative.requestPackageUninstall(item.package)" in html and "تأییدیه سیستمی اندروید" in html,
     "app removal guidance requires user confirmation and Android settings": "بررسی مجوزها و گزینه حذف برنامه" in html and "NovaNative.openPackageSecuritySettings(item.package)" in html and "NovaShield بدون اجازه تو برنامه را حذف نمی‌کند" in html,
+    "high-risk install findings ask the user before opening Android uninstall confirmation": "آیا اجازه می‌دهی NovaShield صفحه تأیید حذف این برنامه را باز کند؟" in html and "بله، درخواست حذف را باز کن" in html and "خیر، فعلاً حذف نکن" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
+    "declining guided cleanup leaves the installed app unchanged": "درخواست حذف رد شد؛ هیچ تغییری در برنامه ایجاد نشد." in html,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
