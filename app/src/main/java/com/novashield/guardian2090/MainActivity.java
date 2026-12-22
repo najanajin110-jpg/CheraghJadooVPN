@@ -1,6 +1,8 @@
 package com.novashield.guardian2090;
 
-import android.app.Activity;\nimport android.print.PrintManager;\nimport android.print.PrintAttributes;
+import android.app.Activity;
+import android.print.PrintManager;
+import android.print.PrintAttributes;
 import android.os.Build;
 import android.content.pm.PackageManager;
 import android.content.Intent;
