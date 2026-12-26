@@ -191,7 +191,7 @@ checks = {
     "3.14 network status preserves DNS Guard scope disclosure": "novaRefreshNetworkProtection" in html and "onDnsGuardState" in html and "DoH/DoT" in html,
     "3.14 local backup includes scan history and user settings with bounded allowlisted restore": "snapshot.schemaVersion=2" in html and "novaAdvancedSettings" in html and "novaScanHistory" in html and "file.size>2*1024*1024" in html and "entries.some(([k,v])=>!allowed.includes(k)" in html,
     "3.14 advanced settings are local and user-controlled": "novaSaveAdvancedSettings" in html and "showAlertGuidance" in html and "historyRetentionDays" in html,
-    "Android version is 3.14.1 with versionCode 45": "versionName '3.14.1'" in gradle and "versionCode 45" in gradle,
+    "Android version is 3.14.2 with versionCode 46": "versionName '3.14.2'" in gradle and "versionCode 46" in gradle,
     "Android speech recognition service is visible under package visibility rules": '<action android:name="android.speech.RecognitionService"/>' in manifest,
     "WebView content is kept below Android system bars": "setDecorFitsSystemWindows(true)" in main and "setDecorFitsSystemWindows(false)" not in main,
     "active defense panel exposes manual and scheduled installed-app scans": 'id="novaActiveDefensePanel"' in html and "novaDefenseScanNow()" in html and "novaDefenseSchedule()" in html and "runInstalledAppScanNow()" in html and "scheduleInstalledAppScan(24)" in html,
