@@ -1,9 +1,9 @@
-# NovaShield 2090 — Android 3.14.1
+# NovaShield 2090 — Android 3.14.2
 
 NovaShield 2090 یک ابزار دفاعی اندروید برای **غربالگری ایستای APK، بررسی محدود برنامه‌های نصب‌شده، هشدارهای مبتنی بر شاخص تهدید و فیلتر محدود DNS** است.
 
 - شناسه برنامه: `com.novashield.guardian2090`
-- نسخه: `3.14.1` (versionCode: 45)
+- نسخه: `3.14.2` (versionCode: 46)
 - حداقل اندروید: 6.0 / API 23
 - Target SDK: API 36
 - Compile SDK: API 36
@@ -150,10 +150,17 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 - No silent app removal, covert monitoring or always-on microphone behavior is introduced.
 
 
-## NovaShield 3.14.1 — Android UI and Gemini handler fixes
+## NovaShield 3.14.2 — Android UI and Gemini handler fixes
 
-- Android version bumped to 3.14.1 (versionCode 45).
+- Android version bumped to 3.14.2 (versionCode 45).
 - Fixed JavaScript syntax errors by declaring the Gemini health-check and end-to-end test handlers as async functions before their awaited network calls.
 - Removed the extra positional click-handler map from native module buttons. Their explicit button actions already handle pointer and keyboard activation; the additional map could invoke an unrelated second action on the same tap.
 - Added regression checks to prevent these JavaScript handler and module-action wiring regressions.
 - CI validation does not replace testing on a physical Android device; VPN consent and OEM-specific behavior still require device verification.
+
+
+## NovaShield 3.14.2 security response updates
+
+- Install/upgrade screening notifications now include direct actions to review the flagged app in Android settings or open Android's explicit uninstall confirmation. NovaShield never silently uninstalls an app.
+- WebView Safe Browsing hits are handled fail-closed with `backToSafety(true)` and recorded in the local operations event store.
+- These additions improve user-confirmed remediation and Safe Browsing telemetry; they do not add a commercial real-time malware engine or HTTPS traffic inspection. DNS Guard remains limited to supported UDP/53 traffic.
