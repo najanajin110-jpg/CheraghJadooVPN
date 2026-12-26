@@ -3,6 +3,7 @@ package com.novashield.guardian2090;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,6 +12,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -108,7 +110,24 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
                 .setContentText(label + " — برای بررسی بیشتر اقدام کن.")
                 .setStyle(new Notification.BigTextStyle().bigText(detail))
                 .setAutoCancel(true);
-        try { manager.notify(3100 + (info.packageName.hashCode() & 0x0fffffff), builder.build()); }
+
+        // Offer immediate, user-confirmed remediation. Android owns the final
+        // uninstall confirmation; NovaShield never silently removes packages.
+        int requestBase = info.packageName.hashCode() & 0x0fffffff;
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent detailsIntent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + info.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent detailsPending = PendingIntent.getActivity(context,
+                requestBase ^ 0x13579, detailsIntent, pendingFlags);
+        Intent uninstallIntent = new Intent(Intent.ACTION_DELETE,
+                Uri.parse("package:" + info.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent uninstallPending = PendingIntent.getActivity(context,
+                requestBase ^ 0x24680, uninstallIntent, pendingFlags);
+        builder.addAction(android.R.drawable.ic_menu_info_details, "بررسی برنامه", detailsPending);
+        builder.addAction(android.R.drawable.ic_menu_delete, "حذف با تأیید Android", uninstallPending);
+        try { manager.notify(3100 + requestBase, builder.build()); }
         catch (SecurityException ignored) { /* Notification permission may be disabled by the user. */ }
     }
 }
