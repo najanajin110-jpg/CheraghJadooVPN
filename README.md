@@ -161,6 +161,8 @@ Release فقط پس از فراهم بودن کلید امضای معتبر سا
 
 ## NovaShield 3.14.2 security response updates
 
+Validation for this release is tied to the exact branch head and must pass before publishing the signed APK.
+
 - Install/upgrade screening notifications now include direct actions to review the flagged app in Android settings or open Android's explicit uninstall confirmation. NovaShield never silently uninstalls an app.
 - WebView Safe Browsing hits are handled fail-closed with `backToSafety(true)` and recorded in the local operations event store.
 - These additions improve user-confirmed remediation and Safe Browsing telemetry; they do not add a commercial real-time malware engine or HTTPS traffic inspection. DNS Guard remains limited to supported UDP/53 traffic.
