@@ -107,6 +107,18 @@ public class MainActivity extends Activity {
                 return !("file".equals(uri.getScheme()) && uri.getPath() != null
                     && uri.getPath().startsWith("/android_asset/"));
             }
+            @Override public void onSafeBrowsingHit(WebView view, WebResourceRequest request,
+                    int threatType, android.webkit.SafeBrowsingResponse response) {
+                // Fail closed: never continue to a URL flagged by Android WebView Safe Browsing.
+                try { response.backToSafety(true); } catch (Exception ignored) {}
+                String host = request == null || request.getUrl() == null
+                        ? "نامشخص" : String.valueOf(request.getUrl().getHost());
+                OpsEventStore.record(MainActivity.this, "webview_safe_browsing_block",
+                        "host=" + host + ", threatType=" + threatType);
+                runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this,
+                        "Safe Browsing اندروید یک مقصد خطرناک را مسدود کرد.",
+                        android.widget.Toast.LENGTH_LONG).show());
+            }
         });
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
