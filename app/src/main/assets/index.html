@@ -1215,7 +1215,7 @@ function initCompactNavigation(){
  menu.querySelector('#novaCompactBack').addEventListener('click',back);
  window.novaOpenCompactMenu=openPage;window.novaBackToCompactHome=back;
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCompactNavigation,{once:true});else initCompactNavigation();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initCompactNavigation();novaRenderPlatformChecks();},{once:true});else{initCompactNavigation();novaRenderPlatformChecks();}
 })();
 </script>
 
@@ -1231,7 +1231,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  <div id="novaDefenseStatus" class="result" aria-live="polite">پایش نصب و اسکن دوره‌ای بر اساس مجوزها و زمان‌بندی اندروید انجام می‌شود.</div>
  <div id="novaDevicePostureStatus" class="result" aria-live="polite">ارزیابی وضعیت دستگاه هنوز اجرا نشده است.</div>
  <div class="note">پاسخ به برنامه پرخطر: NovaShield هشدار می‌دهد و می‌تواند صفحهٔ تأیید حذف اندروید را پس از تأیید تو باز کند؛ برنامه را بی‌صدا متوقف یا حذف نمی‌کند. فهرست سیاه داخلی نیز به‌تنهایی اجرای برنامه‌های دیگر را در سیستم‌عامل مسدود نمی‌کند.</div>
- <div class="note"><b>Samsung Auto Blocker / Maximum Restrictions:</b> در گوشی‌های پشتیبانی‌شده سامسونگ، این قابلیت را خودت در تنظیمات سیستم فعال کن: «تنظیمات ← امنیت و حریم خصوصی ← مسدودکننده خودکار (Auto Blocker)». مسیر و گزینه‌ها با مدل و نسخه One UI فرق می‌کند. NovaShield نمی‌تواند محدودیت سیستمی سامسونگ را از داخل یک اپ معمولی روشن یا جایگزین کند.</div>
+ <div class="note"><b>Google Play Protect:</b> وضعیت آن از API عمومی و قابل‌اعتماد برای این برنامه قابل خواندن نیست. برای بررسی دستی، فروشگاه Google Play را باز کن، روی تصویر حساب بزن و «Play Protect» را انتخاب کن؛ اسکن را اجرا و فعال‌بودن بررسی برنامه‌ها را تأیید کن. نشان «تأیید شد» در NovaShield فقط ثبت تأیید دستی توست، نه تشخیص خودکار.</div>
+ <div class="actions">
+  <button class="action" type="button" onclick="novaOpenPlayStore()">بازکردن Google Play</button>
+  <button class="action" type="button" onclick="novaMarkPlatformCheck('playProtect')">Play Protect را بررسی کردم</button>
+  <button class="action" type="button" onclick="novaMarkPlatformCheck('samsungAutoBlocker')">Auto Blocker را بررسی کردم</button>
+ </div>
+ <div id="novaPlatformChecks" class="result" aria-live="polite">وضعیت بررسی دستی Play Protect و Auto Blocker ثبت نشده است.</div>
+ <div class="note">این تأییدها محلی و قابل‌تغییرند؛ NovaShield نمی‌تواند فعال‌بودن واقعی این قابلیت‌های سیستمی را مستقلاً تأیید یا آن‌ها را به‌اجبار روشن کند.</div>
 </section>
 
 <script id="nova-active-defense">
@@ -1249,6 +1256,23 @@ function novaDefenseSchedule(){
 function novaOpenSystemSecurity(){
  if(window.NovaNative&&typeof NovaNative.openDeviceSecuritySettings==='function')NovaNative.openDeviceSecuritySettings();
  else document.getElementById('novaDefenseStatus').textContent='بازکردن تنظیمات سیستم در این نسخه در دسترس نیست.';
+}
+function novaOpenPlayStore(){
+ if(window.NovaNative&&typeof NovaNative.openPlayStore==='function')NovaNative.openPlayStore();
+ else document.getElementById('novaPlatformChecks').textContent='بازکردن Google Play در این نسخه در دسترس نیست.';
+}
+function novaMarkPlatformCheck(key){
+ if(!['playProtect','samsungAutoBlocker'].includes(key))return;
+ try{localStorage.setItem('novaPlatformCheck_'+key,JSON.stringify({confirmed:true,at:Date.now()}));}
+ catch(e){document.getElementById('novaPlatformChecks').textContent='ثبت وضعیت محلی در دسترس نیست.';return;}
+ novaRenderPlatformChecks();
+}
+function novaRenderPlatformChecks(){
+ const out=document.getElementById('novaPlatformChecks');if(!out)return;
+ const read=k=>{try{return JSON.parse(localStorage.getItem('novaPlatformCheck_'+k)||'null');}catch(e){return null;}};
+ const p=read('playProtect'),s=read('samsungAutoBlocker');
+ const fmt=x=>x&&x.confirmed?'تأیید دستی در '+new Date(x.at).toLocaleString():'بررسی نشده';
+ out.textContent='Play Protect: '+fmt(p)+'\\nSamsung Auto Blocker: '+fmt(s);
 }
 function novaRefreshDevicePosture(){
  const out=document.getElementById('novaDevicePostureStatus');
