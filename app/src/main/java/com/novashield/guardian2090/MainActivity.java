@@ -433,6 +433,45 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public String getDeviceSecurityPosture() {
+            JSONObject out = new JSONObject();
+            JSONArray findings = new JSONArray();
+            try {
+                boolean adbEnabled = Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+                boolean developerOptions = Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+                if (adbEnabled) findings.put("اشکال‌زدایی USB فعال است؛ اگر به آن نیاز نداری، آن را خاموش کن.");
+                if (developerOptions) findings.put("گزینه‌های توسعه‌دهنده فعال هستند؛ تنظیمات آن‌ها را بازبینی کن.");
+                boolean testKeys = Build.TAGS != null && Build.TAGS.contains("test-keys");
+                if (testKeys) findings.put("ساخت سیستم از کلیدهای آزمایشی استفاده می‌کند؛ این مورد به‌تنهایی نشانه بدافزار نیست.");
+                String patch = Build.VERSION.SECURITY_PATCH == null ? "" : Build.VERSION.SECURITY_PATCH;
+                boolean oldPatch = false;
+                if (!patch.isEmpty()) {
+                    try {
+                        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                        format.setLenient(false);
+                        java.util.Date patchDate = format.parse(patch);
+                        java.util.Calendar threshold = java.util.Calendar.getInstance();
+                        threshold.add(java.util.Calendar.MONTH, -18);
+                        oldPatch = patchDate != null && patchDate.before(threshold.getTime());
+                        if (oldPatch) findings.put("تاریخ وصله امنیتی Android بیش از ۱۸ ماه قدیمی است؛ به‌روزرسانی سیستم را بررسی کن.");
+                    } catch (java.text.ParseException ignored) { }
+                }
+                out.put("status", findings.length() == 0 ? "no_obvious_issue" : "review");
+                out.put("findings", findings);
+                out.put("usbDebugging", adbEnabled);
+                out.put("developerOptions", developerOptions);
+                out.put("testKeys", testKeys);
+                out.put("securityPatch", patch);
+                out.put("androidRelease", Build.VERSION.RELEASE == null ? "" : Build.VERSION.RELEASE);
+                out.put("sdkInt", Build.VERSION.SDK_INT);
+                out.put("checkedAt", System.currentTimeMillis());
+                out.put("scope", "این ارزیابی فقط چند سیگنال قابل‌مشاهدهٔ دستگاه را بررسی می‌کند؛ وضعیت Play Protect، همهٔ تنظیمات سازنده یا نبود بدافزار را تأیید نمی‌کند.");
+            } catch (Exception e) {
+                try { out.put("status", "unavailable"); out.put("findings", findings); out.put("error", "خواندن برخی تنظیمات دستگاه ممکن نشد."); }
+                catch (Exception ignored) { }
+            }
+            return out.toString();
+        }
         private JSONObject assessSharedLink(String raw) {
             JSONObject out = new JSONObject();
             try {
