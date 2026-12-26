@@ -197,6 +197,9 @@ checks = {
     "active defense panel exposes manual and scheduled installed-app scans": 'id="novaActiveDefensePanel"' in html and "novaDefenseScanNow()" in html and "novaDefenseSchedule()" in html and "runInstalledAppScanNow()" in html and "scheduleInstalledAppScan(24)" in html,
     "active defense accurately discloses heuristic rather than commercial real-time antivirus coverage": "آنتی‌ویروس بلادرنگِ دارای موتور امضای تجاری نیست" in html and "اسکن دوره‌ای APKها" in html,
     "Samsung Auto Blocker guidance points to user-controlled Android security settings": "Samsung Auto Blocker / Maximum Restrictions" in html and "تنظیمات امنیت اندروید / سامسونگ" in html and "Settings.ACTION_SECURITY_SETTINGS" in main and "openDeviceSecuritySettings" in main,
+    "device posture assessment reads only bounded Android security signals and reports scope": "getDeviceSecurityPosture()" in main and "Settings.Global.ADB_ENABLED" in main and "Settings.Global.DEVELOPMENT_SETTINGS_ENABLED" in main and "Build.VERSION.SECURITY_PATCH" in main and "test-keys" in main and "این ارزیابی فقط چند سیگنال قابل‌مشاهدهٔ دستگاه را بررسی می‌کند" in main,
+    "active defense UI invokes native device posture assessment and renders its bounded result as text": "novaRefreshDevicePosture()" in html and "NovaNative.getDeviceSecurityPosture()" in html and "novaDevicePostureStatus" in html and "out.textContent=" in html,
+    "Play Protect and Samsung system controls are disclosed as user-managed, not falsely reported as app-controlled": "وضعیت Play Protect" in main and "خودت در تنظیمات سیستم فعال کن" in html,
     "risk response does not claim silent force-stop or uninstall": "بی‌صدا متوقف یا حذف نمی‌کند" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
 
 }
