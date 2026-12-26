@@ -1226,8 +1226,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button class="action primary" type="button" onclick="novaDefenseScanNow()">اسکن برنامه‌ها همین حالا</button>
   <button class="action" type="button" onclick="novaDefenseSchedule()">فعال‌سازی اسکن دوره‌ای ۲۴ ساعته</button>
   <button class="action" type="button" onclick="novaOpenSystemSecurity()">تنظیمات امنیت اندروید / سامسونگ</button>
+  <button class="action" type="button" onclick="novaRefreshDevicePosture()">ارزیابی وضعیت امنیت دستگاه</button>
  </div>
  <div id="novaDefenseStatus" class="result" aria-live="polite">پایش نصب و اسکن دوره‌ای بر اساس مجوزها و زمان‌بندی اندروید انجام می‌شود.</div>
+ <div id="novaDevicePostureStatus" class="result" aria-live="polite">ارزیابی وضعیت دستگاه هنوز اجرا نشده است.</div>
  <div class="note">پاسخ به برنامه پرخطر: NovaShield هشدار می‌دهد و می‌تواند صفحهٔ تأیید حذف اندروید را پس از تأیید تو باز کند؛ برنامه را بی‌صدا متوقف یا حذف نمی‌کند. فهرست سیاه داخلی نیز به‌تنهایی اجرای برنامه‌های دیگر را در سیستم‌عامل مسدود نمی‌کند.</div>
  <div class="note"><b>Samsung Auto Blocker / Maximum Restrictions:</b> در گوشی‌های پشتیبانی‌شده سامسونگ، این قابلیت را خودت در تنظیمات سیستم فعال کن: «تنظیمات ← امنیت و حریم خصوصی ← مسدودکننده خودکار (Auto Blocker)». مسیر و گزینه‌ها با مدل و نسخه One UI فرق می‌کند. NovaShield نمی‌تواند محدودیت سیستمی سامسونگ را از داخل یک اپ معمولی روشن یا جایگزین کند.</div>
 </section>
@@ -1247,6 +1249,16 @@ function novaDefenseSchedule(){
 function novaOpenSystemSecurity(){
  if(window.NovaNative&&typeof NovaNative.openDeviceSecuritySettings==='function')NovaNative.openDeviceSecuritySettings();
  else document.getElementById('novaDefenseStatus').textContent='بازکردن تنظیمات سیستم در این نسخه در دسترس نیست.';
+}
+function novaRefreshDevicePosture(){
+ const out=document.getElementById('novaDevicePostureStatus');
+ if(!window.NovaNative||typeof NovaNative.getDeviceSecurityPosture!=='function'){out.textContent='ارزیابی بومی وضعیت دستگاه در این نسخه در دسترس نیست.';return;}
+ try{
+  const p=JSON.parse(NovaNative.getDeviceSecurityPosture()||'{}');
+  const labels={review:'نیازمند بازبینی',no_obvious_issue:'در سیگنال‌های محدود بررسی‌شده مورد آشکاری پیدا نشد',unavailable:'ارزیابی کامل نشد'};
+  const rows=Array.isArray(p.findings)?p.findings:[];
+  out.textContent='نتیجه: '+(labels[p.status]||'نامشخص')+'\\n'+(rows.length?rows.map((x,i)=>(i+1)+'. '+String(x)).join('\\n'):'موردی در سیگنال‌های بررسی‌شده ثبت نشد.')+'\\nوصله امنیتی: '+(p.securityPatch||'نامشخص')+' | Android: '+(p.androidRelease||'نامشخص')+' (API '+(p.sdkInt||'?')+')'+'\\n'+(p.scope||'')+'\\nزمان بررسی: '+(p.checkedAt?new Date(p.checkedAt).toLocaleString():'نامشخص');
+ }catch(e){out.textContent='خواندن نتیجه ارزیابی ناموفق بود.';}
 }
 </script>
 </body></html>
