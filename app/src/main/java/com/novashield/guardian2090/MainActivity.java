@@ -433,6 +433,17 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void openPlayStore() {
+            runOnUiThread(() -> {
+                try {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage("com.android.vending");
+                    if (launch == null) throw new android.content.ActivityNotFoundException();
+                    startActivity(launch);
+                } catch (Exception e) {
+                    sendJs("msg('Google Play در این دستگاه در دسترس نیست؛ از تنظیمات برنامه‌ها آن را بررسی کن.');");
+                }
+            });
+        }
         @JavascriptInterface public String getDeviceSecurityPosture() {
             JSONObject out = new JSONObject();
             JSONArray findings = new JSONArray();
