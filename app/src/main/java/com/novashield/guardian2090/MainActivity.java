@@ -1,6 +1,8 @@
 package com.novashield.guardian2090;
 
 import android.app.Activity;
+import android.print.PrintManager;
+import android.print.PrintAttributes;
 import android.os.Build;
 import android.content.pm.PackageManager;
 import android.content.Intent;
@@ -105,6 +107,18 @@ public class MainActivity extends Activity {
                 return !("file".equals(uri.getScheme()) && uri.getPath() != null
                     && uri.getPath().startsWith("/android_asset/"));
             }
+            @Override public void onSafeBrowsingHit(WebView view, WebResourceRequest request,
+                    int threatType, android.webkit.SafeBrowsingResponse response) {
+                // Fail closed: never continue to a URL flagged by Android WebView Safe Browsing.
+                try { response.backToSafety(true); } catch (Exception ignored) {}
+                String host = request == null || request.getUrl() == null
+                        ? "نامشخص" : String.valueOf(request.getUrl().getHost());
+                OpsEventStore.record(MainActivity.this, "webview_safe_browsing_block",
+                        "host=" + host + ", threatType=" + threatType);
+                runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this,
+                        "Safe Browsing اندروید یک مقصد خطرناک را مسدود کرد.",
+                        android.widget.Toast.LENGTH_LONG).show());
+            }
         });
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
@@ -120,19 +134,10 @@ public class MainActivity extends Activity {
         }
         webView.addJavascriptInterface(new NativeTools(), "NovaNative");
         setContentView(webView);
-        // Android 15/16 enforce edge-to-edge for apps targeting recent SDKs.
-        // Apply system-bar and display-cutout insets so WebView controls remain reachable.
+        // Keep the WebView below Android system bars. The dashboard is not
+        // edge-to-edge; drawing behind the status bar clips the brand header.
         if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            webView.setOnApplyWindowInsetsListener((view, windowInsets) -> {
-                android.graphics.Insets insets = windowInsets.getInsets(
-                    android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout()
-                );
-                view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return windowInsets;
-            });
-            webView.requestApplyInsets();
+            getWindow().setDecorFitsSystemWindows(true);
         }
         boolean restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null;
         if (!restored) webView.loadUrl("file:///android_asset/index.html");
@@ -176,6 +181,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (webView != null) webView.evaluateJavascript("document.body.classList.remove(\'nova-print-report\')", null);
         if (webView != null) webView.postDelayed(() -> {
             refreshPermissionStatus();
             String encoded = Base64.encodeToString(getSecurityAlertsJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -320,6 +326,34 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void cancelVoiceRecognition() { runOnUiThread(() -> stopVoiceRecognition()); }
+        @JavascriptInterface public boolean setPackageReviewLists(String json) {
+            return PackageReviewRules.save(MainActivity.this, json);
+        }
+        @JavascriptInterface public String getPackageReviewListSummary() {
+            return PackageReviewRules.summary(MainActivity.this);
+        }
+        @JavascriptInterface public String getOperationsEvents() {
+            return OpsEventStore.list(MainActivity.this).toString();
+        }
+        @JavascriptInterface public boolean scheduleInstalledAppScan(int hours) {
+            return InstalledAppsScanScheduler.schedule(MainActivity.this, hours);
+        }
+        @JavascriptInterface public void cancelInstalledAppScan() {
+            InstalledAppsScanScheduler.cancel(MainActivity.this);
+        }
+        @JavascriptInterface public String getInstalledAppScanSchedule() {
+            android.content.SharedPreferences p = getSharedPreferences("novashield_scan_schedule", MODE_PRIVATE);
+            JSONObject out = new JSONObject();
+            try {
+                out.put("enabled", p.getBoolean("enabled", false));
+                out.put("hours", p.getInt("hours", 24));
+                out.put("lastRun", getSharedPreferences("novashield_background_scan", MODE_PRIVATE).getLong("last_run", 0L));
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+        @JavascriptInterface public void runInstalledAppScanNow() {
+            InstalledAppsScanScheduler.runNow(MainActivity.this);
+        }
         @JavascriptInterface public void startDnsGuard() {
             runOnUiThread(() -> {
                 Intent consent = android.net.VpnService.prepare(MainActivity.this);
@@ -354,6 +388,22 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String getSecurityAlerts() { return getSecurityAlertsJson(); }
 
+        @JavascriptInterface public void printSecurityReport() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                try {
+                    webView.evaluateJavascript("document.body.classList.add('nova-print-report')", value -> {
+                        try {
+                            PrintManager manager=(PrintManager)getSystemService(PRINT_SERVICE);
+                            if(manager==null){sendJs("msg('سرویس چاپ اندروید در دسترس نیست.');");return;}
+                            PrintAttributes attributes=new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build();
+                            manager.print("NovaShield-Security-Report",webView.createPrintDocumentAdapter("NovaShield-Security-Report"),attributes);
+                        } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
+                    });
+                } catch(Exception e){sendJs("msg('آماده‌سازی گزارش PDF ناموفق بود.');");}
+            });
+        }
+
         @JavascriptInterface public void runPrivacyAudit() {
             executor.execute(() -> {
                 String report;
@@ -385,6 +435,66 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { sendJs("msg('صفحه اطلاعات برنامه باز نشد.');"); }
             });
         }
+        @JavascriptInterface public void openDeviceSecuritySettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Exception first) {
+                    try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                    catch (Exception ignored) { sendJs("msg('تنظیمات امنیت دستگاه باز نشد.');"); }
+                }
+            });
+        }
+        @JavascriptInterface public void openPlayStore() {
+            runOnUiThread(() -> {
+                try {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage("com.android.vending");
+                    if (launch == null) throw new android.content.ActivityNotFoundException();
+                    startActivity(launch);
+                } catch (Exception e) {
+                    sendJs("msg('Google Play در این دستگاه در دسترس نیست؛ از تنظیمات برنامه‌ها آن را بررسی کن.');");
+                }
+            });
+        }
+        @JavascriptInterface public String getDeviceSecurityPosture() {
+            JSONObject out = new JSONObject();
+            JSONArray findings = new JSONArray();
+            try {
+                boolean adbEnabled = Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+                boolean developerOptions = Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+                if (adbEnabled) findings.put("اشکال‌زدایی USB فعال است؛ اگر به آن نیاز نداری، آن را خاموش کن.");
+                if (developerOptions) findings.put("گزینه‌های توسعه‌دهنده فعال هستند؛ تنظیمات آن‌ها را بازبینی کن.");
+                boolean testKeys = Build.TAGS != null && Build.TAGS.contains("test-keys");
+                if (testKeys) findings.put("ساخت سیستم از کلیدهای آزمایشی استفاده می‌کند؛ این مورد به‌تنهایی نشانه بدافزار نیست.");
+                String patch = Build.VERSION.SECURITY_PATCH == null ? "" : Build.VERSION.SECURITY_PATCH;
+                boolean oldPatch = false;
+                if (!patch.isEmpty()) {
+                    try {
+                        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                        format.setLenient(false);
+                        java.util.Date patchDate = format.parse(patch);
+                        java.util.Calendar threshold = java.util.Calendar.getInstance();
+                        threshold.add(java.util.Calendar.MONTH, -18);
+                        oldPatch = patchDate != null && patchDate.before(threshold.getTime());
+                        if (oldPatch) findings.put("تاریخ وصله امنیتی Android بیش از ۱۸ ماه قدیمی است؛ به‌روزرسانی سیستم را بررسی کن.");
+                    } catch (java.text.ParseException ignored) { }
+                }
+                out.put("status", findings.length() == 0 ? "no_obvious_issue" : "review");
+                out.put("findings", findings);
+                out.put("usbDebugging", adbEnabled);
+                out.put("developerOptions", developerOptions);
+                out.put("testKeys", testKeys);
+                out.put("securityPatch", patch);
+                out.put("androidRelease", Build.VERSION.RELEASE == null ? "" : Build.VERSION.RELEASE);
+                out.put("sdkInt", Build.VERSION.SDK_INT);
+                out.put("checkedAt", System.currentTimeMillis());
+                out.put("scope", "این ارزیابی فقط چند سیگنال قابل‌مشاهدهٔ دستگاه را بررسی می‌کند؛ وضعیت Play Protect، همهٔ تنظیمات سازنده یا نبود بدافزار را تأیید نمی‌کند.");
+            } catch (Exception e) {
+                try { out.put("status", "unavailable"); out.put("findings", findings); out.put("error", "خواندن برخی تنظیمات دستگاه ممکن نشد."); }
+                catch (Exception ignored) { }
+            }
+            return out.toString();
+        }
         private JSONObject assessSharedLink(String raw) {
             JSONObject out = new JSONObject();
             try {
@@ -392,36 +502,57 @@ public class MainActivity extends Activity {
                 if (value.length() > 4096) throw new IllegalArgumentException("پیوند بیش از حد طولانی است.");
                 Uri uri = Uri.parse(value);
                 String scheme = uri.getScheme();
-                String host = uri.getHost();
-                if (scheme == null || host == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
-                        || uri.getUserInfo() != null || uri.getPort() > 65535 || host.length() > 253) {
-                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS قابل بررسی است.");
+                String rawHost = uri.getHost();
+                if (scheme == null || rawHost == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                        || uri.getUserInfo() != null || uri.getPort() < -1 || uri.getPort() > 65535 || rawHost.length() > 253) {
+                    throw new IllegalArgumentException("فقط نشانی کامل HTTP یا HTTPS بدون اطلاعات ورود قابل بررسی است.");
                 }
-                host = java.net.IDN.toASCII(host.toLowerCase(java.util.Locale.ROOT));
+                boolean internationalizedHost = !java.nio.charset.StandardCharsets.US_ASCII.newEncoder().canEncode(rawHost);
+                String host = java.net.IDN.toASCII(rawHost.toLowerCase(java.util.Locale.ROOT));
                 if (!host.matches("(?i)(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) {
                     throw new IllegalArgumentException("نام دامنه معتبر نیست.");
                 }
-                boolean ipHost = host.matches("\\d{1,3}(\\.\\d{1,3}){3}") || host.contains(":");
-                boolean known = false;
-                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
-                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
-                if (!known) for (String d : local) if (host.equals(d) || host.endsWith("." + d)) { known = true; break; }
-                // Uri.getUserInfo() was rejected above; avoid backtracking regexes on untrusted URLs.
                 String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
-                boolean credentialLike = uri.getUserInfo() != null;
-                boolean keywordLike = lowerHost.contains("login") || lowerHost.contains("verify")
-                        || lowerHost.contains("secure") || lowerHost.contains("account")
-                        || lowerHost.contains("wallet") || lowerHost.contains("update")
-                        || lowerHost.contains("support");
-                boolean suspicious = ipHost || host.startsWith("xn--") || host.contains(".xn--")
-                        || credentialLike || keywordLike;
+                boolean ipHost = lowerHost.matches("\\d{1,3}(\\.\\d{1,3}){3}") || lowerHost.contains(":");
+                boolean known = false;
+                for (String d : ThreatIntel.getThreatDomains(MainActivity.this)) if (lowerHost.equals(d) || lowerHost.endsWith("." + d)) { known = true; break; }
+                java.util.Set<String> local = getSharedPreferences("novashield_dns", MODE_PRIVATE).getStringSet("blocked_domains", java.util.Collections.emptySet());
+                if (!known) for (String d : local) if (lowerHost.equals(d) || lowerHost.endsWith("." + d)) { known = true; break; }
+
+                java.util.List<String> signals = new java.util.ArrayList<>();
+                String lowerTarget = (uri.getPath() == null ? "" : uri.getPath()) + " " + (uri.getQuery() == null ? "" : uri.getQuery());
+                String lowerTargetFolded = lowerTarget.toLowerCase(java.util.Locale.ROOT);
+                if (ipHost) signals.add("نشانی به‌جای نام دامنه از IP استفاده می‌کند");
+                if (internationalizedHost || lowerHost.contains("xn--")) signals.add("دامنه بین‌المللی یا Punycode است؛ احتمال شباهت‌سازی نوشتاری باید بررسی شود");
+                if ("http".equalsIgnoreCase(scheme)) signals.add("ارتباط HTTP رمزگذاری‌شده نیست");
+                int port = uri.getPort();
+                if (port != -1 && port != 80 && port != 443) signals.add("پورت غیرمعمول در نشانی وجود دارد");
+                int labels = lowerHost.split("\\.").length;
+                if (labels > 5) signals.add("دامنه زیردامنه‌های زیادی دارد");
+                if (lowerHost.length() > 100) signals.add("نام دامنه به‌طور غیرمعمول طولانی است");
+                if (lowerTargetFolded.matches("(?s).*(login|signin|verify|password|wallet|account|payment|reset|otp|credential).*")) {
+                    signals.add("مسیر یا پارامترها شامل واژه‌های مرتبط با ورود یا اطلاعات حساس هستند");
+                }
+                String[] shorteners = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "shorturl.at"};
+                for (String shortener : shorteners) {
+                    if (lowerHost.equals(shortener) || lowerHost.endsWith("." + shortener)) {
+                        signals.add("پیوند کوتاه‌شده است و مقصد نهایی در این بررسی مشخص نیست");
+                        break;
+                    }
+                }
+                boolean suspicious = !signals.isEmpty();
                 String verdict = known ? "blocked" : suspicious ? "review" : "clear";
                 String reason = known ? "این دامنه در فهرست تهدیدهای شناخته‌شده یا مسدودسازی محلی است."
-                        : suspicious ? "نشانه‌های فریب دامنه یا نشانی IP دیده شد؛ هویت سایت تأیید نشده است."
+                        : suspicious ? android.text.TextUtils.join("؛ ", signals)
                         : "در فهرست‌های محلی فعلی تهدید شناخته‌شده‌ای پیدا نشد؛ این نتیجه تضمین سلامت سایت نیست.";
-                out.put("verdict", verdict); out.put("host", host); out.put("reason", reason); out.put("url", value);
+                out.put("verdict", verdict);
+                out.put("host", lowerHost);
+                out.put("reason", reason);
+                out.put("signals", new JSONArray(signals));
+                out.put("url", value);
                 if (known) {
-                    java.util.Set<String> updated = new java.util.HashSet<>(local); updated.add(host);
+                    java.util.Set<String> updated = new java.util.HashSet<>(local);
+                    updated.add(lowerHost);
                     getSharedPreferences("novashield_dns", MODE_PRIVATE).edit().putStringSet("blocked_domains", updated).apply();
                 }
             } catch (Exception e) {

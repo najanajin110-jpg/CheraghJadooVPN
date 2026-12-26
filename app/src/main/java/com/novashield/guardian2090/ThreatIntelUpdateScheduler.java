@@ -25,12 +25,8 @@ public final class ThreatIntelUpdateScheduler {
         WorkManager.getInstance(app).enqueueUniquePeriodicWork(
                 "novashield-threat-intel-refresh", ExistingPeriodicWorkPolicy.KEEP, intel);
 
-        // A bounded local scan runs independently of network availability.
-        PeriodicWorkRequest installedScan = new PeriodicWorkRequest.Builder(
-                InstalledAppsScanWorker.class, 24, TimeUnit.HOURS, 6, TimeUnit.HOURS)
-                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
-                .build();
-        WorkManager.getInstance(app).enqueueUniquePeriodicWork(
-                "novashield-installed-apps-scan", ExistingPeriodicWorkPolicy.KEEP, installedScan);
+        // Installed-app screening is explicitly user-scheduled from the operations panel.
+        // Cancel the legacy always-on schedule so the user's Stop control is authoritative.
+        WorkManager.getInstance(app).cancelUniqueWork("novashield-installed-apps-scan");
     }
 }

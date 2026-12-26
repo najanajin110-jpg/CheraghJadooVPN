@@ -3,6 +3,7 @@ package com.novashield.guardian2090;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,6 +12,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -74,12 +76,16 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         catch (Exception ignored) { label = packageName; }
         SecurityEventStore.recordPackageScreening(context, packageName, label, action,
                 highestScore, knownMalware, incomplete || scanned == 0, scanned, findings);
-        if (scanned > 0 && (knownMalware || highestScore >= 20))
-            postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete);
+        OpsEventStore.record(context, "package_install_screening", packageName + ", action=" + action + ", score=" + highestScore);
+        boolean userAllowed = PackageReviewRules.isAllowed(context, packageName);
+        boolean userDenied = PackageReviewRules.isDenied(context, packageName);
+        // Allow-labels only suppress heuristic alerts; known malware matches always remain visible.
+        if (scanned > 0 && (knownMalware || userDenied || (highestScore >= 20 && !userAllowed)))
+            postAlert(context, pm, info, knownMalware, highestScore, scanned, incomplete, userDenied);
     }
 
     private static void postAlert(Context context, PackageManager pm, PackageInfo info,
-                                  boolean knownMalware, int score, int scanned, boolean incomplete) {
+                                  boolean knownMalware, int score, int scanned, boolean incomplete, boolean userDenied) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -91,7 +97,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         String label;
         try { label = pm.getApplicationLabel(info.applicationInfo).toString(); }
         catch (Exception ignored) { label = info.packageName; }
-        String title = knownMalware ? "هشدار جدی: تطبیق بدافزار" : "برنامه تازه نصب‌شده مشکوک است";
+        String title = knownMalware ? "هشدار جدی: تطبیق بدافزار" : userDenied && score < 20 ? "برنامه در فهرست سیاه محلی کاربر است" : "برنامه تازه نصب‌شده مشکوک است";
         String detail = label + " • " + info.packageName + "\n"
                 + "فایل‌های بررسی‌شده: " + scanned + " • امتیاز قواعد: " + score + "/100"
                 + (knownMalware ? "\nSHA-256 با نمونه ثبت‌شده در فهرست تهدید تطبیق دارد." : "")
@@ -104,7 +110,24 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
                 .setContentText(label + " — برای بررسی بیشتر اقدام کن.")
                 .setStyle(new Notification.BigTextStyle().bigText(detail))
                 .setAutoCancel(true);
-        try { manager.notify(3100 + (info.packageName.hashCode() & 0x0fffffff), builder.build()); }
+
+        // Offer immediate, user-confirmed remediation. Android owns the final
+        // uninstall confirmation; NovaShield never silently removes packages.
+        int requestBase = info.packageName.hashCode() & 0x0fffffff;
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent detailsIntent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + info.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent detailsPending = PendingIntent.getActivity(context,
+                requestBase ^ 0x13579, detailsIntent, pendingFlags);
+        Intent uninstallIntent = new Intent(Intent.ACTION_DELETE,
+                Uri.parse("package:" + info.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent uninstallPending = PendingIntent.getActivity(context,
+                requestBase ^ 0x24680, uninstallIntent, pendingFlags);
+        builder.addAction(android.R.drawable.ic_menu_info_details, "بررسی برنامه", detailsPending);
+        builder.addAction(android.R.drawable.ic_menu_delete, "حذف با تأیید Android", uninstallPending);
+        try { manager.notify(3100 + requestBase, builder.build()); }
         catch (SecurityException ignored) { /* Notification permission may be disabled by the user. */ }
     }
 }

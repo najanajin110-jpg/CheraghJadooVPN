@@ -45,7 +45,10 @@ public final class InstalledAppsScanWorker extends Worker {
                 }
             }
             Collections.sort(candidates, (a, b) -> a.packageName.compareTo(b.packageName));
-            if (candidates.isEmpty()) return Result.success();
+            if (candidates.isEmpty()) {
+                OpsEventStore.record(context, "installed_scan_completed", "no eligible third-party packages");
+                return Result.success();
+            }
 
             SharedPreferences state = context.getSharedPreferences(STATE, Context.MODE_PRIVATE);
             int start = Math.floorMod(state.getInt("cursor", 0), candidates.size());
@@ -63,6 +66,7 @@ public final class InstalledAppsScanWorker extends Worker {
             state.edit().putInt("cursor", (start + count) % candidates.size())
                     .putLong("last_run", System.currentTimeMillis())
                     .putInt("last_scanned_packages", scannedPackages).apply();
+            OpsEventStore.record(context, "installed_scan_completed", "scanned=" + scannedPackages + ", batch=" + count);
             return Result.success();
         } catch (Exception e) {
             return Result.retry();
@@ -93,7 +97,12 @@ public final class InstalledAppsScanWorker extends Worker {
                 if (findings.length() < 24 && !contains(findings, finding)) findings.put(finding);
             }
         }
-        if (scannedFiles == 0 || (!known && highestScore < 20)) return;
+        if (scannedFiles == 0) return;
+        boolean userAllowed = PackageReviewRules.isAllowed(context, info.packageName);
+        boolean userDenied = PackageReviewRules.isDenied(context, info.packageName);
+        // A user allow-label can suppress heuristic-only alerts, never a known hash match or an explicit deny-label.
+        if (!known && userAllowed && !userDenied) return;
+        if (!known && highestScore < 20 && !userDenied) return;
 
         String label;
         try { label = pm.getApplicationLabel(info.applicationInfo).toString(); }
@@ -103,9 +112,11 @@ public final class InstalledAppsScanWorker extends Worker {
         alert.put("id", now);
         alert.put("package", info.packageName);
         alert.put("app", label);
-        alert.put("title", known ? "تطابق هش بدافزار در اسکن دوره‌ای" : "یافته مشکوک در اسکن دوره‌ای");
+        alert.put("title", known ? "تطابق هش بدافزار در اسکن دوره‌ای" : userDenied && highestScore < 20 ? "برنامه در فهرست سیاه محلی کاربر است" : "یافته مشکوک در اسکن دوره‌ای");
         alert.put("score", highestScore);
         alert.put("knownMalware", known);
+        alert.put("userDenylisted", userDenied);
+        alert.put("userAllowlisted", userAllowed);
         alert.put("incomplete", incomplete);
         alert.put("scannedFiles", scannedFiles);
         alert.put("findings", findings);
@@ -113,8 +124,10 @@ public final class InstalledAppsScanWorker extends Worker {
         alert.put("time", now);
         alert.put("reasons", known
                 ? "تطابق دقیق SHA-256 با شاخص تهدید محلی؛ فایل را اجرا نکن."
+                : userDenied && highestScore < 20 ? "این بسته در فهرست سیاه محلی که کاربر تعریف کرده قرار دارد؛ این برچسب به‌تنهایی اثبات بدافزار نیست."
                 : "قواعد غربالگری ایستا نشانه‌هایی برای بررسی بیشتر پیدا کردند.");
         saveAlert(context, alert);
+        OpsEventStore.record(context, known ? "known_malware_match" : userDenied && highestScore < 20 ? "user_denylist_match" : "heuristic_scan_finding", info.packageName + ", score=" + highestScore);
     }
 
     private static boolean contains(JSONArray array, String value) {
