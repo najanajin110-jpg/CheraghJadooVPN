@@ -203,6 +203,8 @@ checks = {
     "Play Protect and Samsung system controls are disclosed as user-managed, not falsely reported as app-controlled": "وضعیت Play Protect" in main and "خودت در تنظیمات سیستم فعال کن" in html,
     "platform security checks provide manual confirmation without claiming automatic verification": "novaMarkPlatformCheck('playProtect')" in html and "novaMarkPlatformCheck('samsungAutoBlocker')" in html and "تأیید دستی" in html and "novaRenderPlatformChecks()" in html,
     "risk response does not claim silent force-stop or uninstall": "بی‌صدا متوقف یا حذف نمی‌کند" in html and "NovaNative.requestPackageUninstall(item.package)" in html,
+    "install screening alerts offer Android-owned app details and explicit uninstall confirmation actions": "Settings.ACTION_APPLICATION_DETAILS_SETTINGS" in install_receiver and "Intent.ACTION_DELETE" in install_receiver and "حذف با تأیید Android" in install_receiver and "PendingIntent.FLAG_IMMUTABLE" in install_receiver,
+    "WebView Safe Browsing fails closed and records a local security event": "onSafeBrowsingHit" in main and "response.backToSafety(true)" in main and "webview_safe_browsing_block" in main,
 
 }
 for name, passed in checks.items():
